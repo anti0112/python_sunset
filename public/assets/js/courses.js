@@ -11,6 +11,7 @@
 
   async function init() {
     await PQ.loadUser();
+    window.UI.renderShell('lessons', {});
     paintNav();
     if ($('#courses-grid')) await loadCourses();
     if ($('#course-root')) await loadCourse();
@@ -138,6 +139,7 @@
     const lessons = d.lessons || [];
     const root = $('#course-root');
     document.title = `${c.title} — Python Quest`;
+    window.UI.setAppbarTitle(c.title, 'Курс');
     const next = lessons.find(l => !l.progress?.completed) || lessons[0];
     const done = lessons.filter(l => l.progress?.completed).length;
     const pct = c.pct || 0;

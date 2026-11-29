@@ -161,70 +161,213 @@
     navigator.clipboard?.writeText(text).then(() => toast('КОД СКОПИРОВАН 📋', 'info'), () => toast('Не удалось скопировать', 'error'));
   });
 
-  /* ---------------- верхняя навигация героя ---------------- */
-  const NAV = [
-    { page: 'dashboard', ico: '🏠', label: 'Кабинет' },
-    { page: 'quests', ico: '🎯', label: 'Задания' },
-    { page: 'inventory', ico: '🎒', label: 'Инвентарь' },
-    { page: 'shop', ico: '🏪', label: 'Магазин' },
-    { page: 'leaderboard', ico: '🏆', label: 'Рейтинг' },
+  /* ---------------- каркас приложения: рейл + верхняя панель ---------------- */
+  const SPA_PAGES = ['dashboard', 'quests', 'inventory', 'shop', 'leaderboard'];
+  const NAV_GROUPS = [
+    {
+      label: 'Учёба', items: [
+        { page: 'dashboard', ico: '🏠', label: 'Кабинет', href: 'dashboard.html' },
+        { page: 'lessons', ico: '📚', label: 'Курсы', href: 'courses.html' },
+        { page: 'practice', ico: '🧠', label: 'Тренажёр ЕГЭ', href: 'practice.html' },
+        { page: 'playground', ico: '💻', label: 'Песочница', href: 'playground.html' },
+      ]
+    },
+    {
+      label: 'Герой', items: [
+        { page: 'quests', ico: '🎯', label: 'Задания', href: 'dashboard.html#quests' },
+        { page: 'inventory', ico: '🎒', label: 'Инвентарь', href: 'dashboard.html#inventory' },
+        { page: 'shop', ico: '🏪', label: 'Магазин', href: 'dashboard.html#shop' },
+        { page: 'leaderboard', ico: '🏆', label: 'Рейтинг', href: 'dashboard.html#leaderboard' },
+        { page: 'profile', ico: '🧙', label: 'Профиль', href: 'profile.html' },
+      ]
+    },
   ];
+  const PAGE_META = {
+    dashboard: ['Кабинет', 'Обзор дня'],
+    quests: ['Задания', 'Ежедневные цели'],
+    inventory: ['Инвентарь', 'Снаряжение героя'],
+    shop: ['Магазин', 'Усилители и награды'],
+    leaderboard: ['Рейтинг', 'Лучшие ученики'],
+    lessons: ['Курсы', 'Каталог обучения'],
+    lesson: ['Урок', 'Обучение'],
+    practice: ['Тренажёр ЕГЭ', 'Практика'],
+    playground: ['Песочница', 'Python в браузере'],
+    profile: ['Профиль', 'Твой герой'],
+  };
+
+  const boosterName = { xp: 'XP ×2', gold: 'Золото ×2', damage: 'Урон +50%', shield: 'Щит серии' };
+  let boosterTimer = null;
 
   function renderShell(active, opts = {}) {
     const side = $('#sidebar');
     if (!side) return;
     const inAdmin = location.pathname.includes('/admin/');
     const base = inAdmin ? '../' : '';
-    const subnav = NAV.map(n => opts.spa
-      ? `<button class="nav-btn ${n.page === active ? 'active' : ''}" data-page="${n.page}"><span class="ico">${n.ico}</span>${n.label}</button>`
-      : `<a class="nav-btn ${n.page === active ? 'active' : ''}" href="${base}dashboard.html#${n.page}"><span class="ico">${n.ico}</span>${n.label}</a>`
-    ).join('');
+    const spa = !!opts.spa;
+    const guest = !PQ.user;
+
+    const itemHtml = (n) => {
+      const on = n.page === active ? ' active' : '';
+      if (spa && SPA_PAGES.includes(n.page)) {
+        return `<button class="nav-btn${on}" data-page="${n.page}"><span class="ico">${n.ico}</span><span>${n.label}</span></button>`;
+      }
+      return `<a class="nav-btn${on}" href="${base}${n.href}"><span class="ico">${n.ico}</span><span>${n.label}</span></a>`;
+    };
+    const navHtml = NAV_GROUPS.map(g => `
+      <div class="rail-group">
+        <div class="rail-label">${g.label}</div>
+        <div class="rail-items">${g.items.map(itemHtml).join('')}</div>
+      </div>`).join('');
+
     side.innerHTML = `
-      <header class="site">
-        <nav class="site">
-          <a class="logo" href="${base}index.html"><span class="mark">🐍</span>Python Quest</a>
-          <div class="nav-links">
-            <a class="${active === 'lessons' ? 'active' : ''}" href="${base}courses.html">Курсы</a>
-            <a class="${active === 'practice' ? 'active' : ''}" href="${base}practice.html">Тренажёр ЕГЭ</a>
-            <a class="${active === 'playground' ? 'active' : ''}" href="${base}playground.html">Песочница</a>
-            <a href="${base}dashboard.html">Кабинет</a>
-          </div>
-          <div class="nav-user">
-            <a class="hero-mini" id="hero-mini" href="${base}profile.html" title="Профиль героя"></a>
-            <span class="currency" title="Золото">💰 <span id="sb-gold">0</span></span>
-            <span class="currency" title="Гемы">💎 <span id="sb-gems">0</span></span>
-            <span class="currency" title="Серия">🔥 <span id="sb-streak">0</span></span>
-            <button class="sound-toggle" id="sb-sound" title="Звук">🔊</button>
-            <button class="logout-btn" id="sb-logout">Выйти</button>
-          </div>
-        </nav>
-        <div class="subnav-wrap">
-          <div class="subnav">
-            ${subnav}
-            <a class="nav-btn ${active === 'profile' ? 'active' : ''}" href="${base}profile.html"><span class="ico">🧙</span>Профиль</a>
-            <a class="nav-btn hidden" id="nav-admin" href="${base}admin/index.html"><span class="ico">🛠️</span>Админка</a>
+      <div class="rail">
+        <div class="rail-head">
+          <a class="rail-logo" href="${base}index.html">
+            <span class="mark">🐍</span>
+            <span class="rail-logo-text">Python<b>Quest</b></span>
+          </a>
+          <button class="rail-close" id="rail-close" aria-label="Закрыть меню">✕</button>
+        </div>
+
+        <div class="rail-hero" id="rail-hero">${guest ? `
+          <div class="rail-avatar">👤</div>
+          <div class="rail-hero-copy">
+            <b class="rail-nick">Гость</b>
+            <span class="rail-sub">Войди, чтобы сохранять прогресс</span>
+          </div>` : ''}</div>
+
+        <nav class="rail-nav" aria-label="Основное меню">${navHtml}</nav>
+
+        <div class="rail-bonus" id="rail-bonus">${guest ? `
+          <a class="rail-bonus-empty" href="${base}login.html"><span>🔐</span><div>
+            <b>Вход в аккаунт</b><small>XP, серия и награды сохранятся</small>
+          </div></a>` : ''}</div>
+
+        <div class="rail-foot">
+          <a class="rail-admin hidden" id="nav-admin" href="${base}admin/index.html"><span>🛠️</span>Админка</a>
+          <button class="rail-sound" id="sb-sound" title="Звук">🔊</button>
+          <button class="rail-logout" id="sb-logout">${guest ? 'Войти' : 'Выйти'}</button>
+        </div>
+      </div>`;
+
+    const appbar = $('#appbar');
+    if (appbar) {
+      appbar.innerHTML = `
+        <div class="appbar-left">
+          <button class="appbar-burger" id="appbar-burger" aria-label="Меню">☰</button>
+          <div class="appbar-title-wrap">
+            <span class="appbar-eyebrow">${(PAGE_META[active] || ['Кабинет', 'Python Quest'])[1] || 'Python Quest'}</span>
+            <b id="appbar-title">${(PAGE_META[active] || ['Кабинет'])[0]}</b>
           </div>
         </div>
-      </header>`;
-    $('#sb-logout').onclick = () => PQ.logout();
+        <div class="appbar-right">
+          ${guest ? `<a class="appbar-cta" href="${base}login.html"><span>👤</span> Войти</a>` : `
+          <a class="appbar-cta" href="${base}practice.html"><span>⚡</span> Быстрый старт</a>
+          <div class="appbar-hud">
+            <span class="hud-chip gold" title="Золото">💰 <b id="sb-gold">0</b></span>
+            <span class="hud-chip gem" title="Гемы">💎 <b id="sb-gems">0</b></span>
+            <span class="hud-chip fire" title="Серия">🔥 <b id="sb-streak">0</b></span>
+          </div>`}
+          ${guest ? '' : `<a class="appbar-avatar" id="hero-mini" href="${base}profile.html" title="Профиль героя"></a>`}
+        </div>`;
+    }
+
+    let tabbar = $('#tabbar');
+    if (!tabbar) {
+      tabbar = document.createElement('nav');
+      tabbar.id = 'tabbar';
+      tabbar.className = 'tabbar';
+      document.body.appendChild(tabbar);
+    }
+    const tab = (page, ico, label, href) => {
+      const on = page === active ? ' active' : '';
+      if (spa && SPA_PAGES.includes(page)) {
+        return `<button class="tab${on}" data-tab-page="${page}"><span>${ico}</span>${label}</button>`;
+      }
+      return `<a class="tab${on}" href="${base}${href}"><span>${ico}</span>${label}</a>`;
+    };
+    tabbar.innerHTML = [
+      tab('dashboard', '🏠', 'Кабинет', 'dashboard.html'),
+      tab('lessons', '📚', 'Курсы', 'courses.html'),
+      tab('quests', '🎯', 'Задания', 'dashboard.html#quests'),
+      tab('shop', '🏪', 'Магазин', 'dashboard.html#shop'),
+      tab('profile', '🧙', 'Профиль', 'profile.html'),
+    ].join('');
+
+    let scrim = $('#rail-scrim');
+    if (!scrim) {
+      scrim = document.createElement('div');
+      scrim.id = 'rail-scrim';
+      scrim.className = 'rail-scrim';
+      document.body.appendChild(scrim);
+    }
+    const closeRail = () => document.body.classList.remove('rail-open');
+    const toggleRail = () => document.body.classList.toggle('rail-open');
+    scrim.onclick = closeRail;
+    const railClose = $('#rail-close');
+    if (railClose) railClose.onclick = closeRail;
+    const appbarBurger = $('#appbar-burger');
+    if (appbarBurger) appbarBurger.onclick = toggleRail;
+    const oldBurger = $('#burger');
+    if (oldBurger) oldBurger.onclick = toggleRail;
+    $$('.rail-nav .nav-btn, .tabbar .tab').forEach(el => el.addEventListener('click', closeRail));
+
+    document.body.classList.add('has-rail');
+    $('#sb-logout').onclick = () => {
+      if (PQ.user) PQ.logout();
+      else location.href = base + 'login.html';
+    };
     const soundBtn = $('#sb-sound');
-    const paintSound = () => { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; soundBtn.title = sound.enabled ? 'Звук включён' : 'Звук выключен'; };
+    const paintSound = () => {
+      soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+      soundBtn.title = sound.enabled ? 'Звук включён' : 'Звук выключен';
+    };
     paintSound();
     soundBtn.onclick = () => { sound.toggle(); paintSound(); sound.play('click'); };
-    const burger = $('#burger');
-    if (burger) burger.onclick = () => side.classList.toggle('open');
+
     PQ.onUser(renderHero);
+    if (PQ.user) renderHero(PQ.user);
+    clearInterval(boosterTimer);
+    if (!guest) boosterTimer = setInterval(() => { if (PQ.user) renderRailBonus(PQ.user); }, 30000);
+  }
+
+  function renderRailBonus(u) {
+    const box = $('#rail-bonus');
+    if (!box) return;
+    const now = Date.now();
+    const active = Object.entries(u.boosters || {})
+      .filter(([, ts]) => Number(ts) * 1000 > now)
+      .sort((a, b) => a[1] - b[1]);
+    if (!active.length) {
+      box.innerHTML = `<a class="rail-bonus-empty" href="dashboard.html#shop"><span>⚡</span><div><b>Бонусы не активны</b><small>Загляни в магазин за усилителями</small></div></a>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="rail-bonus-head"><span>⚡ Активные бонусы</span><a href="dashboard.html#inventory">Все →</a></div>
+      <div class="rail-bonus-list">${active.map(([kind, ts]) => {
+        const mins = Math.max(1, Math.ceil((Number(ts) * 1000 - now) / 60000));
+        return `<span class="rail-booster"><b>${boosterName[kind] || kind}</b><small>${mins} мин</small></span>`;
+      }).join('')}</div>`;
   }
 
   function renderHero(u) {
     if (!u) return;
     const box = $('#hero-mini');
     if (box) {
-      box.innerHTML = `
-        <span class="hero-mini-avatar">${u.avatar}</span>
-        <span class="hero-mini-name">${esc(u.nick)}</span>
-        <span class="tag yellow" style="padding:1px 9px;font-size:11px">Ур. ${u.level}</span>`;
+      box.innerHTML = `<span class="appbar-avatar-emoji">${u.avatar}</span><span class="appbar-avatar-lvl">${u.level}</span>`;
       box.title = `${u.nick} · ${u.heroClass} · ${fmt(u.xp)} XP`;
+    }
+    const rail = $('#rail-hero');
+    if (rail) {
+      rail.innerHTML = `
+        <div class="rail-avatar">${u.avatar}</div>
+        <div class="rail-hero-copy">
+          <b class="rail-nick">${esc(u.nick)}</b>
+          <span class="rail-sub">Уровень ${u.level} · ${fmt(u.intoLevel)}/${fmt(u.needForNext)} XP</span>
+          <div class="rail-xp"><i style="width:${u.pct || 0}%"></i></div>
+        </div>
+        <span class="rail-fire" title="Серия дней">🔥 ${u.streak}</span>`;
+      rail.onclick = () => { location.href = 'profile.html'; };
     }
     const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     set('#sb-gold', fmt(u.gold)); set('#sb-gems', fmt(u.gems)); set('#sb-streak', u.streak + ' дн.');
@@ -234,6 +377,14 @@
     $$('[data-gems]').forEach(el => el.textContent = fmt(u.gems));
     $$('[data-xp]').forEach(el => el.textContent = fmt(u.xp));
     $$('[data-level]').forEach(el => el.textContent = u.level);
+    renderRailBonus(u);
+  }
+
+  function setAppbarTitle(title, sub) {
+    const t = $('#appbar-title');
+    if (t) t.textContent = title;
+    const e = $('.appbar-eyebrow');
+    if (e && sub) e.textContent = sub;
   }
 
   function miniBar(label, val, max, cls, title) {
@@ -273,6 +424,6 @@
 
   window.UI = {
     $, $$, esc, fmt, toast, confetti, sound, overlay, confirm: confirmDialog, rewardModal,
-    highlight, codeBlock, renderShell, renderHero, loading, errorBox, diffTag, startPing, rewardToast,
+    highlight, codeBlock, renderShell, renderHero, setAppbarTitle, loading, errorBox, diffTag, startPing, rewardToast,
   };
 })();

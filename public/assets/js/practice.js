@@ -17,6 +17,7 @@
 
   async function init() {
     await PQ.loadUser();
+    window.UI.renderShell('practice', {});
     paintNav();
     wireStatic();
     await loadTypes();

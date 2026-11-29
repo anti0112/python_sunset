@@ -28,7 +28,7 @@
   async function init() {
     const user = await PQ.requireAuth();
     if (!user) return;
-    window.UI.renderShell('lessons');
+    window.UI.renderShell('lesson');
     window.UI.startPing();
     lessonId = PQ.params().get('id');
     if (!lessonId) { fail('Не указан id урока'); return; }
@@ -62,6 +62,7 @@
   function renderHeader() {
     const l = data.lesson, c = data.course;
     document.title = `${l.title} — Python Quest`;
+    window.UI.setAppbarTitle(l.title, c ? c.title : 'Урок');
     $('#crumb-course').textContent = c ? c.title : 'Курс';
     $('#crumb-course').href = c ? `course.html?id=${c.id}` : 'courses.html';
     $('#lesson-title').textContent = l.title;

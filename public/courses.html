@@ -8,26 +8,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/sunset.css">
+<link rel="stylesheet" href="assets/css/app-v2.css">
 </head>
-<body>
+<body class="app-page">
 
-<header class="site">
-  <nav class="site">
-    <a href="index.html" class="logo"><span class="mark">🐍</span>Python Quest</a>
-    <div class="nav-links">
-      <a href="courses.html" class="active">Курсы</a>
-      <a href="practice.html">Тренажёр ЕГЭ</a>
-      <a href="playground.html">Песочница</a>
-      <a href="dashboard.html">Кабинет</a>
-    </div>
-    <div class="nav-user" id="nav-user">
-      <a href="login.html" class="btn btn-sm">Войти</a>
-      <a href="login.html?mode=register" class="btn btn-coral btn-sm">Начать 🚀</a>
-    </div>
-  </nav>
-</header>
+<button class="burger" id="burger" aria-label="Меню">☰</button>
 
-<main class="wrap" style="padding-top:0">
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="app-main">
+    <header class="appbar" id="appbar"></header>
+    <main>
   <div class="page-head">
     <div class="tiny" style="color:var(--coral);margin-bottom:10px">Каталог</div>
     <h1>Курсы по Python и информатике</h1>
@@ -52,15 +43,11 @@
   </div>
 
   <div class="courses-grid" id="courses-grid"></div>
-</main>
-
-<footer class="site-footer">
-  <div class="foot">
-    <div class="logo"><span class="mark">🐍</span>Python Quest</div>
-    <div><a href="courses.html">Курсы</a><a href="practice.html">Тренажёр ЕГЭ</a><a href="playground.html">Песочница</a></div>
-    <span>© 2026 Python Quest</span>
+    </main>
   </div>
-</footer>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script src="assets/js/api.js"></script>
 <script src="assets/js/ui.js"></script>

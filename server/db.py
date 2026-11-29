@@ -344,7 +344,7 @@ DAILY_POOL = [
     {"code": "d_monster", "title": "Выполни {t} практики", "metric": "monsters", "target": 2, "xp": 80, "gold": 40},
     {"code": "d_xp", "title": "Заработай {t} XP за день", "metric": "xp", "target": 150, "xp": 50, "gold": 20},
     {"code": "d_lesson", "title": "Пройди {t} урок до конца", "metric": "lessons", "target": 1, "xp": 100, "gold": 50},
-    {"code": "d_run", "title": "Запусти код {t} раз в редакторе", "metric": "runs", "target": 3, "xp": 40, "gold": 15},
+    {"code": "d_run", "title": "Запусти код {t} раза в редакторе", "metric": "runs", "target": 3, "xp": 40, "gold": 15},
 ]
 
 
@@ -379,6 +379,41 @@ def daily_quests(user_id):
             "claimed": t["code"] in claimed, "reward": {"xp": t["xp"], "gold": t["gold"]},
         })
     return out
+
+
+DAILY_CHEST_REWARD = {"xp": 150, "gold": 100, "gems": 2}
+
+
+def daily_chest(user_id):
+    """Сундук дня открывается, когда собраны награды за все задания дня."""
+    d = today()
+    row = one("SELECT data FROM dailies WHERE user_id=? AND day=?", (user_id, d))
+    data = jload(row["data"], {}) if row else {}
+    quests = daily_quests(user_id)
+    total = len(quests)
+    claimed = sum(1 for q in quests if q["claimed"])
+    return {
+        "total": total,
+        "claimed": claimed,
+        "ready": total > 0 and claimed >= total,
+        "claimedToday": bool(data.get("chest")),
+        "reward": dict(DAILY_CHEST_REWARD),
+    }
+
+
+def claim_daily_chest(user_id):
+    st = daily_chest(user_id)
+    if st["claimedToday"]:
+        return None, "Сундук дня уже открыт"
+    if not st["ready"]:
+        left = max(0, st["total"] - st["claimed"])
+        return None, f"Сначала забери награды за задания дня: осталось {left}"
+    d = today()
+    row = one("SELECT data FROM dailies WHERE user_id=? AND day=?", (user_id, d))
+    data = jload(row["data"], {})
+    data["chest"] = True
+    ex("UPDATE dailies SET data=? WHERE user_id=? AND day=?", (json.dumps(data), user_id, d))
+    return grant(user_id, **DAILY_CHEST_REWARD), None
 
 
 def claim_daily(user_id, code):

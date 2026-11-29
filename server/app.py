@@ -507,6 +507,8 @@ def r_dashboard(c):
         "today": {"xp": act["xp"] if act else 0, "minutes": act["minutes"] if act else 0,
                   "tasks": act["tasks"] if act else 0},
         "dailies": db.daily_quests(c.uid()),
+        "dailyChest": db.daily_chest(c.uid()),
+        "bonuses": game.equipped_bonuses(u),
         "weekPlan": db.week_plan(c.uid()),
         "streak": db.streak_calendar(c.uid()),
         "continue": continue_data,
@@ -655,8 +657,10 @@ def r_use(c):
 
 @route("GET", r"/api/quests", auth_required=True)
 def r_quests(c):
-    return {"dailies": db.daily_quests(c.uid()), "campaign": db.campaign_quests(c.uid()),
-            "raid": raid_payload(c.uid()), "weekPlan": db.week_plan(c.uid()), "user": db.public_user(c.fresh())}
+    return {"dailies": db.daily_quests(c.uid()), "dailyChest": db.daily_chest(c.uid()),
+            "campaign": db.campaign_quests(c.uid()), "raid": raid_payload(c.uid()),
+            "weekPlan": db.week_plan(c.uid()), "bonuses": game.equipped_bonuses(c.fresh()),
+            "user": db.public_user(c.fresh())}
 
 
 @route("POST", r"/api/quests/claim", auth_required=True)
@@ -668,6 +672,15 @@ def r_claim(c):
         raise HttpError(400, err)
     unlocked = db.check_achievements(c.uid())
     return {"rewards": rewards, "unlocked": unlocked, "user": db.public_user(c.fresh())}
+
+
+@route("POST", r"/api/quests/chest", auth_required=True)
+def r_claim_chest(c):
+    rewards, err = db.claim_daily_chest(c.uid())
+    if err:
+        raise HttpError(400, err)
+    unlocked = db.check_achievements(c.uid())
+    return {"ok": True, "rewards": rewards, "unlocked": unlocked, "user": db.public_user(c.fresh())}
 
 
 @route("GET", r"/api/leaderboard")
