@@ -340,8 +340,13 @@ def check_achievements(user_id):
 
 # ---------------------------------------------------------------- квесты
 DAILY_POOL = [
+<<<<<<< HEAD
     {"code": "d_quiz", "title": "Реши {t} испытаний из свитков", "metric": "quizzes", "target": 5, "xp": 60, "gold": 25},
     {"code": "d_monster", "title": "Победи {t} монстров кода", "metric": "monsters", "target": 2, "xp": 80, "gold": 40},
+=======
+    {"code": "d_quiz", "title": "Реши {t} заданий", "metric": "quizzes", "target": 5, "xp": 60, "gold": 25},
+    {"code": "d_monster", "title": "Выполни {t} практики", "metric": "monsters", "target": 2, "xp": 80, "gold": 40},
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     {"code": "d_xp", "title": "Заработай {t} XP за день", "metric": "xp", "target": 150, "xp": 50, "gold": 20},
     {"code": "d_lesson", "title": "Пройди {t} урок до конца", "metric": "lessons", "target": 1, "xp": 100, "gold": 50},
     {"code": "d_run", "title": "Запусти код {t} раз в редакторе", "metric": "runs", "target": 3, "xp": 40, "gold": 15},

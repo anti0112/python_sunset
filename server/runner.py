@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 """Запуск Python-кода ученика: изолированный процесс, лимиты, автотесты монстров.
+=======
+"""Запуск Python-кода ученика: изолированный процесс, лимиты, автотесты практик.
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 
 Никаких внешних зависимостей — только стандартная библиотека Python.
 """
@@ -143,7 +147,11 @@ def run(code, stdin="", tests=None, expected_output=None, required_pattern=None,
     tests = list(tests or [])
     code = code or ""
     if not code.strip():
+<<<<<<< HEAD
         return {"ok": False, "stdout": "", "error": "Редактор пуст — напиши заклинание!", "tests": [], "durationMs": 0}
+=======
+        return {"ok": False, "stdout": "", "error": "Редактор пуст — напишите код.", "tests": [], "durationMs": 0}
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 
     try:
         chk = static_check(code)
@@ -170,12 +178,29 @@ def run(code, stdin="", tests=None, expected_output=None, required_pattern=None,
             pass
 
     payload = json.dumps({"code": code, "stdin": stdin or "", "tests": tests})
+<<<<<<< HEAD
     try:
         with tempfile.TemporaryDirectory(prefix="pq_") as tmp:
             proc = subprocess.Popen(
                 [sys.executable, "-I", "-S", "-B", "-c", WRAPPER],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 cwd=tmp, env={"PATH": "/usr/bin:/bin", "HOME": tmp, "PYTHONIOENCODING": "utf-8"},
+=======
+    # На Windows нельзя запускать дочерний Python с урезанным окружением:
+    # без SYSTEMROOT он падает на инициализации (не может получить случайные числа).
+    child_env = os.environ.copy()
+    child_env["PYTHONIOENCODING"] = "utf-8"
+    child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    child_env["PYTHONNOUSERSITE"] = "1"
+    try:
+        with tempfile.TemporaryDirectory(prefix="pq_") as tmp:
+            if os.name != "nt":
+                child_env["HOME"] = tmp
+            proc = subprocess.Popen(
+                [sys.executable, "-I", "-S", "-B", "-c", WRAPPER],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                cwd=tmp, env=child_env,
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
                 preexec_fn=_limits if os.name == "posix" else None, text=True, encoding="utf-8",
             )
             try:
@@ -186,7 +211,11 @@ def run(code, stdin="", tests=None, expected_output=None, required_pattern=None,
                 except Exception:
                     proc.kill()
                 proc.communicate()
+<<<<<<< HEAD
                 return {"ok": False, "stdout": "", "error": f"Заклинание читалось дольше {timeout} сек — похоже, бесконечный цикл.",
+=======
+                return {"ok": False, "stdout": "", "error": f"Код выполнялся дольше {timeout} сек — похоже, бесконечный цикл.",
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
                         "tests": [], "timeout": True, "durationMs": int((time.time() - t0) * 1000)}
     except CodeBlocked as e:
         return {"ok": False, "stdout": "", "error": str(e), "tests": [], "blocked": True, "durationMs": 0}
@@ -196,7 +225,11 @@ def run(code, stdin="", tests=None, expected_output=None, required_pattern=None,
     marker = "<<<PQ_RESULT>>>"
     if marker not in out and proc.returncode is not None and proc.returncode < 0:
         return {"ok": False, "stdout": out[:MAX_OUTPUT],
+<<<<<<< HEAD
                 "error": "Заклинание считалось слишком долго и было прервано — похоже, бесконечный цикл.",
+=======
+                "error": "Код выполнялся слишком долго и был прерван — похоже, бесконечный цикл.",
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
                 "tests": [], "timeout": True, "durationMs": int((time.time() - t0) * 1000)}
     if marker not in out:
         msg = (err or "").strip().splitlines()
@@ -215,7 +248,11 @@ def run(code, stdin="", tests=None, expected_output=None, required_pattern=None,
     if expected_output is not None and expected_output != "":
         same = normalize_out(res["stdout"]) == normalize_out(expected_output)
         res["tests"].append({
+<<<<<<< HEAD
             "name": "Вывод программы совпадает с ожидаемым", "ok": same,
+=======
+            "name": "Вывод программы", "ok": same,
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
             "message": "" if same else f"Ожидалось:\n{expected_output.strip()}\n\nПолучено:\n{res['stdout'].strip() or '(пусто)'}",
         })
     res["testsPassed"] = all(t["ok"] for t in res["tests"]) if res["tests"] else None

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyTutor — Sunset Pop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cream:#fff4e6;--ink:#1c1b22;--coral:#ff5c39;--coral-d:#e8441f;
+  --purple:#6c3ce9;--yellow:#ffc93c;--mint:#2ec4b6;--muted:#5a5566;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',system-ui,sans-serif;background:var(--cream);color:var(--ink);
+  line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:50;background:var(--cream);border-bottom:3px solid var(--ink)}
+nav{max-width:1160px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.5px}
+.logo .mark{width:38px;height:38px;border-radius:12px;background:var(--coral);border:3px solid var(--ink);
+  display:grid;place-items:center;font-size:18px;transform:rotate(-6deg)}
+.nav-links{display:flex;gap:26px;font-weight:800;font-size:15px}
+.nav-links a{color:var(--ink);text-decoration:none;position:relative}
+.nav-links a::after{content:'';position:absolute;left:0;right:0;bottom:-5px;height:3px;
+  background:var(--purple);border-radius:3px;transform:scaleX(0);transform-origin:left;transition:.25s}
+.nav-links a:hover::after{transform:scaleX(1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 24px;
+  border-radius:14px;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;
+  border:3px solid var(--ink);background:#fff;color:var(--ink);transition:.18s;white-space:nowrap}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:none;box-shadow:none}
+.btn-coral{background:var(--coral);color:#fff}
+.btn-yellow{background:var(--yellow)}
+.btn-purple{background:var(--purple);color:#fff}
+
+/* MARQUEE */
+.marquee{background:var(--ink);color:var(--cream);padding:12px 0;overflow:hidden;
+  white-space:nowrap;border-bottom:3px solid var(--ink)}
+.marquee div{display:inline-block;animation:scroll 30s linear infinite;font-weight:900;
+  font-size:14px;letter-spacing:1.2px;text-transform:uppercase}
+.marquee span{margin:0 20px;color:var(--yellow)}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* HERO */
+.hero{padding:72px 0 80px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.sticker{display:inline-flex;align-items:center;gap:8px;background:var(--mint);color:#fff;
+  border:3px solid var(--ink);border-radius:100px;padding:7px 16px;font-weight:900;
+  font-size:13px;transform:rotate(-2deg);margin-bottom:22px}
+h1{font-size:clamp(36px,5.2vw,58px);line-height:1.04;font-weight:900;letter-spacing:-2px;margin-bottom:22px}
+.hl{color:var(--coral);position:relative;display:inline-block}
+.hl::after{content:'';position:absolute;left:-4px;right:-4px;bottom:4px;height:16px;
+  background:var(--yellow);z-index:-1;border-radius:6px;transform:rotate(-1deg)}
+.lead{font-size:17.5px;font-weight:700;color:var(--muted);margin-bottom:30px;max-width:520px}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:28px}
+.pills{display:flex;gap:12px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:100px;
+  padding:8px 16px;font-weight:800;font-size:13px;background:#fff}
+.pill b{color:var(--coral)}
+
+/* STACK */
+.stack{position:relative;padding:44px 34px 44px 0}
+.hcard{position:relative;border:3px solid var(--ink);border-radius:20px;background:#fff;
+  padding:22px;z-index:2;box-shadow:8px 8px 0 var(--ink);transform:rotate(1.5deg)}
+.hcard .top{display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:14px;border-bottom:2px dashed #e6ded0;margin-bottom:14px}
+.hcard .top b{font-size:14px}
+.hcard .top span{font-size:12px;font-weight:900;background:var(--mint);color:#fff;
+  padding:3px 11px;border-radius:100px}
+.hcard .q{font-size:15px;font-weight:700;margin-bottom:16px}
+.hcard .q code{background:#fff3d6;padding:2px 8px;border-radius:6px;font-family:monospace;font-size:14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.opt{border:2.5px solid var(--ink);border-radius:11px;padding:9px;text-align:center;
+  font-weight:800;font-size:15px}
+.opt.good{background:var(--mint);color:#fff;transform:rotate(-1deg)}
+.hcard.xp{position:absolute;top:0;right:0;width:168px;background:var(--yellow);
+  box-shadow:6px 6px 0 var(--ink);transform:rotate(4deg);z-index:3;padding:16px}
+.hcard.xp b{display:block;font-size:26px;line-height:1.1}
+.hcard.xp small{font-weight:800;font-size:12px}
+.hcard.streak{position:absolute;bottom:0;left:-8px;width:190px;background:var(--purple);
+  color:#fff;box-shadow:6px 6px 0 var(--ink);transform:rotate(-4deg);z-index:3;padding:16px}
+.hcard.streak b{display:block;font-size:24px;line-height:1.1}
+.hcard.streak small{font-weight:800;font-size:12px;opacity:.9}
+
+/* SECTION HEAD */
+section{padding:78px 0}
+.sec-head{max-width:620px;margin:0 auto 50px;text-align:center}
+.sec-head .k{display:inline-block;background:var(--coral);color:#fff;border:3px solid var(--ink);
+  border-radius:100px;padding:5px 15px;font-weight:900;font-size:12px;letter-spacing:.8px;
+  text-transform:uppercase;transform:rotate(-1.5deg);margin-bottom:16px}
+.sec-head h2{font-size:clamp(28px,4vw,42px);font-weight:900;letter-spacing:-1.5px;line-height:1.1;margin-bottom:12px}
+.sec-head p{font-size:16.5px;font-weight:700;color:var(--muted)}
+
+/* ZIGZAG */
+.zig{display:grid;grid-template-columns:200px 1fr;gap:36px;align-items:center;
+  padding:26px 0;border-bottom:2px dashed #e6ded0}
+.zig:last-child{border-bottom:none}
+.zig.rev{grid-template-columns:1fr 200px}
+.zig.rev .zig-vis{order:2}
+.zig-vis{width:200px;height:160px;border:3px solid var(--ink);border-radius:22px;
+  display:grid;place-items:center;font-size:56px;box-shadow:7px 7px 0 var(--ink);
+  background:var(--tint,#fff);transform:rotate(-2deg)}
+.zig.rev .zig-vis{transform:rotate(2deg)}
+.zig-n{font-size:13px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:var(--coral);margin-bottom:8px}
+.zig h3{font-size:23px;font-weight:900;letter-spacing:-.6px;margin-bottom:8px}
+.zig p{font-size:15.5px;font-weight:700;color:var(--muted);max-width:520px}
+
+/* STEPS */
+.steps-wrap{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.steps-wrap::before{content:'';position:absolute;top:28px;left:12%;right:12%;height:3px;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 20px);z-index:0}
+.step{position:relative;background:#fff;border:3px solid var(--ink);border-radius:20px;
+  padding:52px 24px 26px;z-index:1;transition:.2s}
+.step:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
+.step .n{position:absolute;top:-18px;left:24px;width:44px;height:44px;border-radius:50%;
+  border:3px solid var(--ink);display:grid;place-items:center;font-weight:900;font-size:18px;background:var(--yellow)}
+.step:nth-child(2) .n{background:var(--mint);color:#fff}
+.step:nth-child(3) .n{background:var(--coral);color:#fff}
+.step h3{font-size:18px;font-weight:900;margin-bottom:8px}
+.step p{font-size:14.5px;font-weight:700;color:var(--muted)}
+
+/* PRICING */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.plan{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:30px;position:relative;transition:.2s}
+.plan:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
+.plan.hot{background:var(--yellow);box-shadow:8px 8px 0 var(--coral)}
+.plan .badge{position:absolute;top:-16px;right:22px;background:var(--coral);color:#fff;
+  border:3px solid var(--ink);border-radius:100px;padding:4px 14px;font-weight:900;
+  font-size:11.5px;letter-spacing:.6px;text-transform:uppercase}
+.plan h3{font-size:19px;font-weight:900;margin-bottom:4px}
+.plan .p{font-size:40px;font-weight:900;letter-spacing:-2px;line-height:1.1;margin:12px 0 2px}
+.plan .p small{font-size:14px;font-weight:800;letter-spacing:0;color:var(--muted)}
+.plan .d{font-size:14px;font-weight:700;color:var(--muted);margin-bottom:20px}
+.plan ul{list-style:none;display:grid;gap:10px;margin-bottom:24px}
+.plan li{font-size:14px;font-weight:700;display:flex;gap:9px;align-items:flex-start}
+.plan li::before{content:'✦';color:var(--coral);flex-shrink:0}
+.plan.hot li::before{color:var(--purple)}
+
+/* CTA */
+.final{background:var(--purple);color:#fff;border:3px solid var(--ink);border-radius:26px;
+  padding:56px 36px;text-align:center;box-shadow:10px 10px 0 var(--yellow);position:relative;overflow:hidden}
+.final::before{content:'';position:absolute;width:260px;height:260px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.2);top:-100px;left:-80px}
+.final h2{font-size:clamp(27px,4vw,40px);font-weight:900;letter-spacing:-1.5px;margin-bottom:12px}
+.final p{font-weight:700;opacity:.92;max-width:520px;margin:0 auto 28px}
+.final .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+/* FOOTER */
+footer{background:var(--ink);color:#cfc8db;padding:34px 0;margin-top:64px;border-top:3px solid var(--ink)}
+.foot{max-width:1160px;margin:0 auto;padding:0 24px;display:flex;justify-content:space-between;
+  gap:20px;flex-wrap:wrap;align-items:center;font-weight:700;font-size:14px}
+.foot .logo{color:#fff}
+.foot a{color:#cfc8db;text-decoration:none;margin-right:22px}
+.foot a:hover{color:var(--yellow)}
+
+@media(max-width:960px){
+  .hero-grid,.zig,.zig.rev{grid-template-columns:1fr}
+  .stack{padding:40px 20px;height:auto}
+  .hcard.xp{right:-4px}
+  .steps-wrap{grid-template-columns:1fr}
+  .steps-wrap::before{display:none}
+  .plans{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .zig.rev .zig-vis{order:0}
+}
+@media(max-width:600px){
+  .hero{padding:48px 0 56px}
+  .opts{grid-template-columns:1fr}
+  .btn{width:100%}
+  .hero-actions{flex-direction:column}
+  .final{padding:44px 24px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <div class="logo"><span class="mark">🐍</span>PyTutor</div>
+    <div class="nav-links">
+      <a href="#features">Фишки</a>
+      <a href="#how">Как это</a>
+      <a href="#pricing">Тарифы</a>
+    </div>
+    <a href="#pricing" class="btn btn-coral">Погнали 🚀</a>
+  </nav>
+</header>
+
+<div class="marquee">
+  <div>
+    <span>✦</span> БЕСКОНЕЧНЫЕ ЗАДАЧИ <span>✦</span> АВТОПРОВЕРКА <span>✦</span> КУРС PYTHON <span>✦</span> TELEGRAM-БОТ <span>✦</span> XP И УРОВНИ <span>✦</span>
+    <span>✦</span> БЕСКОНЕЧНЫЕ ЗАДАЧИ <span>✦</span> АВТОПРОВЕРКА <span>✦</span> КУРС PYTHON <span>✦</span> TELEGRAM-БОТ <span>✦</span> XP И УРОВНИ <span>✦</span>
+  </div>
+</div>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="sticker">🔥 Первые 8 задач — бесплатно</div>
+        <h1>Прокачай ЕГЭ по информатике и <span class="hl">Python</span> без зубрёжки</h1>
+        <p class="lead">Задачи с новыми числами каждый раз, мгновенная проверка и напоминания в Telegram. Учись так, как удобно тебе.</p>
+        <div class="hero-actions">
+          <a href="#pricing" class="btn btn-coral">Начать бесплатно</a>
+          <a href="#how" class="btn">Как это работает</a>
+        </div>
+        <div class="pills">
+          <div class="pill">✅ Без карты</div>
+          <div class="pill">⚡ Старт за 30 сек</div>
+          <div class="pill">🎯 <b>27</b> типов заданий</div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="hcard main">
+          <div class="top"><b>Системы счисления</b><span>+10 XP</span></div>
+          <p class="q">Переведи <code>101101₂</code> в десятичную систему:</p>
+          <div class="opts">
+            <div class="opt">28</div>
+            <div class="opt good">45 ✓</div>
+            <div class="opt">54</div>
+            <div class="opt">63</div>
+          </div>
+        </div>
+        <div class="hcard xp"><b>+10 XP</b><small>Задание дня решено</small></div>
+        <div class="hcard streak"><b>🔥 7 дней</b><small>Серия не прервана</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" style="background:#fff;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="k">Что внутри</span>
+        <h2>Всё в одном месте</h2>
+        <p>Не нужно переключаться между десятком сайтов и чатов.</p>
+      </div>
+
+      <div class="zig">
+        <div class="zig-vis" style="--tint:var(--yellow)">🎲</div>
+        <div>
+          <div class="zig-n">01 — Генератор</div>
+          <h3>Задачи без повторов</h3>
+          <p>Каждый раз новые числа — никакого заучивания ответов. Только реальное умение решать.</p>
+        </div>
+      </div>
+
+      <div class="zig rev">
+        <div class="zig-vis" style="--tint:var(--mint)">⚡</div>
+        <div>
+          <div class="zig-n">02 — Проверка</div>
+          <h3>Результат за секунду</h3>
+          <p>Ответил — сразу узнал результат и разобрал ошибку. Без ожидания преподавателя.</p>
+        </div>
+      </div>
+
+      <div class="zig">
+        <div class="zig-vis" style="--tint:var(--coral);color:#fff">🐍</div>
+        <div>
+          <div class="zig-n">03 — Курс</div>
+          <h3>Python от нуля до ЕГЭ</h3>
+          <p>Код проверяется прямо в браузере. Подсказки ведут к решению, а не выдают ответ.</p>
+        </div>
+      </div>
+
+      <div class="zig rev">
+        <div class="zig-vis" style="--tint:var(--purple);color:#fff">💬</div>
+        <div>
+          <div class="zig-n">04 — Бот</div>
+          <h3>Telegram-бот</h3>
+          <p>Задачи и напоминания приходят туда, где ты и так сидишь. Прогресс — по команде.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="k">Как это</span>
+        <h2>Три шага до первой задачи</h2>
+      </div>
+      <div class="steps-wrap">
+        <div class="step"><div class="n">1</div><h3>Заходишь</h3><p>Через Telegram или почту. 10 секунд — и готово. Карта не нужна.</p></div>
+        <div class="step"><div class="n">2</div><h3>Выбираешь тему</h3><p>Номер задания ЕГЭ или курс Python — платформа подстроится.</p></div>
+        <div class="step"><div class="n">3</div><h3>Решаешь и растёшь</h3><p>Задачи, автопроверка, XP. Каждый день — чуть ближе к цели.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" style="background:#fff;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="k">Тарифы</span>
+        <h2>Выбери свой</h2>
+        <p>Начни бесплатно — апгрейд и отмена в любой момент.</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <h3>Free</h3>
+          <div class="p">0 ₽<small> / навсегда</small></div>
+          <p class="d">Попробовать без обязательств.</p>
+          <ul>
+            <li>8 задач в день</li>
+            <li>Автопроверка ответов</li>
+            <li>Telegram-бот</li>
+            <li>Базовый курс Python</li>
+          </ul>
+          <a href="#" class="btn" style="width:100%">Начать бесплатно</a>
+        </div>
+        <div class="plan hot">
+          <div class="badge">Выбор учеников</div>
+          <h3>Pro 🔥</h3>
+          <div class="p">390 ₽<small> / мес</small></div>
+          <p class="d">Для серьёзной подготовки.</p>
+          <ul>
+            <li>Безлимит задач</li>
+            <li>Разборы решений</li>
+            <li>Все 27 типов ЕГЭ</li>
+            <li>Полный курс Python</li>
+            <li>XP, уровни, серии</li>
+          </ul>
+          <a href="#" class="btn btn-coral" style="width:100%">Оформить Pro</a>
+        </div>
+        <div class="plan">
+          <h3>Pro+ 🏆</h3>
+          <div class="p">790 ₽<small> / мес</small></div>
+          <p class="d">С личной поддержкой репетитора.</p>
+          <ul>
+            <li>Всё из Pro</li>
+            <li>Проверка решений вручную</li>
+            <li>2 созвона в месяц</li>
+            <li>Индивидуальный план</li>
+          </ul>
+          <a href="#" class="btn" style="width:100%">Хочу Pro+</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="final">
+        <h2>Первая задача — через 30 секунд</h2>
+        <p>Хватит откладывать. Начни сегодня — хотя бы с одной задачи.</p>
+        <div class="btns">
+          <a href="#" class="btn btn-yellow">Создать аккаунт</a>
+          <a href="#" class="btn">Открыть в Telegram</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot">
+    <div class="logo"><span class="mark">🐍</span>PyTutor</div>
+    <div><a href="#">О проекте</a><a href="#">Telegram</a><a href="#">Контакты</a></div>
+    <span>© 2026 PyTutor</span>
+  </div>
+</footer>
+</body>
+</html>

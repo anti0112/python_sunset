@@ -8,9 +8,17 @@ import os
 import random
 import re
 import sys
+<<<<<<< HEAD
 import time
 import traceback
 import urllib.parse
+=======
+import threading
+import time
+import traceback
+import urllib.parse
+import uuid
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,6 +27,10 @@ sys.path.insert(0, os.path.join(ROOT, "content"))
 
 import auth      # noqa: E402
 import db        # noqa: E402
+<<<<<<< HEAD
+=======
+import exam      # noqa: E402
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 import game      # noqa: E402
 import runner    # noqa: E402
 import seed      # noqa: E402
@@ -73,7 +85,11 @@ def me_payload(u):
 # ============================================================ AUTH
 @route("POST", r"/api/auth/register")
 def r_register(c):
+<<<<<<< HEAD
     data, err = auth.register(c.body.get("nick"), c.body.get("password"), c.body.get("avatar") or "🧙")
+=======
+    data, err = auth.register(c.body.get("nick"), c.body.get("password"), c.body.get("avatar") or "🐍")
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     if err:
         raise HttpError(400, err)
     return data
@@ -322,7 +338,11 @@ def r_hint(c):
         cost = 0
     else:
         if u["mp"] < 10:
+<<<<<<< HEAD
             raise HttpError(400, "Недостаточно маны! Купи зелье маны в магазине или подожди новый день.")
+=======
+            raise HttpError(400, "Недостаточно энергии. Она восстанавливается за правильные ответы и новую активность.")
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         db.grant(c.uid(), mp=-10)
         cost = 10
     used.append(str(block_id))
@@ -377,6 +397,98 @@ def r_examples(c):
     return {"examples": [{"title": t, "code": code} for t, code in EXAMPLES]}
 
 
+<<<<<<< HEAD
+=======
+# ============================================================ EXAM CONSTRUCTOR
+EXAM_TTL = 60 * 60 * 2
+EXAM_CACHE = {}
+EXAM_LOCK = threading.Lock()
+
+
+def _exam_put(task):
+    token = uuid.uuid4().hex
+    now = time.time()
+    with EXAM_LOCK:
+        for key, entry in list(EXAM_CACHE.items()):
+            if now - entry["ts"] > EXAM_TTL:
+                EXAM_CACHE.pop(key, None)
+        EXAM_CACHE[token] = {"ts": now, "task": task, "solved": False}
+    return token
+
+
+def _exam_entry(token):
+    with EXAM_LOCK:
+        entry = EXAM_CACHE.get(token)
+    if not entry:
+        raise HttpError(404, "Задача устарела — сгенерируйте новую")
+    return entry
+
+
+def _exam_public(task, token):
+    return {"token": token, "type": task["type"], "ege": task["ege"], "title": task["title"],
+            "topic": task["topic"], "difficulty": task["difficulty"], "prompt": task["prompt"],
+            "answerKind": task["answer_kind"], "checks": task["checks"], "attempts": task["attempts"]}
+
+
+@route("GET", r"/api/exam/types")
+def r_exam_types(c):
+    solved = 0
+    if c.user:
+        solved = int(db.jload(c.user["counters"], {}).get("exam", 0))
+    return {"types": exam.types_payload(), "solved": solved}
+
+
+@route("POST", r"/api/exam/generate")
+def r_exam_generate(c):
+    type_id = c.body.get("typeId")
+    if not type_id or type_id == "random":
+        type_id = exam.random_type_id()
+    if type_id not in exam.BY_ID:
+        raise HttpError(400, "Неизвестный тип задания")
+    try:
+        task = exam.generate_verified(type_id)
+    except ValueError as e:
+        raise HttpError(503, str(e))
+    token = _exam_put(task)
+    return {"task": _exam_public(task, token)}
+
+
+@route("POST", r"/api/exam/check")
+def r_exam_check(c):
+    token, given = c.need("token", "answer")
+    entry = _exam_entry(token)
+    task = entry["task"]
+    correct = exam.answers_match(task["answer"], given)
+    out = {"correct": correct}
+    if correct:
+        out["answer"] = str(task["answer"])
+        out["explanation"] = task["explanation"]
+        rewards = {"xp": 0, "gold": 0}
+        with EXAM_LOCK:
+            first_time = not entry["solved"]
+            entry["solved"] = True
+        if c.user and first_time:
+            rewards = db.grant(c.uid(), xp=6, gold=2, tasks=1)
+            db.bump(c.uid(), "exam", 1)
+            out["unlocked"] = db.check_achievements(c.uid())
+        out["rewards"] = rewards
+        out["user"] = db.public_user(c.fresh()) if c.user else None
+    else:
+        out["hint"] = "Ответ не совпал. Проверьте вычисления или откройте разбор."
+    return out
+
+
+@route("POST", r"/api/exam/reveal")
+def r_exam_reveal(c):
+    (token,) = c.need("token")
+    entry = _exam_entry(token)
+    with EXAM_LOCK:
+        entry["solved"] = True   # разбор открыт — награда за задачу уже не начисляется
+    task = entry["task"]
+    return {"answer": str(task["answer"]), "explanation": task["explanation"]}
+
+
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 # ============================================================ GAME
 @route("GET", r"/api/dashboard", auth_required=True)
 def r_dashboard(c):
@@ -534,10 +646,17 @@ def r_use(c):
     elif cat == "consumable":
         if eff.get("heal"):
             db.grant(c.uid(), hp=int(eff["heal"]))
+<<<<<<< HEAD
             msg = f"HP {'+' if eff['heal'] > 0 else ''}{eff['heal']}"
         if eff.get("mana"):
             db.grant(c.uid(), mp=int(eff["mana"]))
             msg = f"MP +{eff['mana']}"
+=======
+            msg = f"Здоровье {'+' if eff['heal'] > 0 else ''}{eff['heal']}"
+        if eff.get("mana"):
+            db.grant(c.uid(), mp=int(eff["mana"]))
+            msg = f"Энергия +{eff['mana']}"
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         if eff.get("boost"):
             b = db.jload(u["boosters"], {})
             b[eff["boost"]] = time.time() + int(eff.get("seconds", 1800))
@@ -873,7 +992,11 @@ def r_health(c):
 
 
 LEGACY = {"/i.html": "/index.html", "/main.html": "/admin/constructor.html",
+<<<<<<< HEAD
           "/constructor.html": "/admin/constructor.html", "/courses.html": "/admin/courses.html"}
+=======
+          "/constructor.html": "/admin/constructor.html"}
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -999,7 +1122,11 @@ def main():
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     srv.daemon_threads = True
     print(f"[Python Quest] сервер слушает http://0.0.0.0:{port}")
+<<<<<<< HEAD
     print("[Python Quest] админ: admin / admin123 · демо-герой: demo / demo123")
+=======
+    print("[Python Quest] админ: admin / admin123 · демо: demo / demo123")
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

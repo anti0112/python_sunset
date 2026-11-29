@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вход — PyTutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  .auth{display:grid;grid-template-columns:1.1fr .9fr;min-height:calc(100vh - 70px)}
+  .auth-left{padding:60px 48px;display:flex;align-items:center;justify-content:center}
+  .auth-card{width:100%;max-width:420px}
+  .auth-right{background:var(--purple);border-left:3px solid var(--ink);color:#fff;
+    padding:60px 48px;display:flex;flex-direction:column;justify-content:center;gap:26px;position:relative;overflow:hidden}
+  .auth-right::before{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.15);top:-100px;right:-120px}
+  .benefit{display:flex;gap:14px;align-items:flex-start;position:relative}
+  .benefit .n{width:44px;height:44px;border-radius:12px;border:3px solid var(--ink);
+    background:var(--yellow);color:var(--ink);display:grid;place-items:center;
+    font-weight:900;font-size:18px;flex-shrink:0}
+  .benefit b{display:block;font-size:16px;margin-bottom:3px}
+  .benefit p{font-size:14px;font-weight:700;opacity:.85}
+  @media(max-width:900px){.auth{grid-template-columns:1fr}.auth-right{display:none}}
+</style>
+</head>
+<body>
+
+<header class="site"><nav class="site">
+  <a href="index.html" class="logo"><span class="mark">🐍</span>PyTutor</a>
+  <a href="index.html" class="btn btn-sm">← На главную</a>
+</nav></header>
+
+<div class="auth">
+  <div class="auth-left">
+    <div class="auth-card">
+      <div class="tiny" style="color:var(--coral);margin-bottom:12px">Добро пожаловать</div>
+      <h1 style="font-size:34px;margin-bottom:8px">Вход в PyTutor</h1>
+      <p class="muted" style="font-weight:700;margin-bottom:28px">
+        Войди через Telegram в один клик или создай аккаунт по email.
+      </p>
+
+      <a href="#" class="btn btn-purple btn-block btn-lg" style="margin-bottom:12px">
+        ✈️ Войти через Telegram
+      </a>
+
+      <div class="row" style="gap:12px;margin:22px 0">
+        <div style="flex:1;height:2px;background:var(--line)"></div>
+        <span class="muted small" style="font-weight:800">или через email</span>
+        <div style="flex:1;height:2px;background:var(--line)"></div>
+      </div>
+
+      <div class="tabs" style="margin-bottom:22px">
+        <button class="active" type="button">Вход</button>
+        <button type="button">Регистрация</button>
+      </div>
+
+      <form onsubmit="event.preventDefault()">
+        <div class="field">
+          <label>Email</label>
+          <input class="input" type="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label>Пароль</label>
+          <input class="input" type="password" placeholder="Минимум 8 символов">
+        </div>
+        <div class="row between" style="margin-bottom:20px">
+          <label class="check"><input type="checkbox"> Запомнить</label>
+          <a href="#" class="small" style="font-weight:800">Забыли пароль?</a>
+        </div>
+        <button class="btn btn-coral btn-block btn-lg" type="submit">Войти</button>
+      </form>
+
+      <p class="small muted text-c mt-3" style="font-weight:700">
+        Продолжая, ты соглашаешься с <a href="#">условиями</a> и <a href="#">политикой</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <h2 style="font-size:32px;position:relative;letter-spacing:-1.2px;line-height:1.15">
+      Всё для подготовки<br>в одном месте
+    </h2>
+    <div class="benefit"><div class="n">🎲</div><div><b>Бесконечные задачи</b><p>Каждый раз новые числа — никакого заучивания</p></div></div>
+    <div class="benefit"><div class="n">⚡</div><div><b>Автопроверка</b><p>Ответил — сразу узнал результат и разобрал ошибку</p></div></div>
+    <div class="benefit"><div class="n">🐍</div><div><b>Курс Python</b><p>От print до задач ЕГЭ — в том же кабинете</p></div></div>
+    <div class="benefit"><div class="n">💬</div><div><b>Telegram-бот</b><p>Задачи и напоминания — там, где ты уже сидишь</p></div></div>
+  </div>
+</div>
+
+</body>
+</html>

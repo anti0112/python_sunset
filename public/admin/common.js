@@ -20,7 +20,11 @@
       </a>
       <div class="top-actions">
         ${LINKS.map(l => `<a class="btn btn-small ${active === l.href ? 'btn-yellow' : 'btn-ghost'}" href="${l.href}">${l.ico} ${l.label}</a>`).join('')}
+<<<<<<< HEAD
         <a class="btn btn-small btn-blue" href="../index.html">🏰 В ГИЛЬДИЮ</a>
+=======
+        <a class="btn btn-small btn-blue" href="../index.html">🏠 НА САЙТ</a>
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         <button class="btn btn-small btn-red" id="admin-logout">↩ ВЫХОД</button>
       </div>
     </header>`;

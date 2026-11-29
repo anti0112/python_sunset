@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 """Мини-DSL для описания уроков: блоки теории, 17 типов испытаний и монстры."""
+=======
+"""Мини-DSL для описания уроков: теория, примеры кода, задания и практика."""
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 
 
 def H(chapter, title, icon="🎯"):
@@ -96,6 +100,19 @@ def monster(name, icon, task, starter, hint, tests=None, expected_output=None, d
     }}
 
 
+<<<<<<< HEAD
+=======
+def practice(task, starter, hint, tests=None, expected_output=None, difficulty="EASY",
+             xp=50, gold=10, required=None, forbidden=None, stdin="", solution=""):
+    """Практическое задание с проверкой кода. Внутри используется тип monster,
+    чтобы не менять серверную логику, но в интерфейсе это обычная практика."""
+    return monster("Практика", "💻", task, starter, hint, tests=tests,
+                   expected_output=expected_output, difficulty=difficulty, hp=100,
+                   xp=xp, gold=gold, required=required, forbidden=forbidden,
+                   stdin=stdin, solution=solution)
+
+
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 def test(name, code):
     return {"name": name, "code": code}
 

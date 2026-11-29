@@ -32,7 +32,11 @@
     const box = $('#admin-content');
     box.innerHTML = `
       <div class="flex-between mb">
+<<<<<<< HEAD
         <h1 class="page-title" style="margin:0">📊 ОБЗОР ГИЛЬДИИ</h1>
+=======
+        <h1 class="page-title" style="margin:0">📊 ОБЗОР</h1>
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         <div class="btn-row">
           <button class="btn btn-blue btn-small" id="export-btn">⬇ ЭКСПОРТ JSON</button>
           <button class="btn btn-purple btn-small" id="import-btn">⬆ ИМПОРТ JSON</button>
@@ -42,7 +46,11 @@
       </div>
 
       <div class="stats-grid">
+<<<<<<< HEAD
         ${stat('👥', fmt(s.users), 'ГЕРОЕВ')}
+=======
+        ${stat('👥', fmt(s.users), 'ПОЛЬЗОВАТЕЛЕЙ')}
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         ${stat('🐣', fmt(s.guests), 'ГОСТЕЙ')}
         ${stat('📚', fmt(s.courses), 'КУРСОВ')}
         ${stat('📖', fmt(s.lessons), 'УРОКОВ')}
@@ -72,19 +80,30 @@
       </div>
 
       <div class="card">
+<<<<<<< HEAD
         <h2>🆕 НОВЫЕ ГЕРОИ</h2>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>ID</th><th>Герой</th><th>XP</th><th>Золото</th><th>Роль</th><th>Создан</th><th></th></tr></thead>
+=======
+        <h2>🆕 НОВЫЕ ПОЛЬЗОВАТЕЛИ</h2>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>ID</th><th>Пользователь</th><th>XP</th><th>Золото</th><th>Роль</th><th>Создан</th><th></th></tr></thead>
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
           <tbody>${d.recentUsers.map(u => `<tr>
             <td>${u.id}</td>
             <td>${u.avatar} <b>${esc(u.nick)}</b></td>
             <td>${fmt(u.xp)}</td>
             <td>${fmt(u.gold)}</td>
+<<<<<<< HEAD
             <td>${u.is_admin ? '👑 АДМИН' : (u.is_guest ? '🐣 ГОСТЬ' : '🧙 ГЕРОЙ')}</td>
+=======
+            <td>${u.is_admin ? '👑 АДМИН' : (u.is_guest ? '🐣 ГОСТЬ' : '👤 УЧЕНИК')}</td>
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
             <td class="muted" style="font-size:13px">${esc((u.created_at || '').slice(0, 16))}</td>
             <td><button class="btn btn-small btn-blue" data-edit-user="${u.id}">✎ ПРАВИТЬ</button></td>
           </tr>`).join('')}</tbody>
         </table></div>
+<<<<<<< HEAD
       </div>
 
       <div class="card card-dark">
@@ -93,6 +112,8 @@
           <div><div class="boss-monster" style="font-size:52px">${d.raid.icon}</div><div class="boss-name">${esc(d.raid.name)}</div></div>
           <div style="flex:1;min-width:220px">${bossBar(d.raid)}</div>
         </div>
+=======
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       </div>`;
 
     $('#export-btn').onclick = exportAll;
@@ -105,17 +126,24 @@
     return `<div class="stat-card"><div class="stat-icon">${ico}</div><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`;
   }
 
+<<<<<<< HEAD
   function bossBar(r) {
     return `<div class="boss-hp" style="margin-top:0"><div class="boss-hp-fill" style="width:${r.pct}%"></div></div>
       <div class="boss-hp-text">HP: ${fmt(r.hp)} / ${fmt(r.hpMax)} · ГЕНЕРАЦИЯ ${r.generation}</div>`;
   }
 
+=======
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
   async function openUser(id) {
     const d = await PQ.get('/api/admin/users');
     const u = d.users.find(x => x.id === id);
     if (!u) return;
     const m = overlay(`
+<<<<<<< HEAD
       <div class="modal-icon">🧙</div>
+=======
+      <div class="modal-icon">👤</div>
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       <h2>${esc(u.nick)}</h2>
       <div class="form-row" style="text-align:left">
         <div class="form-group"><label class="form-label">XP</label><input class="form-input" id="u-xp" type="number" min="0" value="${u.xp}"></div>
@@ -138,7 +166,11 @@
           isAdmin: m.box.querySelector('#u-admin').checked,
         });
         m.close();
+<<<<<<< HEAD
         toast('ГЕРОЙ ОБНОВЛЁН', 'gold');
+=======
+        toast('ПОЛЬЗОВАТЕЛЬ ОБНОВЛЁН', 'gold');
+>>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         load();
       } catch (e) { toast(e.message, 'error'); }
     };
