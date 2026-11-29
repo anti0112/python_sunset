@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Песочница — Python Quest</title>
+<link rel="stylesheet" href="assets/css/pixel.css">
+<link rel="stylesheet" href="assets/css/theme.css">
+</head>
+<body>
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main>
+    <h1 class="page-title">🧪 ПЕСОЧНИЦА МАГА</h1>
+    <p class="muted" style="margin-bottom:18px">Пиши и запускай настоящий Python прямо в браузере. Ctrl+Enter — выполнить.</p>
+
+    <div class="ide-grid">
+      <div class="editor-card">
+        <div class="editor-header">
+          <div class="editor-title">◆ PYTHON PLAYGROUND ◆</div>
+          <div class="editor-dots"><span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span></div>
+        </div>
+
+        <div class="ide-toolbar" style="padding:12px 14px;background:var(--panel-dark);margin:0">
+          <button class="btn" id="run-btn">▶ ЗАПУСТИТЬ</button>
+          <button class="btn btn-purple" id="save-btn">💾 СОХРАНИТЬ</button>
+          <button class="btn btn-yellow" id="clear-btn">🧹 ОЧИСТИТЬ</button>
+          <span class="muted" id="run-time" style="font-size:14px"></span>
+        </div>
+
+        <div class="editor-body">
+          <div class="editor-gutter" id="gutter">1</div>
+          <textarea class="editor-textarea" id="code" spellcheck="false" autocomplete="off" placeholder="print('Привет, герой!')"></textarea>
+        </div>
+
+        <div class="editor-stdin">
+          <label>STDIN</label>
+          <input id="stdin" placeholder="Данные для input(), каждая строка — новый ввод">
+        </div>
+
+        <div class="editor-output">
+          <div class="editor-output-label"><span>◆ КОНСОЛЬ ◆</span><span id="status"></span></div>
+          <div class="console" id="console">&gt; Готов к запуску. Напиши заклинание и нажми ▶ ЗАПУСТИТЬ.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📚 ПРИМЕРЫ</h2>
+        <div class="ide-examples" id="examples"><span class="muted">Загрузка...</span></div>
+      </div>
+
+      <div class="card">
+        <h2>💾 МОИ СНИППЕТЫ</h2>
+        <div id="snippets"><span class="muted">Загрузка...</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/playground.js"></script>
+</body>
+</html>

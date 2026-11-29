@@ -1,0 +1,109 @@
+"""Мини-DSL для описания уроков: блоки теории, 17 типов испытаний и монстры."""
+
+
+def H(chapter, title, icon="🎯"):
+    return {"type": "heading", "data": {"chapter": chapter, "title": title, "icon": icon}}
+
+
+def T(content):
+    return {"type": "text", "data": {"content": content}}
+
+
+def C(title, code, note=""):
+    return {"type": "code", "data": {"title": title, "code": code, "note": note}}
+
+
+def _msgs(ok, err):
+    return {"successMsg": ok, "errorMsg": err}
+
+
+def choice(question, options, correct, ok="Верно!", err="Не то. Попробуй ещё раз."):
+    return {"type": "quiz_choice", "data": {"question": question, "options": options, "correctIdx": correct, **_msgs(ok, err)}}
+
+
+def multi(question, options, correct, ok="Все варианты верны!", err="Где-то ошибка — проверь набор."):
+    return {"type": "quiz_multi", "data": {"question": question, "options": options, "correctIdxs": correct, **_msgs(ok, err)}}
+
+
+def extra(category, items, extra_idx, ok="Точно, это лишнее!", err="Подумай, что не подходит к остальным."):
+    return {"type": "quiz_extra", "data": {"category": category, "items": items, "extraIdx": extra_idx, **_msgs(ok, err)}}
+
+
+def fill(question, template, answer, hint="", accept=None, ok="Верно!", err="Не подходит."):
+    return {"type": "quiz_fill", "data": {"question": question, "codeTemplate": template, "answer": answer,
+                                          "accept": accept or [], "hint": hint, **_msgs(ok, err)}}
+
+
+def inp(question, answer, hint="", accept=None, ok="Верно!", err="Не совпало."):
+    return {"type": "quiz_input", "data": {"question": question, "answer": answer, "accept": accept or [],
+                                           "hint": hint, **_msgs(ok, err)}}
+
+
+def equivalent(original, question, options, correct, ok="Верно!", err="Сравни поведение кода внимательнее."):
+    return {"type": "quiz_equivalent", "data": {"originalCode": original, "question": question, "options": options,
+                                                "correctIdx": correct, **_msgs(ok, err)}}
+
+
+def compare(code1, code2, question, options, correct, ok="Верно!", err="Присмотрись к деталям."):
+    return {"type": "quiz_compare", "data": {"code1": code1, "code2": code2, "question": question,
+                                             "options": options, "correctIdx": correct, **_msgs(ok, err)}}
+
+
+def whatif(original, modified, question, options, correct, ok="Верно!", err="Проследи, что изменилось."):
+    return {"type": "quiz_whatif", "data": {"originalCode": original, "modifiedCode": modified, "question": question,
+                                            "options": options, "correctIdx": correct, **_msgs(ok, err)}}
+
+
+def fix(broken, question, options, correct, ok="Верно!", err="Ошибка в другом месте."):
+    return {"type": "quiz_fix", "data": {"brokenCode": broken, "question": question, "options": options,
+                                         "correctIdx": correct, **_msgs(ok, err)}}
+
+
+def match(question, left, right, pairs, ok="Все пары верны!", err="Пары перепутаны."):
+    return {"type": "quiz_match", "data": {"question": question, "left": left, "right": right,
+                                           "correctPairs": pairs, **_msgs(ok, err)}}
+
+
+def parsons(question, lines, order=None, ok="Порядок верный!", err="Строки стоят не на своих местах."):
+    return {"type": "quiz_parsons", "data": {"question": question, "lines": lines,
+                                             "correctOrder": order or list(range(len(lines))), **_msgs(ok, err)}}
+
+
+def assemble(question, all_lines, correct, ok="Код собран верно!", err="Не тот набор строк или порядок."):
+    return {"type": "quiz_assemble", "data": {"question": question, "allLines": all_lines,
+                                              "correctLines": correct, **_msgs(ok, err)}}
+
+
+def trace(question, code, headers, rows, ok="Трассировка верна!", err="Значения не совпали."):
+    return {"type": "quiz_trace", "data": {"question": question, "code": code, "headers": headers,
+                                           "rows": rows, **_msgs(ok, err)}}
+
+
+def hotspot(question, code, parts, ok="Верно!", err="Не та часть кода."):
+    """parts: список (текст, является_целью)."""
+    return {"type": "quiz_hotspot", "data": {"question": question, "code": code,
+                                             "parts": [{"text": t, "target": bool(g)} for t, g in parts],
+                                             **_msgs(ok, err)}}
+
+
+def monster(name, icon, task, starter, hint, tests=None, expected_output=None, difficulty="EASY",
+            hp=100, xp=60, gold=15, required=None, forbidden=None, stdin="", solution=""):
+    return {"type": "monster", "data": {
+        "name": name, "icon": icon, "difficulty": difficulty, "hp": hp, "task": task,
+        "starterCode": starter, "hint": hint, "tests": tests or [], "expectedOutput": expected_output,
+        "requiredPattern": required, "forbiddenPattern": forbidden, "stdin": stdin, "solution": solution,
+        "reward": {"xp": xp, "gold": gold},
+    }}
+
+
+def test(name, code):
+    return {"name": name, "code": code}
+
+
+def lesson(title, icon, description, blocks, difficulty="EASY"):
+    return {"title": title, "icon": icon, "description": description, "difficulty": difficulty, "blocks": blocks}
+
+
+def course(title, icon, description, difficulty, required_level, lessons):
+    return {"title": title, "icon": icon, "description": description, "difficulty": difficulty,
+            "requiredLevel": required_level, "lessons": lessons}

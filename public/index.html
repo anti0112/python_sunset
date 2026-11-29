@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Quest — учи Python как игру</title>
+<meta name="description" content="Python Quest — пиксельная RPG-платформа для обучения Python: курсы, испытания, монстры кода, квесты и рейды.">
+<link rel="stylesheet" href="assets/css/pixel.css">
+<link rel="stylesheet" href="assets/css/theme.css">
+</head>
+<body>
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main>
+    <section class="page active" id="page-dashboard">
+      <div id="dashboard-content"></div>
+    </section>
+
+    <section class="page" id="page-lessons">
+      <div id="lessons-content"></div>
+    </section>
+
+    <section class="page" id="page-quests">
+      <div id="quests-content"></div>
+    </section>
+
+    <section class="page" id="page-inventory">
+      <div id="inventory-content"></div>
+    </section>
+
+    <section class="page" id="page-shop">
+      <div id="shop-content"></div>
+    </section>
+
+    <section class="page" id="page-leaderboard">
+      <div id="leaderboard-content"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/index.js"></script>
+</body>
+</html>
