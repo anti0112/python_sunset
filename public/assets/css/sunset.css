@@ -3,7 +3,7 @@
    Новая дизайн-система: кремовый фон, коралл, фиолетовый, жёлтый и мятный,
    толстые чернильные рамки, жёсткие тени, шрифт Nunito.
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
 
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -20,8 +20,11 @@
   --ok:#0a9b6f;--ok-bg:#e3f7ee;
   --warn:#d97706;--warn-bg:#fef3d6;
   --err:#dc2626;--err-bg:#fde8e8;
-  --font:'Nunito',system-ui,sans-serif;
-  --mono:'SF Mono',Menlo,Consolas,monospace;
+  --font:'Manrope','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Unbounded','Manrope','Nunito',system-ui,sans-serif;
+  --mono:'JetBrains Mono','SF Mono',Menlo,Consolas,monospace;
+  --ease-out:cubic-bezier(.22,.85,.3,1);
+  --ease-bounce:cubic-bezier(.2,.9,.3,1.25);
   /* legacy-алиасы, чтобы inline-стили старого JS попали в палитру */
   --accent:var(--coral);--gold:var(--yellow);--green:var(--mint);
   --red:var(--coral);--blue:var(--purple);--dark:var(--ink);--text:var(--ink);
@@ -30,10 +33,17 @@
   --sidebar-w:auto;--radius:var(--r);--pixel:var(--font);--ui:var(--font);--body:var(--font);
 }
 html{scroll-behavior:smooth}
-body{font-family:var(--font);background:var(--cream);color:var(--ink);
-  line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased;min-height:100vh;font-size:16px;
-  font-weight:700}
-p,li{font-weight:700}
+body{font-family:var(--font);color:var(--ink);
+  background:
+    radial-gradient(1100px 560px at 8% -12%,rgba(255,201,60,.16),transparent 58%),
+    radial-gradient(900px 520px at 102% -4%,rgba(108,60,233,.12),transparent 55%),
+    radial-gradient(900px 600px at 50% 112%,rgba(46,196,182,.10),transparent 60%),
+    var(--cream);
+  background-attachment:fixed;
+  line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  min-height:100vh;font-size:16px;font-weight:600;text-rendering:optimizeLegibility}
+p,li{font-weight:600}
+p{text-wrap:pretty}
 a{color:var(--coral);text-decoration:none}
 a:hover{text-decoration:none;color:var(--coral-d)}
 img{max-width:100%;display:block}
@@ -49,28 +59,40 @@ pre code{border:0;background:none;padding:0}
 .mt{margin-top:16px}.mb{margin-bottom:16px}
 
 /* ============================ TYPOGRAPHY ============================ */
-h1,h2,h3,h4,.pixel{font-family:var(--font);font-weight:900;letter-spacing:-.5px;line-height:1.15}
-h1{font-size:clamp(32px,4.5vw,52px);letter-spacing:-2px}
-h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-1.2px}
-h3{font-size:20px}
-h4{font-size:16px}
-.lead{font-size:17px;font-weight:800;color:var(--muted)}
+h1,h2,h3,h4,.pixel{font-family:var(--font-display);font-weight:700;letter-spacing:-.03em;
+  line-height:1.14;text-wrap:balance}
+h1{font-size:clamp(30px,4.2vw,48px);letter-spacing:-.04em}
+h2{font-size:clamp(24px,3.2vw,36px);letter-spacing:-.035em}
+h3{font-size:19px;letter-spacing:-.02em}
+h4{font-size:15.5px;letter-spacing:-.01em}
+b,strong{font-weight:800}
+.lead{font-size:17px;font-weight:600;color:var(--muted);text-wrap:pretty}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-.tiny{font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
-.page-title{font-size:clamp(26px,3.4vw,38px);letter-spacing:-1.2px;margin-bottom:6px;color:var(--ink)}
+.tiny{font-family:var(--font);font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.page-title{font-family:var(--font-display);font-size:clamp(25px,3.2vw,36px);letter-spacing:-.035em;
+  line-height:1.16;margin-bottom:6px;color:var(--ink);text-wrap:balance}
 .page-title + .lead{margin:-2px 0 22px}
-.section-title{font-size:22px;margin:28px 0 14px;color:var(--ink);letter-spacing:-.6px}
+.section-title{font-family:var(--font-display);font-size:21px;margin:28px 0 14px;
+  color:var(--ink);letter-spacing:-.025em;line-height:1.2}
 .text-c{text-align:center}
 
 /* ============================ BUTTONS ============================ */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
-  min-height:46px;padding:12px 22px;border-radius:var(--r);font-weight:900;font-size:15px;
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:46px;padding:12px 22px;border-radius:var(--r);font-weight:800;font-size:15px;
   text-decoration:none;cursor:pointer;border:var(--bw) solid var(--ink);
-  background:#fff;color:var(--ink);transition:.18s;white-space:nowrap;line-height:1.2;
-  text-align:center;max-width:100%}
+  background:#fff;color:var(--ink);white-space:nowrap;line-height:1.2;
+  text-align:center;max-width:100%;
+  transition:transform .18s var(--ease-out),box-shadow .18s var(--ease-out),
+    background-color .18s,color .18s}
+.btn::after{content:'';position:absolute;top:-60%;bottom:-60%;left:-40%;width:45%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.42),transparent);
+  transform:translateX(-180%) skewX(-14deg);pointer-events:none;
+  transition:transform .6s var(--ease-out)}
 .btn:hover{transform:translate(-2px,-2px);box-shadow:var(--sh);color:var(--ink);text-decoration:none}
-.btn:active{transform:none;box-shadow:none}
+.btn:hover::after{transform:translateX(340%) skewX(-14deg)}
+.btn:active{transform:translate(0,0) scale(.975);box-shadow:none}
+.btn:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
 .btn-coral,.btn-red{background:var(--coral);color:#fff}
 .btn-coral:hover,.btn-red:hover{color:#fff}
 .btn-purple,.btn-blue{background:var(--purple);color:#fff}
@@ -89,16 +111,20 @@ h4{font-size:16px}
 .btn-row .btn{flex:0 1 auto;min-width:0}
 
 /* ============================ HEADER ============================ */
-header.site{position:sticky;top:0;z-index:50;background:var(--cream);
+header.site{position:sticky;top:0;z-index:50;background:rgba(255,244,230,.88);
+  -webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15);
   border-bottom:var(--bw) solid var(--ink)}
 nav.site{max-width:1160px;margin:0 auto;padding:12px 24px;display:flex;
   align-items:center;justify-content:space-between;gap:20px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;
-  letter-spacing:-.5px;color:var(--ink);text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);
+  font-weight:700;font-size:18px;letter-spacing:-.03em;color:var(--ink);text-decoration:none;
+  white-space:nowrap;flex-shrink:0}
 .logo:hover{color:var(--ink)}
 .logo .mark{width:38px;height:38px;border-radius:12px;background:var(--coral);
   border:var(--bw) solid var(--ink);display:grid;place-items:center;
-  font-size:18px;transform:rotate(-6deg);flex-shrink:0}
+  font-size:18px;transform:rotate(-6deg);flex-shrink:0;
+  transition:transform .35s var(--ease-bounce),box-shadow .2s}
+.logo:hover .mark{animation:pq-wiggle .6s var(--ease-out)}
 .nav-links{display:flex;gap:24px;font-weight:800;font-size:15px}
 .nav-links a{color:var(--ink);position:relative}
 .nav-links a::after{content:'';position:absolute;left:0;right:0;bottom:-5px;height:3px;
@@ -1033,8 +1059,162 @@ footer.site-footer{background:var(--ink);color:#cfc8db;padding:34px 0;margin-top
   border-radius:6px;background:#fff}
 .admin-lessons{overflow-x:auto}
 
+/* ============================ DISPLAY TYPE & NUMBERS ============================ */
+.continue-course,.lesson-title,.profile-nick,.product-name,.dungeon-desc,.step-title,
+.modal h2,.modal-title,.fp-lesson-title,.course-card h3,.lesson-header h1,
+.stat-value,.stat .v,.balance-value,.streak-card .streak-value,.hero-mini-name{
+  font-family:var(--font-display);letter-spacing:-.035em;line-height:1.16}
+.hero h1{font-size:clamp(32px,4.4vw,48px);letter-spacing:-.045em;line-height:1.08}
+.sec-head h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.04em}
+.final h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.04em}
+.page-head h1{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.04em}
+.course-hero h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.04em}
+.auth-logo h1{font-size:26px;letter-spacing:-.035em}
+.admin-topbar h1{font-size:19px;letter-spacing:-.02em}
+.lesson-meta-bar h1,.meta-title h1{letter-spacing:-.03em}
+.continue-course{font-size:21px}
+.lesson-title{font-size:clamp(24px,3.2vw,34px)}
+.profile-nick{font-size:28px}
+.product-name{font-size:15.5px;letter-spacing:-.02em}
+.dungeon-desc{font-size:16.5px}
+.step-title{font-size:clamp(21px,2.4vw,28px)}
+.modal h2{font-size:23px}
+.modal-title{font-size:17px}
+.fp-lesson-title{font-size:23px}
+.course-card h3{font-size:17px;letter-spacing:-.025em}
+.lesson-header h1{letter-spacing:-.04em}
+.stat-value,.stat .v,.balance-value,.streak-card .streak-value,.hero-mini-name{
+  font-variant-numeric:tabular-nums}
+.stat-value,.stat .v{font-size:29px;letter-spacing:-.04em}
+.balance-value{font-size:23px;letter-spacing:-.04em}
+.streak-card .streak-value{font-size:34px;letter-spacing:-.04em}
+.hero-mini-name{font-size:13px;letter-spacing:-.01em}
+
+/* labels, kickers and small caps */
+.tiny,.step-kicker,.continue-label,.stat-label,.dungeon-title,.quiz-label,
+.lesson-player-title,.editor-title,.side-title,.palette-title,.meta-row label,
+.product-category,.balance-label,.mini-stat-label,.block-type,.pv-quiz-label,
+.code-title,.editor-output-label,.editor-stdin label,.task-q .code-title{
+  font-family:var(--font);font-weight:800;letter-spacing:.09em}
+
+/* code and editor type */
+code,pre,.code-block,.console,.editor-textarea,.editor-gutter,.editor-output-text,
+.hotspot-code,.quiz-input,.order-item,.pool-chip,.assembled,.pv-code,.opt-text.mono,
+.task-q pre,.task-q code{font-family:var(--mono);font-variant-ligatures:contextual}
+.code-block,.console,.editor-textarea,.editor-output-text{font-feature-settings:'calt' 1,'liga' 1}
+.code-block{font-size:13px;line-height:1.8}
+.editor-textarea,.console{font-size:13px;line-height:1.7}
+
+/* ============================ MOTION ============================ */
+@keyframes pq-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pq-pop{0%{opacity:0;transform:scale(.9)}60%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
+@keyframes pq-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes pq-wiggle{0%,100%{transform:rotate(-6deg)}25%{transform:rotate(3deg)}55%{transform:rotate(-9deg)}80%{transform:rotate(-2deg)}}
+@keyframes pq-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pq-float-a{0%,100%{transform:rotate(4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-11px)}}
+@keyframes pq-float-b{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-9px)}}
+@keyframes pq-stripes{from{background-position:0 0}to{background-position:22px 0}}
+@keyframes pq-swipe{from{transform:rotate(-1deg) scaleX(0)}to{transform:rotate(-1deg) scaleX(1)}}
+@keyframes pq-modal-in{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes pq-toast-in{from{opacity:0;transform:translate(-50%,22px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes pq-glow{0%,100%{box-shadow:0 0 0 3px var(--yellow)}50%{box-shadow:0 0 0 7px rgba(255,201,60,.32)}}
+@keyframes pq-dot-glow{0%,100%{box-shadow:0 0 0 0 rgba(108,60,233,.35)}50%{box-shadow:0 0 0 6px rgba(108,60,233,0)}}
+@keyframes pq-reveal{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pq-scroll-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+html{scroll-padding-top:96px}
+:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+.nav-links a,.crumbs a,.foot a,.side-link,.nav-btn,.tag,.pill,.difficulty,.quiz-option,
+.match-item,.pool-chip,.filter-btn,.task-type-grid button,.step-dot,.order-arrows button,
+.product-buy,.option-remove,.btn-add-option{
+  transition:color .16s var(--ease-out),background-color .16s var(--ease-out),
+    border-color .16s var(--ease-out),transform .16s var(--ease-out),box-shadow .16s var(--ease-out)}
+.lesson-row .arrow{transition:transform .2s var(--ease-out)}
+.lesson-row:hover .arrow{transform:translateX(5px)}
+.nav-btn:hover .ico,.side-link:hover .i{animation:pq-bob .45s var(--ease-out)}
+.marquee:hover div{animation-play-state:paused}
+.course-card .cover,.dungeon-banner{transition:filter .25s var(--ease-out)}
+.course-card:hover .cover,.dungeon:hover .dungeon-banner{filter:saturate(1.12) brightness(1.03)}
+.course-card .cover::after,.dungeon-banner::after{content:'';position:absolute;width:130px;height:130px;
+  border-radius:50%;background:rgba(255,255,255,.16);top:-70px;right:-32px;
+  transition:transform .55s var(--ease-out);pointer-events:none}
+.course-card:hover .cover::after,.dungeon:hover .dungeon-banner::after{transform:scale(1.5) translate(-12px,12px)}
+.copy-btn{transition:transform .16s var(--ease-out),background-color .16s}
+.copy-btn:hover{transform:translate(-1px,-1px);background:var(--mint-d)}
+.quiz-option:hover{box-shadow:var(--sh-sm)}
+.quiz-option.selected{transform:translate(-1px,-1px);box-shadow:var(--sh-sm)}
+.tag:hover,.pill:hover,.difficulty:hover{transform:translateY(-1px) rotate(-1deg)}
+.step-dot:hover{transform:translateY(-2px) scale(1.06)}
+.avatar-opt:hover{transform:translateY(-2px) scale(1.04)}
+.hl::after{transform-origin:left center}
+.toast.show{animation:pq-toast-in .28s var(--ease-bounce)}
+.modal-overlay.show .modal{animation:pq-modal-in .3s var(--ease-bounce)}
+.streak-day.today{animation:pq-glow 2.6s ease-in-out infinite}
+.step-dot.active{animation:pq-dot-glow 2.2s ease-in-out infinite}
+.daily-compact.done .daily-check,.plan-item.done .plan-check,.lesson-row.done .n,
+.quiz-option.correct,.test-item.ok,.quiz-solved-badge.show{animation:pq-pop .38s var(--ease-bounce)}
+.quiz-option.wrong{animation:pq-shake .4s var(--ease-out)}
+.hcard.xp{animation:pq-float-a 5.8s ease-in-out infinite;will-change:transform}
+.hcard.streak{animation:pq-float-b 6.8s ease-in-out infinite;will-change:transform}
+.loading-box .ico{filter:drop-shadow(0 2px 0 rgba(28,27,34,.15))}
+
+/* animated progress stripes */
+.progress>i,.bar-fill,.lesson-progress-fill,.boss-hp-fill,.monster-hp-fill,
+.dungeon-progress>div{background-image:linear-gradient(45deg,rgba(255,255,255,.28) 25%,transparent 25%,
+  transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%,transparent);
+  background-size:22px 22px;animation:pq-stripes 1.15s linear infinite}
+.progress.yellow>i,.bar-xp .bar-fill{background-image:linear-gradient(45deg,rgba(255,255,255,.42) 25%,transparent 25%,
+  transparent 50%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.42) 75%,transparent 75%,transparent)}
+
+/* page-load entrance */
+@media (prefers-reduced-motion:no-preference){
+  .card,.course-card,.dungeon,.stat,.stat-card,.lesson-row,.task-card,.quiz-scroll,
+  .lesson-header,.lesson-player,.auth-card,.sidebar-card,.toc,.module,.achievement,
+  .product-card,.inv-item,.pet,.leader-row,.balance-item,.profile-hero,.hero-mini,
+  .editor-card,.admin-topbar,.top-bar,.lesson-meta-bar,.palette,.canvas,.preview-panel,
+  .hero-grid>*, .sec-head,.step{
+    animation:pq-rise .5s var(--ease-out) backwards}
+  .stats-grid>*:nth-child(2),.courses-grid>*:nth-child(2),.dungeon-grid>*:nth-child(2),
+  .shop-grid>*:nth-child(2),.grid-2>*:nth-child(2),.grid-3>*:nth-child(2),
+  .grid-4>*:nth-child(2),.pets>*:nth-child(2),.achievements>*:nth-child(2),
+  .inv-grid>*:nth-child(2),.steps-wrap>*:nth-child(2){animation-delay:.06s}
+  .stats-grid>*:nth-child(3),.courses-grid>*:nth-child(3),.dungeon-grid>*:nth-child(3),
+  .shop-grid>*:nth-child(3),.grid-3>*:nth-child(3),.grid-4>*:nth-child(3),
+  .pets>*:nth-child(3),.achievements>*:nth-child(3),.inv-grid>*:nth-child(3),
+  .steps-wrap>*:nth-child(3){animation-delay:.12s}
+  .stats-grid>*:nth-child(4),.courses-grid>*:nth-child(4),.dungeon-grid>*:nth-child(4),
+  .shop-grid>*:nth-child(4),.grid-4>*:nth-child(4),.pets>*:nth-child(4),
+  .achievements>*:nth-child(4),.inv-grid>*:nth-child(4){animation-delay:.18s}
+  .shop-grid>*:nth-child(5),.inv-grid>*:nth-child(5){animation-delay:.24s}
+  .shop-grid>*:nth-child(6),.inv-grid>*:nth-child(6){animation-delay:.3s}
+  .hl::after{animation:pq-swipe .85s .3s var(--ease-out) backwards}
+}
+
+/* gentle scroll reveal where supported (no transform on hoverable cards) */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .sec-head,.zig,.final,.page-head,.course-hero{animation:pq-reveal linear both;
+      animation-timeline:view();animation-range:entry 4% entry 58%}
+  }
+}
+
+/* top scroll progress accent */
+@supports (animation-timeline: scroll()){
+  body::after{content:'';position:fixed;inset:0 0 auto 0;height:3px;z-index:200;
+    background:linear-gradient(90deg,var(--coral),var(--yellow),var(--mint),var(--purple));
+    transform-origin:0 50%;animation:pq-scroll-progress linear;
+    animation-timeline:scroll(root block);pointer-events:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .hcard.xp{transform:rotate(4deg)}.hcard.streak{transform:rotate(-4deg)}
+}
+
 /* ============================ RESPONSIVE ============================ */
 @media(max-width:1100px){
+  .nav-links{gap:16px;font-size:14px}
   .shop-grid{grid-template-columns:repeat(3,1fr)}
   .inv-grid{grid-template-columns:repeat(5,1fr)}
   .builder-grid{grid-template-columns:230px 1fr}

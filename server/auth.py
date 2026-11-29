@@ -59,11 +59,7 @@ def register(nick, password, avatar="🧙"):
     if len(password or "") < 4:
         return None, "Пароль минимум 4 символа"
     if db.one("SELECT id FROM users WHERE nick=? COLLATE NOCASE", (nick,)):
-<<<<<<< HEAD
-        return None, "Такой герой уже существует"
-=======
         return None, "Такое имя уже занято"
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     uid = create_user(nick, password, avatar=avatar)
     return {"token": issue_token(uid), "user": db.public_user(db.one("SELECT * FROM users WHERE id=?", (uid,)))}, None
 

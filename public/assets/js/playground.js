@@ -21,11 +21,7 @@
     };
     const saveLocal = () => localStorage.setItem(STORAGE_KEY, ta.value);
 
-<<<<<<< HEAD
-    ta.value = localStorage.getItem(STORAGE_KEY) || '# Добро пожаловать в песочницу Python Quest!\nprint("Привет, герой!")\nfor i in range(1, 4):\n    print("Уровень", i)\n';
-=======
     ta.value = localStorage.getItem(STORAGE_KEY) || '# Песочница Python Quest\nprint("Привет, мир!")\nfor i in range(1, 4):\n    print("Строка", i)\n';
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     syncGutter();
 
     ta.addEventListener('input', () => { syncGutter(); saveLocal(); });
@@ -65,11 +61,7 @@
     const btn = $('#run-btn');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> КОЛДУЕМ...';
-<<<<<<< HEAD
-    setConsole('> Компиляция заклинания...', 'dim');
-=======
     setConsole('> Запуск кода...', 'dim');
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     $('#status').textContent = '';
     try {
       const code = $('#code').value;

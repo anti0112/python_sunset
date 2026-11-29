@@ -42,19 +42,11 @@ def seed_catalog():
 
 def seed_admin():
     if not db.one("SELECT id FROM users WHERE nick='admin'"):
-<<<<<<< HEAD
-        auth.create_user("admin", "admin123", avatar="👑", hero_class="Архимаг", is_admin=1)
-        u = db.one("SELECT id FROM users WHERE nick='admin'")
-        db.ex("UPDATE users SET xp=2500, gold=5000, gems=20 WHERE id=?", (u["id"],))
-    if not db.one("SELECT id FROM users WHERE nick='demo'"):
-        auth.create_user("demo", "demo123", avatar="🧙", hero_class="Питонист")
-=======
         auth.create_user("admin", "admin123", avatar="👑", hero_class="Администратор", is_admin=1)
         u = db.one("SELECT id FROM users WHERE nick='admin'")
         db.ex("UPDATE users SET xp=2500, gold=5000, gems=20 WHERE id=?", (u["id"],))
     if not db.one("SELECT id FROM users WHERE nick='demo'"):
         auth.create_user("demo", "demo123", avatar="🐍", hero_class="Ученик")
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         u = db.one("SELECT id FROM users WHERE nick='demo'")
         db.ex("UPDATE users SET xp=1200, gold=1240, gems=8 WHERE id=?", (u["id"],))
 

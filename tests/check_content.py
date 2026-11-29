@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-"""Проверка контента: все эталонные решения монстров проходят автотесты,
-=======
 """Проверка контента: все эталонные решения практик проходят автотесты,
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 все квизы принимают свой правильный ответ и отклоняют заведомо неверный."""
 import json
 import os
@@ -73,11 +69,7 @@ def main():
                 d = b["data"]
                 sol = d.get("solution") or ""
                 if not sol:
-<<<<<<< HEAD
-                    fails.append(f"урок {l['id']} блок {b['id']}: у монстра «{d['name']}» нет эталонного решения")
-=======
                     fails.append(f"урок {l['id']} блок {b['id']}: у практики «{d['name']}» нет эталонного решения")
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
                     continue
                 res = runner.run_safe(sol, stdin=d.get("stdin", ""), tests=d.get("tests"),
                                       expected_output=d.get("expectedOutput"),
@@ -85,24 +77,15 @@ def main():
                                       forbidden_pattern=d.get("forbiddenPattern"))
                 if not res.get("success"):
                     detail = res.get("error") or "; ".join(t["name"] + ": " + t["message"] for t in res.get("tests", []) if not t["ok"])
-<<<<<<< HEAD
-                    fails.append(f"урок {l['id']} «{l['title']}» монстр «{d['name']}»: эталон не проходит → {detail}")
-=======
                     fails.append(f"урок {l['id']} «{l['title']}» практика «{d['name']}»: эталон не проходит → {detail}")
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
                 # стартовый код не должен случайно проходить
                 st = runner.run_safe(d.get("starterCode", ""), stdin=d.get("stdin", ""), tests=d.get("tests"),
                                      expected_output=d.get("expectedOutput"),
                                      required_pattern=d.get("requiredPattern"),
                                      forbidden_pattern=d.get("forbiddenPattern"))
                 if st.get("success"):
-<<<<<<< HEAD
-                    fails.append(f"урок {l['id']} монстр «{d['name']}»: стартовый код уже проходит проверку")
-    print(f"Проверено: {quizzes} квизов, {monsters} монстров")
-=======
                     fails.append(f"урок {l['id']} практика «{d['name']}»: стартовый код уже проходит проверку")
     print(f"Проверено: {quizzes} квизов, {monsters} практик")
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     if fails:
         print("ПРОБЛЕМЫ:")
         for f in fails:

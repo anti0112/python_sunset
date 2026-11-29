@@ -1,17 +1,9 @@
-<<<<<<< HEAD
-/* Python Quest — главная страница-гильдия: дашборд, курсы, квесты, инвентарь, магазин, рейтинг */
-=======
 /* Python Quest — кабинет: дашборд, курсы, задания, инвентарь, магазин, рейтинг */
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 (function () {
   const { $, $$, esc, fmt, toast, loading, errorBox, diffTag, confirm: confirmDialog, overlay } = window.UI;
   const PQ = window.PQ;
 
-<<<<<<< HEAD
-  const PAGES = ['dashboard', 'lessons', 'quests', 'inventory', 'shop', 'leaderboard'];
-=======
   const PAGES = ['dashboard', 'quests', 'inventory', 'shop', 'leaderboard'];
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
   const loaders = {};
   const loaded = {};
   let currentPage = 'dashboard';
@@ -73,11 +65,7 @@
   /* ============================================================ DASHBOARD */
   loaders.dashboard = async function () {
     const box = $('#dashboard-content');
-<<<<<<< HEAD
-    loading(box, 'Загрузка гильдии...');
-=======
     loading(box, 'Загрузка кабинета...');
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     try {
       const d = await PQ.get('/api/dashboard');
       renderDashboard(d);
@@ -94,11 +82,7 @@
     const dailyPct = d.dailies?.length ? Math.round(dailyDone / d.dailies.length * 100) : 0;
 
     box.innerHTML = `
-<<<<<<< HEAD
-      ${pageTitle(`🏰 ДОБРО ПОЖАЛОВАТЬ, <span class="js-hero-name">${esc(u.nick)}</span>!`)}
-=======
       ${pageTitle(`👋 ПРИВЕТ, <span class="js-hero-name">${esc(u.nick)}</span>!`)}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       ${cont ? `
       <div class="card continue-card">
         <div class="continue-header">
@@ -155,18 +139,6 @@
 
       <div class="dashboard-grid">
         <div class="card leaderboard-card">
-<<<<<<< HEAD
-          <div class="flex-between"><h2 style="margin:0;padding:0;border:none">🏆 ТОП ГИЛЬДИИ</h2><a class="btn btn-blue btn-small" href="#leaderboard" data-goto="leaderboard">ВЕСЬ РЕЙТИНГ</a></div>
-          <div class="leaderboard-list mt">${(d.top || []).map((r, i) => leaderRow(r, i + 1)).join('')}</div>
-        </div>
-        <div class="card">
-          <h2>⚔️ РЕЙД-БОСС</h2>
-          <div class="center"><div class="boss-monster" style="font-size:58px">${d.raid.icon}</div>
-          <div class="boss-name" style="font-size:12px">${esc(d.raid.name)}</div>
-          <div class="boss-hp" style="height:20px"><div class="boss-hp-fill" style="width:${d.raid.pct}%"></div></div>
-          <div class="boss-hp-text">HP: ${fmt(d.raid.hp)} / ${fmt(d.raid.hpMax)} · ТВОЙ УРОН: ${fmt(d.raid.myDamage)}</div>
-          <a class="btn btn-red mt" href="#quests" data-goto="quests">К КВЕСТАМ</a></div>
-=======
           <div class="flex-between"><h2 style="margin:0;padding:0;border:none">🏆 РЕЙТИНГ</h2><a class="btn btn-blue btn-small" href="#leaderboard" data-goto="leaderboard">ВЕСЬ РЕЙТИНГ</a></div>
           <div class="leaderboard-list mt">${(d.top || []).map((r, i) => leaderRow(r, i + 1)).join('')}</div>
         </div>
@@ -178,7 +150,6 @@
             <a class="btn btn-purple" href="practice.html">🧠 Тренажёр ЕГЭ</a>
             <a class="btn btn-ghost" href="playground.html">💻 Песочница</a>
           </div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         </div>
       </div>`;
 
@@ -252,11 +223,7 @@
       return;
     }
     box.innerHTML = `
-<<<<<<< HEAD
-      ${pageTitle('📚 ДОСТУПНЫЕ КУРСЫ', 'Выбери подземелье и начни путешествие в мир Python.')}
-=======
       ${pageTitle('📚 ДОСТУПНЫЕ КУРСЫ', 'Выберите курс по теме и уровню.')}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       <div class="dungeon-grid">${courses.map(c => `
         <div class="dungeon ${c.locked ? 'locked' : ''}" data-course="${c.id}">
           <div class="dungeon-banner">${c.icon}${c.pct >= 100 ? '<span class="done-flag">🏁</span>' : ''}</div>
@@ -303,11 +270,7 @@
               <div class="dungeon-title">УРОК ${i + 1} · ${esc(l.difficulty)}</div>
               <div class="dungeon-desc">${esc(l.title)}</div>
               <div class="dungeon-text">${esc(l.description || '')}</div>
-<<<<<<< HEAD
-              <div class="dungeon-meta"><span>🧠 ${l.quizCount}</span><span>⚔️ ${l.monsterCount}</span><span>🏆 +${l.xpTotal} XP</span></div>
-=======
               <div class="dungeon-meta"><span>🧠 ${l.quizCount}</span><span>💻 ${l.monsterCount}</span><span>🏆 +${l.xpTotal} XP</span></div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
               <div class="dungeon-progress"><div style="width:${l.progress?.pct || 0}%"></div></div>
               <button class="btn">${l.progress?.completed ? '↺ ПОВТОРИТЬ' : '▶ НАЧАТЬ УРОК'}</button>
             </div>
@@ -324,11 +287,7 @@
   /* ============================================================ QUESTS */
   loaders.quests = async function () {
     const box = $('#quests-content');
-<<<<<<< HEAD
-    loading(box, 'Загрузка квестов...');
-=======
     loading(box, 'Загрузка заданий...');
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     try {
       const d = await PQ.get('/api/quests');
       renderQuests(d);
@@ -341,19 +300,7 @@
     const box = $('#quests-content');
     const dailyDone = (d.dailies || []).filter(x => x.done).length;
     box.innerHTML = `
-<<<<<<< HEAD
-      ${pageTitle('⚔️ КВЕСТЫ И РЕЙДЫ')}
-      <div class="card quest-boss">
-        <h2>🔥 АКТИВНЫЙ РЕЙД-БОСС</h2>
-        <div class="boss-monster">${d.raid.icon}</div>
-        <div class="boss-name">${esc(d.raid.name)}</div>
-        <p>Решай испытания и побеждай монстров кода, чтобы нанести урон боссу гильдии!</p>
-        <div class="boss-hp"><div class="boss-hp-fill" style="width:${d.raid.pct}%"></div></div>
-        <div class="boss-hp-text">HP БОССА: ${fmt(d.raid.hp)} / ${fmt(d.raid.hpMax)} · ТВОЙ УРОН: ${fmt(d.raid.myDamage)}</div>
-      </div>
-=======
       ${pageTitle('🎯 ЗАДАНИЯ')}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 
       <div class="card">
         <div class="daily-header"><h2 style="margin:0;padding:0;border:none">📜 ЗАДАНИЯ ДНЯ</h2><div class="daily-progress-badge">${dailyDone} / ${d.dailies.length}</div></div>
@@ -415,19 +362,11 @@
   function effectText(eff) {
     if (!eff) return '';
     const out = [];
-<<<<<<< HEAD
-    if (eff.damage) out.push(`+${Math.round(eff.damage * 100)}% урона`);
-    if (eff.defense) out.push(`-${Math.round(eff.defense * 100)}% урона по HP`);
-    if (eff.xpBonus) out.push(`+${Math.round(eff.xpBonus * 100)}% XP`);
-    if (eff.heal) out.push(`${eff.heal > 0 ? '+' : ''}${eff.heal} HP`);
-    if (eff.mana) out.push(`+${eff.mana} MP`);
-=======
     if (eff.damage) out.push(`+${Math.round(eff.damage * 100)}% к практике`);
     if (eff.defense) out.push(`−${Math.round(eff.defense * 100)}% штрафа за ошибку`);
     if (eff.xpBonus) out.push(`+${Math.round(eff.xpBonus * 100)}% XP`);
     if (eff.heal) out.push(`${eff.heal > 0 ? '+' : ''}${eff.heal} здоровья`);
     if (eff.mana) out.push(`+${eff.mana} энергии`);
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     if (eff.boost) out.push(`бустер «${eff.boost}»${eff.seconds ? ' на ' + Math.round(eff.seconds / 60) + ' мин' : ''}`);
     if (eff.freeHint) out.push('бесплатная подсказка');
     if (eff.hatch) out.push('из яйца вылупится питомец');
@@ -578,11 +517,7 @@
   function renderLeaderboard(d) {
     const box = $('#leaderboard-content');
     box.innerHTML = `
-<<<<<<< HEAD
-      ${pageTitle('🏆 ТАБЛИЦА ЛИДЕРОВ', `Всего героев в гильдии: ${fmt(d.total)}`)}
-=======
       ${pageTitle('🏆 ТАБЛИЦА ЛИДЕРОВ', `Всего участников: ${fmt(d.total)}`)}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       ${d.me ? `<div class="card card-dark"><div class="flex-between"><div><h2 style="margin:0;border:none">ТВОЯ ПОЗИЦИЯ</h2><p style="font-size:18px">Место #${d.me.rank} · ${esc(d.me.nick)}</p></div><div class="stat-value" style="color:var(--accent)">⭐ ${fmt(d.me.xp)} XP</div></div></div>` : ''}
       <div class="card">
         <div class="leaderboard-list">${(d.leaders || []).map(r => leaderRow(r, r.rank)).join('') || '<p class="muted">Пока никого нет.</p>'}</div>

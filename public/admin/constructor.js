@@ -67,13 +67,8 @@
           { text: 'heroes', target: true }, { text: ':', target: false }],
         successMsg: 'Верно!', errorMsg: 'Коллекция после in.' }) },
 
-<<<<<<< HEAD
-    monster: { label: 'Монстр кода', icon: '👹', category: 'monster',
-      defaults: () => ({ name: 'Гоблин-багуля', icon: '👹', difficulty: 'EASY', hp: 100,
-=======
     monster: { label: 'Практика', icon: '💻', category: 'monster',
       defaults: () => ({ name: 'Практика: привет, мир', icon: '💻', difficulty: 'EASY', hp: 100,
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         task: 'Напиши программу, которая выводит <b>Привет, мир!</b>',
         starterCode: '# Твой код здесь\n', hint: 'Используй print().', tests: [],
         expectedOutput: 'Привет, мир!', requiredPattern: '', forbiddenPattern: '', stdin: '', solution: '',
@@ -273,11 +268,7 @@
 
   function previewText(b) {
     const d = b.data || {};
-<<<<<<< HEAD
-    if (b.type === 'monster') return `${d.icon || '👹'} ${d.name || 'Монстр'} · ${d.difficulty || 'EASY'}`;
-=======
     if (b.type === 'monster') return `${d.icon || '💻'} ${d.name || 'Практика'} · ${d.difficulty || 'EASY'}`;
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     if (b.type === 'heading') return `${d.icon || '🏷️'} ${d.title || 'Без названия'}`;
     if (b.type === 'code') return d.title || 'Блок кода';
     if (d.question) return String(d.question).replace(/\n/g, ' ').slice(0, 90);
@@ -306,21 +297,12 @@
         return `<div class="pv-code">${esc(d.code || '')}</div>`;
       case 'monster':
         return `<div class="pv-quiz" style="border-color:var(--red)">
-<<<<<<< HEAD
-          <div class="pv-quiz-head"><div class="pv-quiz-label">⚔️ БИТВА С МОНСТРОМ</div>
-            <div class="pv-quiz-reward">+${d.reward?.xp || 60} XP</div></div>
-          <div style="text-align:center;font-size:54px">${d.icon || '👹'}</div>
-          <div class="pv-quiz-q" style="text-align:center">${esc(d.name || 'Монстр')}</div>
-          <div class="pv-text" style="font-size:14px">${d.task || ''}</div>
-          <div style="font-size:12px;margin-top:6px;opacity:.7">HP ${d.hp || 100} · ${d.difficulty || 'EASY'} · награда ${d.reward?.gold || 15} 💰</div>
-=======
           <div class="pv-quiz-head"><div class="pv-quiz-label">💻 ПРАКТИКА</div>
             <div class="pv-quiz-reward">+${d.reward?.xp || 60} XP</div></div>
           <div style="text-align:center;font-size:54px">${d.icon || '💻'}</div>
           <div class="pv-quiz-q" style="text-align:center">${esc(d.name || 'Практика')}</div>
           <div class="pv-text" style="font-size:14px">${d.task || ''}</div>
           <div style="font-size:12px;margin-top:6px;opacity:.7">${d.difficulty || 'EASY'} · награда ${d.reward?.gold || 15} 💰</div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         </div>`;
       case 'quiz_choice':
         return quizPreview(d, d.options.map((o, i) => ({ letter: String.fromCharCode(65 + i), text: o, correct: i === d.correctIdx })));
@@ -376,11 +358,7 @@
   }
 
   function quizPreview(d, options, label) {
-<<<<<<< HEAD
-    return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">${label || '🎯 ИСПЫТАНИЕ'}</div>
-=======
     return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">${label || '🎯 ЗАДАНИЕ'}</div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       <div class="pv-quiz-reward">+10 XP</div></div><div class="pv-quiz-q">${esc(d.question)}</div>
       <div class="pv-options">${options.map(o => `<div class="pv-option ${o.correct ? 'correct' : ''}">
         <div class="letter">${o.letter}</div><div style="flex:1">${esc(o.text)}</div></div>`).join('')}</div></div>`;
@@ -551,20 +529,11 @@
 
   function monsterForm(d) {
     return `<div class="form-row">
-<<<<<<< HEAD
-        ${field('ИМЯ МОНСТРА', `<input class="form-input" data-field="name" value="${esc(d.name)}">`)}
-        ${field('ИКОНКА', `<input class="form-input" data-field="icon" maxlength="4" value="${esc(d.icon)}">`)}
-      </div>
-      <div class="form-row-3">
-        ${field('СЛОЖНОСТЬ', `<select class="form-select" data-field="difficulty">${['EASY', 'MEDIUM', 'HARD'].map(x => `<option ${x === d.difficulty ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
-        ${field('HP', `<input class="form-input" type="number" data-field="hp" value="${d.hp || 100}">`)}
-=======
         ${field('НАЗВАНИЕ', `<input class="form-input" data-field="name" value="${esc(d.name)}">`)}
         ${field('ИКОНКА', `<input class="form-input" data-field="icon" maxlength="4" value="${esc(d.icon)}">`)}
       </div>
       <div class="form-row">
         ${field('СЛОЖНОСТЬ', `<select class="form-select" data-field="difficulty">${['EASY', 'MEDIUM', 'HARD'].map(x => `<option ${x === d.difficulty ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         ${field('STDIN', `<input class="form-input" data-field="stdin" value="${esc(d.stdin || '')}">`)}
       </div>
       ${field('ЗАДАНИЕ (HTML разрешён)', `<textarea class="form-textarea" data-field="task" rows="4">${esc(d.task)}</textarea>`)}

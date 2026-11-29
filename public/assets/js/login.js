@@ -34,11 +34,7 @@
     mode = next;
     $$('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
     $('#register-extra').classList.toggle('hidden', mode !== 'register');
-<<<<<<< HEAD
-    $('#submit-btn').textContent = mode === 'login' ? '▶ ВОЙТИ В ИГРУ' : '✨ СОЗДАТЬ ГЕРОЯ';
-=======
     $('#submit-btn').textContent = mode === 'login' ? '▶ ВОЙТИ' : '✨ СОЗДАТЬ АККАУНТ';
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     $('#password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     hideError();
   }
@@ -96,11 +92,7 @@
     const raw = new URLSearchParams(location.search).get('next') || '';
     let next = '';
     try { next = decodeURIComponent(raw); } catch (e) { next = raw; }
-<<<<<<< HEAD
-    if (!next || /^(https?:)?\/\//i.test(next) || next.startsWith('javascript:')) next = 'index.html';
-=======
     if (!next || /^(https?:)?\/\//i.test(next) || next.startsWith('javascript:')) next = 'dashboard.html';
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     location.href = next;
   }
 })();

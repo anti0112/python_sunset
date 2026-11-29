@@ -1,22 +1,9 @@
-<<<<<<< HEAD
-/* Python Quest — движок испытаний: все 15 типов квизов.
-=======
 /* Python Quest — движок заданий: все 15 типов квизов.
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
    Используется в плеере урока (проверка на сервере) и в превью конструктора (локальная проверка). */
 (function () {
   const { esc, codeBlock, highlight } = window.UI;
 
   const LABELS = {
-<<<<<<< HEAD
-    quiz_choice: ['📜', 'ИСПЫТАНИЕ'], quiz_multi: ['☑️', 'МНОЖЕСТВЕННЫЙ ВЫБОР'],
-    quiz_extra: ['🗑️', 'НАЙДИ ЛИШНЕЕ'], quiz_equivalent: ['🎭', 'ЭКВИВАЛЕНТНЫЙ КОД'],
-    quiz_compare: ['⚖️', 'СРАВНИ ДВА КОДА'], quiz_whatif: ['🔮', 'ЧТО ЕСЛИ...'],
-    quiz_fix: ['🐛', 'ИСПРАВЬ ОШИБКУ'], quiz_fill: ['📝', 'ЗАПОЛНИ ПРОПУСК'],
-    quiz_input: ['🔤', 'СВОБОДНЫЙ ВВОД'], quiz_match: ['🔗', 'УСТАНОВИ СООТВЕТСТВИЕ'],
-    quiz_parsons: ['📊', 'УПОРЯДОЧЬ СТРОКИ'], quiz_assemble: ['🧩', 'СОБЕРИ ИЗ ФРАГМЕНТОВ'],
-    quiz_trace: ['🌳', 'ТРАССИРОВКА'], quiz_hotspot: ['🎨', 'HOT SPOT'],
-=======
     quiz_choice: ['❓', 'ОДИН ОТВЕТ'], quiz_multi: ['☑️', 'НЕСКОЛЬКО ОТВЕТОВ'],
     quiz_extra: ['➖', 'НАЙДИ ЛИШНЕЕ'], quiz_equivalent: ['🔁', 'ЭКВИВАЛЕНТНЫЙ КОД'],
     quiz_compare: ['⚖️', 'СРАВНИ КОД'], quiz_whatif: ['🔄', 'ЧТО ИЗМЕНИТСЯ'],
@@ -24,7 +11,6 @@
     quiz_input: ['⌨️', 'ВВОД ОТВЕТА'], quiz_match: ['🔗', 'СООТВЕТСТВИЕ'],
     quiz_parsons: ['↕️', 'ПОРЯДОК СТРОК'], quiz_assemble: ['🧩', 'СОБЕРИ КОД'],
     quiz_trace: ['📋', 'ТРАССИРОВКА'], quiz_hotspot: ['🖱️', 'ВЫДЕЛИ В КОДЕ'],
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
   };
   const CHOICE_LIKE = ['quiz_choice', 'quiz_extra', 'quiz_equivalent', 'quiz_compare', 'quiz_whatif', 'quiz_fix'];
 
@@ -40,11 +26,7 @@
   }
 
   function header(block) {
-<<<<<<< HEAD
-    const [ico, name] = LABELS[block.type] || ['📜', 'ИСПЫТАНИЕ'];
-=======
     const [ico, name] = LABELS[block.type] || ['📜', 'ЗАДАНИЕ'];
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     const d = block.data || {};
     const xp = d.xp || 10, gold = d.gold || 5;
     return `<div class="quiz-header">
@@ -188,11 +170,7 @@
     const state = { selected: [], picked: [], pairs: {}, busy: false, solved: !!opts.solved };
     const d = block.data || {};
     const hintBtn = (d.hasHint || opts.preview) && d.hint !== undefined
-<<<<<<< HEAD
-      ? `<button class="btn btn-purple btn-small" data-hint style="margin-top:10px">💡 ПОДСКАЗКА${opts.preview ? '' : ' (10 MP)'}</button>` : '';
-=======
       ? `<button class="btn btn-purple btn-small" data-hint style="margin-top:10px">💡 ПОДСКАЗКА${opts.preview ? '' : ' (10 энергии)'}</button>` : '';
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     container.innerHTML = `
       <div class="quiz-scroll ${state.solved ? 'solved' : ''}" data-block="${esc(block.id)}" data-type="${block.type}">
         ${header(block)}

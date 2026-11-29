@@ -1,18 +1,9 @@
-<<<<<<< HEAD
-/* Python Quest — профиль героя: статистика, heatmap, достижения, настройки */
-(function () {
-  const { $, esc, fmt, toast, loading, errorBox, overlay } = window.UI;
-  const PQ = window.PQ;
-  const BASE_AVATARS = ['🧙', '🧙‍♀️', '🧝', '🥷', '🤖', '🐣'];
-  const HERO_CLASSES = ['Питонист', 'Заклинатель циклов', 'Мастер функций', 'Страж данных', 'Некромант багов', 'Архимаг Python'];
-=======
 /* Python Quest — профиль: статистика, heatmap, достижения, настройки */
 (function () {
   const { $, esc, fmt, toast, loading, errorBox, overlay } = window.UI;
   const PQ = window.PQ;
   const BASE_AVATARS = ['🐍', '🤖', '🦊', '🦉', '🐣', '👑'];
   const HERO_CLASSES = ['Новичок', 'Практик', 'Уверенный', 'Продвинутый', 'Эксперт', 'Мастер Python'];
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
 
   let profile = null;
   let isMe = false;
@@ -51,14 +42,8 @@
     const lessons = profile.completedLessons || [];
 
     box.innerHTML = `
-<<<<<<< HEAD
-      <div class="lesson-header" style="margin-bottom:22px">
-        <div class="profile-hero">
-          <div class="profile-avatar">${u.avatar}</div>
-=======
       <div class="profile-hero" style="margin-bottom:22px">
         <div class="profile-avatar">${u.avatar}</div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
           <div class="profile-info">
             <div class="profile-nick">${esc(u.nick)}${u.isAdmin ? ' <span class="badge-new">ADMIN</span>' : ''}${u.isGuest ? ' <span class="badge-new" style="background:var(--blue)">ГОСТЬ</span>' : ''}</div>
             <div class="profile-class">◆ ${esc(u.heroClass)} · Уровень ${u.level} ◆</div>
@@ -71,29 +56,16 @@
             <div class="bar bar-xp"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="continue-percent" style="color:#fff;text-align:left">ДО УРОВНЯ ${u.level + 1}: ${fmt(u.toNext)} XP</div>
           </div>
-<<<<<<< HEAD
-          ${isMe ? `<div class="btn-row" style="flex-direction:column">
-            <button class="btn btn-blue" id="edit-btn">✏️ ИЗМЕНИТЬ ГЕРОЯ</button>
-            <button class="btn btn-ghost btn-small" id="reset-btn">↺ СБРОСИТЬ ПРОГРЕСС</button>
-          </div>` : ''}
-        </div>
-=======
           ${isMe ? `<div class="btn-row" style="flex-direction:column;align-items:stretch">
             <button class="btn btn-blue" id="edit-btn">✏️ ИЗМЕНИТЬ ПРОФИЛЬ</button>
             <button class="btn btn-ghost btn-small" id="reset-btn">↺ СБРОСИТЬ ПРОГРЕСС</button>
           </div>` : ''}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       </div>
 
       <div class="stats-grid">
         <div class="stat-card stat-xp"><div class="stat-icon">📖</div><div class="stat-value">${fmt(lessons.length)}</div><div class="stat-label">УРОКОВ ПРОЙДЕНО</div></div>
-<<<<<<< HEAD
-        <div class="stat-card stat-tasks"><div class="stat-icon">🧠</div><div class="stat-value">${fmt(c.quizzes || 0)}</div><div class="stat-label">ИСПЫТАНИЙ</div></div>
-        <div class="stat-card stat-time"><div class="stat-icon">⚔️</div><div class="stat-value">${fmt(c.monsters || 0)}</div><div class="stat-label">МОНСТРОВ</div></div>
-=======
         <div class="stat-card stat-tasks"><div class="stat-icon">🧠</div><div class="stat-value">${fmt(c.quizzes || 0)}</div><div class="stat-label">ЗАДАНИЙ</div></div>
         <div class="stat-card stat-time"><div class="stat-icon">💻</div><div class="stat-value">${fmt(c.monsters || 0)}</div><div class="stat-label">ПРАКТИК</div></div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         <div class="stat-card stat-level"><div class="stat-icon">🔥</div><div class="stat-value">${fmt(c.best_streak || 0)}</div><div class="stat-label">ЛУЧШАЯ СЕРИЯ</div></div>
       </div>
 
@@ -114,11 +86,7 @@
             <div class="achievement">
               <div class="ach-icon">${a.icon}</div>
               <div class="ach-info"><div class="ach-name">${esc(a.name)}</div><div class="ach-desc">${esc(a.description)}</div></div>
-<<<<<<< HEAD
-            </div>`).join('')}</div>` : '<p class="muted">Пока нет достижений. Проходи уроки и испытания!</p>'}
-=======
             </div>`).join('')}</div>` : '<p class="muted">Пока нет достижений. Проходите уроки и решайте задания!</p>'}
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         </div>
 
         <div class="card">
@@ -159,13 +127,8 @@
 
     let selected = u.avatar;
     const m = overlay(`
-<<<<<<< HEAD
-      <div class="modal-icon">🧙</div>
-      <h2>ГЕРОЙ</h2>
-=======
       <div class="modal-icon">👤</div>
       <h2>ПРОФИЛЬ</h2>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       <div class="form-group" style="text-align:left">
         <label class="form-label">АВАТАР</label>
         <div class="avatar-picker" id="avatar-picker">
@@ -173,11 +136,7 @@
         </div>
       </div>
       <div class="form-group" style="text-align:left">
-<<<<<<< HEAD
-        <label class="form-label" for="hero-class">КЛАСС ГЕРОЯ</label>
-=======
         <label class="form-label" for="hero-class">СТАТУС</label>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
         <input class="form-input" id="hero-class" maxlength="24" value="${esc(u.heroClass)}" list="class-list">
         <datalist id="class-list">${HERO_CLASSES.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       </div>
@@ -210,11 +169,7 @@
     try {
       const res = await PQ.post('/api/me/reset');
       PQ.setUser(res.user);
-<<<<<<< HEAD
-      toast('ПРОГРЕСС СБРОШЕН. НОВОЕ ПРИКЛЮЧЕНИЕ!', 'info');
-=======
       toast('ПРОГРЕСС СБРОШЕН', 'info');
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       await load(profile.user.id);
     } catch (e) { toast(e.message, 'error'); }
   }

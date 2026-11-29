@@ -50,11 +50,7 @@
 
   /* ---------------- конфетти ---------------- */
   function confetti(count = 26) {
-<<<<<<< HEAD
-    const colors = ['#f7d84c', '#3ec35d', '#3498db', '#e74c3c', '#8e44ad', '#f4e9d8'];
-=======
     const colors = ['#ffc93c', '#2ec4b6', '#6c3ce9', '#ff5c39', '#fff4e6'];
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     for (let i = 0; i < count; i++) {
       const p = document.createElement('div');
       p.className = 'confetti';
@@ -99,20 +95,12 @@
     });
   }
 
-<<<<<<< HEAD
-  function rewardModal({ icon = '🏆', title = 'ПОБЕДА!', text = '', rewards = {}, unlocked = [], okLabel = '▶ ПРОДОЛЖИТЬ', onOk }) {
-=======
   function rewardModal({ icon = '🏆', title = 'Готово', text = '', rewards = {}, unlocked = [], okLabel = 'Продолжить', onOk }) {
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     const chips = [];
     if (rewards.xp) chips.push(`<div class="modal-reward" style="background:var(--accent)">+${rewards.xp} XP</div>`);
     if (rewards.gold) chips.push(`<div class="modal-reward" style="background:var(--gold)">+${rewards.gold} 💰</div>`);
     if (rewards.gems) chips.push(`<div class="modal-reward" style="background:var(--purple);color:#fff">+${rewards.gems} 💎</div>`);
-<<<<<<< HEAD
-    if (rewards.hp > 0) chips.push(`<div class="modal-reward" style="background:var(--green);color:#fff">+${rewards.hp} HP</div>`);
-=======
     if (rewards.hp > 0) chips.push(`<div class="modal-reward" style="background:var(--green);color:#fff">+${rewards.hp} здоровья</div>`);
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     const ach = unlocked.length ? `<div style="margin-bottom:14px">${unlocked.map(a =>
       `<div class="achievement" style="margin-bottom:8px"><div class="ach-icon">${a.icon}</div>
        <div class="ach-info"><div class="ach-name">${esc(a.name)}</div><div class="ach-desc">Достижение открыто! +${a.xp} XP</div></div></div>`).join('')}</div>` : '';
@@ -173,16 +161,6 @@
     navigator.clipboard?.writeText(text).then(() => toast('КОД СКОПИРОВАН 📋', 'info'), () => toast('Не удалось скопировать', 'error'));
   });
 
-<<<<<<< HEAD
-  /* ---------------- сайдбар героя ---------------- */
-  const NAV = [
-    { page: 'dashboard', ico: '🏰', label: 'ГЛАВНАЯ' },
-    { page: 'lessons', ico: '📚', label: 'КУРСЫ' },
-    { page: 'quests', ico: '⚔️', label: 'КВЕСТЫ' },
-    { page: 'inventory', ico: '🎒', label: 'ИНВЕНТАРЬ' },
-    { page: 'shop', ico: '🏪', label: 'МАГАЗИН' },
-    { page: 'leaderboard', ico: '🏆', label: 'РЕЙТИНГ' },
-=======
   /* ---------------- верхняя навигация героя ---------------- */
   const NAV = [
     { page: 'dashboard', ico: '🏠', label: 'Кабинет' },
@@ -190,7 +168,6 @@
     { page: 'inventory', ico: '🎒', label: 'Инвентарь' },
     { page: 'shop', ico: '🏪', label: 'Магазин' },
     { page: 'leaderboard', ico: '🏆', label: 'Рейтинг' },
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
   ];
 
   function renderShell(active, opts = {}) {
@@ -198,34 +175,6 @@
     if (!side) return;
     const inAdmin = location.pathname.includes('/admin/');
     const base = inAdmin ? '../' : '';
-<<<<<<< HEAD
-    const links = opts.nav || NAV.map(n => ({
-      href: opts.spa ? '#' : `${base}index.html#${n.page}`, page: n.page, ico: n.ico, label: n.label, spa: opts.spa,
-    }));
-    side.innerHTML = `
-      <div class="logo">
-        <span class="logo-icon">🐍</span>
-        <div class="logo-text">PYTHON QUEST<small>учи · играй · побеждай</small></div>
-      </div>
-      <div class="hero-mini" id="hero-mini"></div>
-      <nav class="nav">
-        ${links.map(l => `<a class="nav-btn ${l.page === active ? 'active' : ''}" href="${l.href}" ${l.spa ? `data-page="${l.page}"` : ''}>
-            <span class="ico">${l.ico}</span>${l.label}</a>`).join('')}
-        <a class="nav-btn ${active === 'playground' ? 'active' : ''}" href="${base}playground.html"><span class="ico">🧪</span>ПЕСОЧНИЦА</a>
-        <a class="nav-btn ${active === 'profile' ? 'active' : ''}" href="${base}profile.html"><span class="ico">🧙</span>ПРОФИЛЬ</a>
-        <a class="nav-btn hidden" id="nav-admin" href="${base}admin/index.html"><span class="ico">🛠️</span>АДМИНКА</a>
-      </nav>
-      <div class="sidebar-footer">
-        <div class="currency"><span>💰 ЗОЛОТО</span><span id="sb-gold">0</span></div>
-        <div class="currency"><span>💎 ГЕМЫ</span><span id="sb-gems">0</span></div>
-        <div class="currency"><span>🔥 СЕРИЯ</span><span id="sb-streak">0</span></div>
-        <button class="sound-toggle" id="sb-sound">🔊 ЗВУК: ВКЛ</button>
-        <button class="logout-btn" id="sb-logout">↩ ВЫХОД</button>
-      </div>`;
-    $('#sb-logout').onclick = () => PQ.logout();
-    const soundBtn = $('#sb-sound');
-    const paintSound = () => soundBtn.textContent = sound.enabled ? '🔊 ЗВУК: ВКЛ' : '🔇 ЗВУК: ВЫКЛ';
-=======
     const subnav = NAV.map(n => opts.spa
       ? `<button class="nav-btn ${n.page === active ? 'active' : ''}" data-page="${n.page}"><span class="ico">${n.ico}</span>${n.label}</button>`
       : `<a class="nav-btn ${n.page === active ? 'active' : ''}" href="${base}dashboard.html#${n.page}"><span class="ico">${n.ico}</span>${n.label}</a>`
@@ -260,17 +209,10 @@
     $('#sb-logout').onclick = () => PQ.logout();
     const soundBtn = $('#sb-sound');
     const paintSound = () => { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; soundBtn.title = sound.enabled ? 'Звук включён' : 'Звук выключен'; };
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     paintSound();
     soundBtn.onclick = () => { sound.toggle(); paintSound(); sound.play('click'); };
     const burger = $('#burger');
     if (burger) burger.onclick = () => side.classList.toggle('open');
-<<<<<<< HEAD
-    document.addEventListener('click', e => {
-      if (window.innerWidth <= 900 && !e.target.closest('#sidebar') && !e.target.closest('#burger')) side.classList.remove('open');
-    });
-=======
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     PQ.onUser(renderHero);
   }
 
@@ -279,21 +221,10 @@
     const box = $('#hero-mini');
     if (box) {
       box.innerHTML = `
-<<<<<<< HEAD
-        <div class="hero-mini-avatar">${u.avatar}</div>
-        <div class="hero-mini-name">${esc(u.nick)}</div>
-        <div class="hero-mini-class">◆ ${esc(u.heroClass)} · Ур. ${u.level} ◆</div>
-        <div class="mini-stats">
-          ${miniBar('❤️ HP', u.hp, u.hpMax, 'bar-hp')}
-          ${miniBar('⭐ XP', u.intoLevel, u.needForNext, 'bar-xp', `${fmt(u.xp)} всего`)}
-          ${miniBar('💎 MP', u.mp, u.mpMax, 'bar-mp')}
-        </div>`;
-=======
         <span class="hero-mini-avatar">${u.avatar}</span>
         <span class="hero-mini-name">${esc(u.nick)}</span>
         <span class="tag yellow" style="padding:1px 9px;font-size:11px">Ур. ${u.level}</span>`;
       box.title = `${u.nick} · ${u.heroClass} · ${fmt(u.xp)} XP`;
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
     }
     const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     set('#sb-gold', fmt(u.gold)); set('#sb-gems', fmt(u.gems)); set('#sb-streak', u.streak + ' дн.');
@@ -319,11 +250,7 @@
   function errorBox(el, err, retry) {
     if (!el) return;
     el.innerHTML = `<div class="card"><div class="empty-state"><span class="ico">💀</span>
-<<<<<<< HEAD
-      <div class="pixel" style="margin-bottom:10px">ОШИБКА ЗАГРУЗКИ</div>
-=======
       <div class="empty-title" style="margin-bottom:10px">Ошибка загрузки</div>
->>>>>>> bca8eabac10e547d28410799d12ed698f28b37a4
       <p>${esc(err.message || err)}</p>
       ${retry ? '<button class="btn btn-blue mt" id="retry-btn">↺ ПОВТОРИТЬ</button>' : ''}</div></div>`;
     const b = el.querySelector('#retry-btn');
