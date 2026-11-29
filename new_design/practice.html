@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр ЕГЭ — PyTutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  .practice-layout{display:grid;grid-template-columns:1fr 300px;gap:28px;
+    padding:32px 0 60px}
+  .task-type-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;
+    margin-bottom:24px}
+  .task-type-grid button{padding:10px 6px;border:2.5px solid var(--ink);
+    border-radius:11px;background:#fff;font-weight:900;font-size:14px;
+    cursor:pointer;transition:.15s}
+  .task-type-grid button:hover{background:var(--bg-soft)}
+  .task-type-grid button.active{background:var(--coral);color:#fff}
+  .task-type-grid button.done{background:var(--mint);color:#fff}
+  @media(max-width:960px){.practice-layout{grid-template-columns:1fr}
+    .task-type-grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="site"><nav class="site">
+  <a href="index.html" class="logo"><span class="mark">🐍</span>PyTutor</a>
+  <div class="nav-links">
+    <a href="courses.html">Курсы</a>
+    <a href="practice.html">Тренажёр ЕГЭ</a>
+    <a href="dashboard.html">Кабинет</a>
+  </div>
+  <div class="nav-user">
+    <span class="avatar coral">А</span>
+    <a href="dashboard.html" class="btn btn-sm">Кабинет</a>
+  </div>
+</nav></header>
+
+<main class="wrap practice-layout">
+
+  <div>
+    <div class="row between mb-3" style="flex-wrap:wrap;gap:10px">
+      <div>
+        <div class="tiny" style="color:var(--coral);margin-bottom:6px">Тренажёр</div>
+        <h1 style="font-size:30px">Задание 5 · Системы счисления</h1>
+      </div>
+      <span class="tag yellow">🔥 Серия 7 дней</span>
+    </div>
+
+    <div class="card mb-3" style="padding:18px">
+      <div class="row between mb-2">
+        <b style="font-size:14px">Выбери тип задания</b>
+        <span class="muted small" style="font-weight:800">Решено сегодня: 12</span>
+      </div>
+      <div class="task-type-grid">
+        <button>1</button><button>2</button><button>3</button><button>4</button>
+        <button class="active">5</button><button>6</button><button>7</button>
+        <button>8</button><button>9</button><button>10</button><button class="done">11 ✓</button>
+        <button>12</button><button>13</button><button>14</button><button>15</button>
+      </div>
+    </div>
+
+    <div class="task-card">
+      <div class="task-head">
+        <div class="row" style="gap:8px">
+          <span class="tag coral">Задание 5</span>
+          <span class="tag soft">Системы счисления</span>
+        </div>
+        <div class="row" style="gap:8px">
+          <span class="tag mint">+10 XP</span>
+          <span class="small muted" style="font-weight:800">#4821</span>
+        </div>
+      </div>
+
+      <p class="task-q">
+        Переведите число <span class="code">101101</span> из двоичной системы
+        счисления в десятичную. В ответе укажите целое число.
+      </p>
+
+      <div class="field">
+        <label>Твой ответ</label>
+        <input class="input" type="text" placeholder="Введи целое число" style="max-width:260px">
+      </div>
+
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <button class="btn btn-coral">Проверить</button>
+        <button class="btn">💡 Подсказка</button>
+        <button class="btn">⏭ Пропустить</button>
+      </div>
+
+      <hr style="border:none;border-top:2px dashed var(--line);margin:22px 0">
+
+      <div class="alert ok">
+        <div class="ico">✓</div>
+        <div>
+          <b>Верно! Ответ: 45</b><br>
+          <span class="small" style="font-weight:700">
+            1·2⁵ + 0·2⁴ + 1·2³ + 1·2² + 0·2¹ + 1·2⁰ = 32 + 8 + 4 + 1 = 45
+          </span>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:16px;gap:10px">
+        <button class="btn btn-coral">Следующая задача →</button>
+      </div>
+    </div>
+
+    <div class="row mt-3" style="gap:10px;flex-wrap:wrap">
+      <button class="btn">📊 История решений</button>
+      <button class="btn">📚 Разбор темы</button>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card mb-2">
+      <div class="tiny muted mb-2">Твой прогресс сегодня</div>
+      <div class="grid-2" style="gap:10px">
+        <div class="stat"><div class="v">12</div><div class="l">решено</div></div>
+        <div class="stat mint"><div class="v">10</div><div class="l">верно</div></div>
+      </div>
+      <div class="mt-2">
+        <div class="row between small" style="font-weight:800;margin-bottom:6px">
+          <span class="muted">Точность</span><b>83%</b>
+        </div>
+        <div class="progress mint"><i style="width:83%"></i></div>
+      </div>
+    </div>
+
+    <div class="card mb-2">
+      <div class="tiny muted mb-2">По типам заданий</div>
+      <div class="col" style="gap:12px">
+        <div>
+          <div class="row between small" style="font-weight:800;margin-bottom:5px">
+            <span>№ 5 · Системы счисления</span><b>92%</b>
+          </div>
+          <div class="progress progress-sm mint"><i style="width:92%"></i></div>
+        </div>
+        <div>
+          <div class="row between small" style="font-weight:800;margin-bottom:5px">
+            <span>№ 11 · Алгоритмы</span><b>78%</b>
+          </div>
+          <div class="progress progress-sm"><i style="width:78%"></i></div>
+        </div>
+        <div>
+          <div class="row between small" style="font-weight:800;margin-bottom:5px">
+            <span>№ 17 · Программирование</span><b>41%</b>
+          </div>
+          <div class="progress progress-sm yellow"><i style="width:41%"></i></div>
+        </div>
+      </div>
+      <a href="#" class="btn btn-block btn-sm mt-2">Тренировать слабые темы</a>
+    </div>
+
+    <div class="card" style="background:var(--yellow)">
+      <div class="row" style="gap:10px;align-items:flex-start">
+        <div style="font-size:30px">🔥</div>
+        <div>
+          <b style="display:block;font-size:16px">7 дней подряд</b>
+          <span class="small" style="font-weight:800">Не прерывай серию — реши ещё 3 задачи сегодня</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<footer style="background:var(--ink);color:#cfc8db;padding:34px 0">
+  <div class="wrap row between" style="flex-wrap:wrap;font-weight:700;font-size:14px">
+    <div class="logo" style="color:#fff"><span class="mark">🐍</span>PyTutor</div>
+    <span>© 2026 PyTutor</span>
+  </div>
+</footer>
+</body>
+</html>

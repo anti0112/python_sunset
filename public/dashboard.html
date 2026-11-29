@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кабинет — Python Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/sunset.css">
+</head>
+<body>
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main>
+    <section class="page active" id="page-dashboard">
+      <div id="dashboard-content"></div>
+    </section>
+
+    <section class="page" id="page-quests">
+      <div id="quests-content"></div>
+    </section>
+
+    <section class="page" id="page-inventory">
+      <div id="inventory-content"></div>
+    </section>
+
+    <section class="page" id="page-shop">
+      <div id="shop-content"></div>
+    </section>
+
+    <section class="page" id="page-leaderboard">
+      <div id="leaderboard-content"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/index.js"></script>
+</body>
+</html>

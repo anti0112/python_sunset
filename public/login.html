@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вход — Python Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/sunset.css">
+<style>
+  .auth-page{display:grid;grid-template-columns:1.05fr .95fr;min-height:calc(100vh - 70px)}
+  .auth-left{padding:48px;display:flex;align-items:center;justify-content:center}
+  .auth-right{background:var(--purple);border-left:3px solid var(--ink);color:#fff;
+    padding:52px 48px;display:flex;flex-direction:column;justify-content:center;gap:24px;
+    position:relative;overflow:hidden}
+  .auth-right::before{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.15);top:-100px;right:-120px}
+  .benefit{display:flex;gap:14px;align-items:flex-start;position:relative}
+  .benefit .n{width:44px;height:44px;border-radius:12px;border:3px solid var(--ink);
+    background:var(--yellow);color:var(--ink);display:grid;place-items:center;
+    font-weight:900;font-size:19px;flex-shrink:0}
+  .benefit b{display:block;font-size:16px;margin-bottom:3px}
+  .benefit p{font-size:14px;font-weight:700;opacity:.85}
+  @media(max-width:900px){.auth-page{grid-template-columns:1fr}.auth-right{display:none}.auth-left{padding:28px 18px}}
+</style>
+</head>
+<body>
+
+<header class="site"><nav class="site">
+  <a href="index.html" class="logo"><span class="mark">🐍</span>Python Quest</a>
+  <a href="index.html" class="btn btn-sm">← На главную</a>
+</nav></header>
+
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="snake">🐍</span>
+        <h1>PYTHON QUEST</h1>
+        <p>Учи Python · Решай задачи · Расти</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login" type="button">ВХОД</button>
+        <button class="auth-tab" data-tab="register" type="button">РЕГИСТРАЦИЯ</button>
+      </div>
+
+      <form id="auth-form" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="nick">НИКНЕЙМ</label>
+          <input class="form-input" id="nick" name="nick" placeholder="Пифагор" maxlength="20" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">ПАРОЛЬ</label>
+          <input class="form-input" id="password" name="password" type="password" placeholder="••••••" minlength="4" required autocomplete="current-password">
+        </div>
+        <div class="form-group hidden" id="register-extra">
+          <label class="form-label">ВЫБЕРИ АВАТАР</label>
+          <div class="avatar-picker" id="avatar-picker"></div>
+        </div>
+        <div class="auth-error" id="auth-error" role="alert"></div>
+        <button class="btn btn-coral btn-wide btn-lg" id="submit-btn" type="submit">▶ ВОЙТИ</button>
+      </form>
+
+      <div class="auth-divider">◆ ИЛИ ◆</div>
+      <button class="btn btn-purple btn-wide" id="guest-btn" type="button">🐣 ВОЙТИ ГОСТЕМ</button>
+      <p class="auth-note">Демо-аккаунт: <b>demo / demo123</b><br>Администратор: <b>admin / admin123</b></p>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <h2 style="font-size:32px;position:relative;letter-spacing:-1.2px;line-height:1.15">
+      Всё для подготовки<br>в одном месте
+    </h2>
+    <div class="benefit"><div class="n">🎲</div><div><b>Бесконечные задачи</b><p>Каждый раз новые числа — никакого заучивания</p></div></div>
+    <div class="benefit"><div class="n">⚡</div><div><b>Автопроверка</b><p>Ответил — сразу узнал результат и разобрал ошибку</p></div></div>
+    <div class="benefit"><div class="n">🐍</div><div><b>Курс Python</b><p>От print до задач ЕГЭ — в том же кабинете</p></div></div>
+    <div class="benefit"><div class="n">🏆</div><div><b>XP и уровни</b><p>Прогресс виден, а серия дней помогает не бросать</p></div></div>
+  </div>
+</div>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/login.js"></script>
+</body>
+</html>

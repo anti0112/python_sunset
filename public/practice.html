@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр ЕГЭ — Python Quest</title>
+<meta name="description" content="Конструктор задач ЕГЭ по информатике: случайные задания с автопроверкой и разбором решения.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/sunset.css">
+</head>
+<body>
+
+<header class="site">
+  <nav class="site">
+    <a href="index.html" class="logo"><span class="mark">🐍</span>Python Quest</a>
+    <div class="nav-links">
+      <a href="courses.html">Курсы</a>
+      <a href="practice.html" class="active">Тренажёр ЕГЭ</a>
+      <a href="playground.html">Песочница</a>
+      <a href="dashboard.html">Кабинет</a>
+    </div>
+    <div class="nav-user" id="nav-user">
+      <a href="login.html" class="btn btn-sm">Войти</a>
+      <a href="login.html?mode=register" class="btn btn-coral btn-sm">Начать 🚀</a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap" style="padding-top:0">
+  <div class="page-head">
+    <div class="tiny" style="color:var(--coral);margin-bottom:10px">Конструктор ЕГЭ</div>
+    <h1>Задачи без повторов</h1>
+    <p class="lead">Каждое задание генерируется заново с новыми числами. Ответ проверяется на сервере, а решаемость задачи подтверждает независимый алгоритм.</p>
+  </div>
+
+  <div class="practice-layout">
+
+    <div>
+      <div class="card" style="padding:18px 20px">
+        <div class="row between mb-2" style="flex-wrap:wrap">
+          <h2 style="margin:0;padding:0;border:none;font-size:17px">Выбери номер задания</h2>
+          <button class="btn btn-sm btn-purple" id="random-btn">🎲 Случайное</button>
+        </div>
+        <div class="task-type-grid" id="type-grid">
+          <span class="muted small">Загрузка типов...</span>
+        </div>
+      </div>
+
+      <div class="task-card" id="task-card">
+        <div class="empty">
+          <div class="ico">🎲</div>
+          <h3>Готов к первой задаче?</h3>
+          <p>Выбери номер задания ЕГЭ или нажми «Случайное» — конструктор соберёт новую задачу.</p>
+          <button class="btn btn-coral" id="start-btn">Сгенерировать задачу</button>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="sidebar-card">
+        <div class="tiny muted mb-1">Твой прогресс</div>
+        <div class="row between mb-2">
+          <b style="font-size:34px;letter-spacing:-1.5px;line-height:1" id="solved-count">0</b>
+          <span class="tag mint">решено</span>
+        </div>
+        <div class="row between mb-1" style="font-size:12px;font-weight:800;color:var(--muted)">
+          <span>Покрытие типов</span><span id="coverage-label">0 / 20</span>
+        </div>
+        <div class="progress mint progress-sm mb-3"><i id="coverage-bar" style="width:0%"></i></div>
+
+        <div class="alert info" style="margin:0 0 16px;font-size:13px;padding:12px 14px">
+          <div class="ico" style="font-size:18px">🧪</div>
+          <div>Перед выдачей задача проходит проверку независимым решателем — нерешаемые варианты отбрасываются.</div>
+        </div>
+
+        <a href="courses.html" class="btn btn-block btn-sm">📚 Курсы Python</a>
+        <a href="dashboard.html" class="btn btn-block btn-sm mt-1">🏠 В кабинет</a>
+      </div>
+
+      <div class="sidebar-card mt-2">
+        <div class="tiny muted mb-1">За это задание</div>
+        <div class="row between" style="font-size:13.5px;font-weight:800">
+          <span>⭐ XP</span><b>+6</b>
+        </div>
+        <div class="row between" style="font-size:13.5px;font-weight:800;margin-top:6px">
+          <span>💰 Золото</span><b>+2</b>
+        </div>
+        <p class="muted small" style="margin-top:10px;font-weight:700">Награда начисляется один раз за задачу — после верного ответа.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="foot">
+    <div class="logo"><span class="mark">🐍</span>Python Quest</div>
+    <div><a href="courses.html">Курсы</a><a href="practice.html">Тренажёр ЕГЭ</a><a href="playground.html">Песочница</a></div>
+    <span>© 2026 Python Quest</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/practice.js"></script>
+</body>
+</html>

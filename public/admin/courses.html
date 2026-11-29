@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Курсы — админка Python Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/sunset.css">
+</head>
+<body>
+
+<div id="topbar"></div>
+
+<main style="max-width:1400px">
+  <div class="flex-between mb">
+    <h1 class="page-title" style="margin:0">📚 УПРАВЛЕНИЕ КУРСАМИ</h1>
+    <button class="btn" id="add-course">＋ НОВЫЙ КУРС</button>
+  </div>
+  <div id="courses-content"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script src="common.js"></script>
+<script src="courses.js"></script>
+</body>
+</html>

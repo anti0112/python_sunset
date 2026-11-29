@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Урок — Python Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/sunset.css">
+</head>
+<body>
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main>
+    <div class="crumbs">
+      <a href="courses.html">Курсы</a> ›
+      <a href="courses.html" id="crumb-course">Курс</a> ›
+      <span>Урок</span>
+    </div>
+
+    <div class="lesson-layout">
+      <div id="lesson-root">
+        <div class="lesson-header">
+          <div class="lesson-breadcrumb"><a href="courses.html">← Все курсы</a></div>
+          <h1 class="lesson-title" id="lesson-title">Загрузка урока...</h1>
+          <div class="lesson-meta" id="lesson-meta"></div>
+          <div class="lesson-progress-row">
+            <div class="lesson-progress">
+              <div class="lesson-progress-fill" id="lesson-progress" style="width:0%"></div>
+            </div>
+            <div class="lesson-progress-text" id="lesson-progress-text">Выполнено 0 из 0</div>
+          </div>
+        </div>
+
+        <div class="lesson-tip">
+          <span class="lesson-tip-ico">💡</span>
+          <span class="lesson-tip-text" id="step-tip">Прочитай шаг и переходи к следующему.</span>
+        </div>
+
+        <div class="lesson-player" id="lesson-player">
+          <div class="lesson-player-head">
+            <div class="lesson-player-title"><span>Шаг</span><b id="step-counter">1 / 1</b></div>
+            <div class="lesson-player-badges">
+              <span class="badge-pill" id="knowledge-badge">0 / 0</span>
+            </div>
+          </div>
+
+          <div class="lesson-player-body" id="step-body">
+            <div class="loading-box"><span class="ico">⏳</span> Загрузка урока...</div>
+          </div>
+
+          <div class="lesson-player-nav">
+            <button class="btn btn-sm" id="prev-step" disabled>← Назад</button>
+            <div class="step-dots" id="lesson-steps"></div>
+            <button class="btn btn-coral btn-sm" id="next-step">Далее →</button>
+          </div>
+        </div>
+
+        <div class="card reward-card">
+          <div class="row between" style="gap:12px;flex-wrap:wrap">
+            <h2 style="margin:0">Завершение урока</h2>
+            <span class="tag yellow" id="reward-total">+0 XP</span>
+          </div>
+          <p class="muted" style="font-weight:700;margin-top:6px">Награда начисляется один раз — после выполнения всех заданий.</p>
+          <div class="reward-grid">
+            <div class="reward-item"><div class="ico">🧠</div><div class="label" id="reward-quizzes">+0 XP</div></div>
+            <div class="reward-item"><div class="ico">💰</div><div class="label" id="reward-gold">+0 золота</div></div>
+            <div class="reward-item"><div class="ico">🎯</div><div class="label" id="reward-practice">0 практик</div></div>
+          </div>
+          <button class="btn btn-coral btn-lg btn-block" id="finish-btn" disabled>Завершить урок</button>
+        </div>
+
+        <div class="lesson-nav" id="lesson-nav"></div>
+      </div>
+
+      <aside>
+        <div class="toc">
+          <div class="tiny muted mb-2">Как проходит урок</div>
+          <div class="col" style="gap:10px;font-size:13.5px;font-weight:800">
+            <div>📖 Читай теорию</div>
+            <div>💡 Разбирай примеры</div>
+            <div>✍️ Выполняй задания</div>
+            <div>💻 Пиши код</div>
+            <div>✅ Заверши урок</div>
+          </div>
+          <hr style="border:none;border-top:2px dashed var(--line);margin:16px 0">
+          <a href="courses.html" class="btn btn-block btn-sm">← Все курсы</a>
+          <a href="practice.html" class="btn btn-block btn-sm mt-1">Тренажёр ЕГЭ</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/quizzes.js"></script>
+<script src="assets/js/lesson.js"></script>
+</body>
+</html>
