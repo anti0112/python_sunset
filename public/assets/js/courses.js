@@ -201,7 +201,6 @@
             ${c.locked
               ? `<div class="alert warn" style="margin-top:0"><div class="ico">🔒</div><div>Курс откроется на <b>${c.requiredLevel}</b> уровне.</div></div>`
               : `<a href="${next ? 'lesson.html?id=' + next.id : 'courses.html'}" class="btn btn-coral btn-block btn-lg mb-2">${done ? 'Продолжить' : 'Начать курс'} →</a>`}
-            <a href="practice.html" class="btn btn-block">К тренажёру ЕГЭ</a>
             <hr style="border:none;border-top:2px dashed var(--line);margin:20px 0">
             <div class="col" style="gap:10px;font-size:13.5px;font-weight:700">
               <div class="row between"><span class="muted">Уроков</span><b>${lessons.length}</b></div>

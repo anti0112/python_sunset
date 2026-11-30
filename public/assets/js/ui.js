@@ -262,7 +262,6 @@
         </div>
         <div class="appbar-right">
           ${guest ? `<a class="appbar-cta" href="${base}login.html"><span>👤</span> Войти</a>` : `
-          <a class="appbar-cta" href="${base}practice.html"><span>⚡</span> Быстрый старт</a>
           <div class="appbar-hud">
             <span class="hud-chip gold" title="Золото">💰 <b id="sb-gold">0</b></span>
             <span class="hud-chip gem" title="Гемы">💎 <b id="sb-gems">0</b></span>

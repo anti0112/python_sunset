@@ -183,7 +183,6 @@
             : 'Самое время начать первый урок и собрать первую серию.'}</p>
           <div class="dash-hero-actions">
             ${cont ? `<a class="btn btn-yellow btn-lg" href="lesson.html?id=${cont.lessonId}">▶ Продолжить урок</a>` : '<a class="btn btn-yellow btn-lg" href="courses.html">📚 Выбрать курс</a>'}
-            <a class="btn btn-ghost btn-lg" href="practice.html">🧠 Тренажёр ЕГЭ</a>
           </div>
           ${cont ? `
           <div class="dash-continue">
@@ -261,7 +260,6 @@
           <div class="card-head"><h2>🚀 Быстрый старт</h2><span class="tag soft">выбери режим</span></div>
           <div class="quick-grid">
             <a class="quick-tile qt-coral" href="courses.html"><span>📚</span><b>Курсы</b><small>Пошаговые уроки</small></a>
-            <a class="quick-tile qt-purple" href="practice.html"><span>🧠</span><b>Тренажёр</b><small>Задачи ЕГЭ</small></a>
             <a class="quick-tile qt-mint" href="playground.html"><span>💻</span><b>Песочница</b><small>Свой код</small></a>
           </div>
         </section>
