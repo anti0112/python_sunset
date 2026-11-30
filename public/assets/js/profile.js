@@ -45,7 +45,7 @@
       <div class="profile-hero" style="margin-bottom:22px">
         <div class="profile-avatar">${u.avatar}</div>
           <div class="profile-info">
-            <div class="profile-nick">${esc(u.nick)}${u.isAdmin ? ' <span class="badge-new">ADMIN</span>' : ''}${u.isGuest ? ' <span class="badge-new" style="background:var(--blue)">ГОСТЬ</span>' : ''}</div>
+            <div class="profile-nick">${esc(u.nick)}${u.isAdmin ? ' <span class="badge-new">ADMIN</span>' : ''}${u.isGuest ? ' <span class="badge-new" style="background:var(--sun-orange)">ГОСТЬ</span>' : ''}</div>
             <div class="profile-class">◆ ${esc(u.heroClass)} · Уровень ${u.level} ◆</div>
             <div class="lesson-meta" style="margin-bottom:10px">
               <span>⭐ ${fmt(u.xp)} XP</span>

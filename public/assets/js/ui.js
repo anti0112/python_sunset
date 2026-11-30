@@ -50,7 +50,7 @@
 
   /* ---------------- конфетти ---------------- */
   function confetti(count = 26) {
-    const colors = ['#ffc93c', '#2ec4b6', '#6c3ce9', '#ff5c39', '#fff4e6'];
+    const colors = ['#ffc93c', '#ffa23c', '#ff7a2f', '#ff5c39', '#fff4e6'];
     for (let i = 0; i < count; i++) {
       const p = document.createElement('div');
       p.className = 'confetti';
@@ -99,8 +99,8 @@
     const chips = [];
     if (rewards.xp) chips.push(`<div class="modal-reward" style="background:var(--accent)">+${rewards.xp} XP</div>`);
     if (rewards.gold) chips.push(`<div class="modal-reward" style="background:var(--gold)">+${rewards.gold} 💰</div>`);
-    if (rewards.gems) chips.push(`<div class="modal-reward" style="background:var(--purple);color:#fff">+${rewards.gems} 💎</div>`);
-    if (rewards.hp > 0) chips.push(`<div class="modal-reward" style="background:var(--green);color:#fff">+${rewards.hp} здоровья</div>`);
+    if (rewards.gems) chips.push(`<div class="modal-reward" style="background:var(--sun-beige);color:var(--ink)">+${rewards.gems} 💎</div>`);
+    if (rewards.hp > 0) chips.push(`<div class="modal-reward" style="background:var(--sun-amber);color:var(--ink)">+${rewards.hp} здоровья</div>`);
     const ach = unlocked.length ? `<div style="margin-bottom:14px">${unlocked.map(a =>
       `<div class="achievement" style="margin-bottom:8px"><div class="ach-icon">${a.icon}</div>
        <div class="ach-info"><div class="ach-name">${esc(a.name)}</div><div class="ach-desc">Достижение открыто! +${a.xp} XP</div></div></div>`).join('')}</div>` : '';

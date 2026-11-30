@@ -206,7 +206,7 @@
             <div class="col" style="gap:10px;font-size:13.5px;font-weight:700">
               <div class="row between"><span class="muted">Уроков</span><b>${lessons.length}</b></div>
               <div class="row between"><span class="muted">Заданий</span><b>${lessons.reduce((s, l) => s + (l.quizCount || 0), 0)}</b></div>
-              <div class="row between"><span class="muted">Доступ</span><b style="color:var(--mint)">Навсегда</b></div>
+              <div class="row between"><span class="muted">Доступ</span><b style="color:var(--sun-burnt)">Навсегда</b></div>
             </div>
           </div>
         </aside>

@@ -77,7 +77,7 @@
         window.UI.rewardToast(res.rewards, '⚡ ');
       }
       $('#status').textContent = r.success ? '✓ OK' : '✗ ОШИБКА';
-      $('#status').style.color = r.success ? 'var(--green)' : 'var(--red)';
+      $('#status').style.color = r.success ? 'var(--sun-burnt)' : 'var(--red)';
       window.UI.sound.play(r.success ? 'ok' : 'bad');
     } catch (e) {
       setConsole(`<span class="err">✗ ${esc(e.message)}</span>`);

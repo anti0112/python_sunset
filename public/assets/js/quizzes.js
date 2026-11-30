@@ -329,7 +329,7 @@
         } else {
           box.innerHTML = state.picked.map((idx, pos) => {
             const text = (block.data.allLines || [])[idx] || '';
-            return `<div class="line"><span style="color:#7a6f9b">${pos + 1}</span><span>${esc(text)}</span>
+            return `<div class="line"><span style="color:#a8917a">${pos + 1}</span><span>${esc(text)}</span>
               <button type="button" data-remove="${pos}">✕</button></div>`;
           }).join('');
         }
