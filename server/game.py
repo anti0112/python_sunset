@@ -1,5 +1,7 @@
 """Игровая механика уроков: скрытие ответов, проверка решений, награды."""
+import ast
 import json
+import math
 import re
 
 import db
@@ -9,13 +11,47 @@ XP_BY_TYPE = {
     "quiz_choice": 10, "quiz_extra": 10, "quiz_equivalent": 12, "quiz_compare": 12,
     "quiz_whatif": 12, "quiz_fix": 14, "quiz_multi": 15, "quiz_fill": 12, "quiz_input": 12,
     "quiz_match": 20, "quiz_parsons": 20, "quiz_assemble": 22, "quiz_trace": 25, "quiz_hotspot": 15,
+    "quiz_output": 26, "quiz_expr": 28, "quiz_bugline": 22,
 }
 GOLD_BY_TYPE = {k: 5 for k in XP_BY_TYPE}
-GOLD_BY_TYPE.update({"quiz_match": 8, "quiz_parsons": 8, "quiz_assemble": 9, "quiz_trace": 10})
+GOLD_BY_TYPE.update({"quiz_match": 8, "quiz_parsons": 8, "quiz_assemble": 9, "quiz_trace": 10,
+                     "quiz_output": 10, "quiz_expr": 10, "quiz_bugline": 8})
 
 SECRET_KEYS = {"correctIdx", "correctIdxs", "extraIdx", "answer", "accept", "correctPairs",
-               "correctOrder", "correctLines", "solution", "expectedOutput", "requiredPattern",
-               "forbiddenPattern", "tests", "hint", "successMsg", "errorMsg"}
+               "correctOrder", "correctLines", "solutionOrder", "answerLine", "solution",
+               "expectedOutput", "requiredPattern", "forbiddenPattern", "tests", "hint",
+               "successMsg", "errorMsg"}
+
+_BINOPS = {
+    ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
+    ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b,
+    ast.FloorDiv: lambda a, b: a // b, ast.Mod: lambda a, b: a % b,
+    ast.Pow: lambda a, b: a ** b,
+}
+
+
+def _eval_math(node):
+    """Безопасно считает арифметическое выражение из чисел и операторов."""
+    if isinstance(node, ast.Expression):
+        return _eval_math(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        val = _eval_math(node.operand)
+        return -val if isinstance(node.op, ast.USub) else val
+    if isinstance(node, ast.BinOp) and type(node.op) in _BINOPS:
+        left, right = _eval_math(node.left), _eval_math(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 100:
+            raise ValueError("слишком большая степень")
+        return _BINOPS[type(node.op)](left, right)
+    raise ValueError("недопустимое выражение")
+
+
+def eval_math(expression):
+    value = _eval_math(ast.parse(expression, mode="eval"))
+    if not math.isfinite(float(value)) or abs(float(value)) > 1e15:
+        raise ValueError("слишком большое число")
+    return value
 
 
 def is_quiz(t):
@@ -36,6 +72,8 @@ def sanitize_block(block):
         out["data"]["cols"] = len(d.get("headers") or [])
     if t == "quiz_hotspot":
         out["data"]["parts"] = [{"text": p.get("text", "")} for p in (d.get("parts") or [])]
+    if t == "quiz_output":
+        out["data"]["outputCount"] = len(d.get("correctOrder") or [])
     if t == "monster":
         out["data"]["testsCount"] = len(d.get("tests") or []) + (1 if d.get("expectedOutput") else 0)
         out["data"]["hasHint"] = bool(d.get("hint"))
@@ -134,6 +172,43 @@ def check_answer(block, answer):
         except Exception:
             chosen = []
         good = chosen == correct
+        return good, ok_msg if good else err_msg
+
+    if t == "quiz_output":
+        correct = [int(x) for x in (d.get("correctOrder") or [])]
+        try:
+            chosen = [int(x) for x in (answer or [])]
+        except Exception:
+            chosen = []
+        good = chosen == correct
+        return good, ok_msg if good else err_msg
+
+    if t == "quiz_expr":
+        tokens = d.get("tokens") or []
+        try:
+            chosen = [int(x) for x in (answer or [])]
+        except Exception:
+            chosen = []
+        if sorted(chosen) != list(range(len(tokens))):
+            return False, "Используй все токены ровно по одному разу."
+        expression = " ".join(str(tokens[i]) for i in chosen)
+        try:
+            value = eval_math(expression)
+        except Exception:
+            return False, "Из этих токенов не получается корректное выражение — проверь скобки."
+        target = d.get("target", 0)
+        try:
+            good = abs(float(value) - float(target)) < 1e-9
+        except Exception:
+            good = False
+        return good, ok_msg if good else f"Получилось {value:g}, а нужно {float(target):g}."
+
+    if t == "quiz_bugline":
+        try:
+            chosen = int(answer)
+        except Exception:
+            return False, err_msg
+        good = chosen == int(d.get("answerLine", -1))
         return good, ok_msg if good else err_msg
 
     if t == "quiz_trace":

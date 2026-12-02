@@ -33,12 +33,22 @@ def correct_answer_for(block):
         return [row[1:] for row in d["rows"]]
     if t == "quiz_hotspot":
         return [i for i, p in enumerate(d["parts"]) if p["target"]]
+    if t == "quiz_output":
+        return d["correctOrder"]
+    if t == "quiz_expr":
+        return d["solutionOrder"]
+    if t == "quiz_bugline":
+        return d["answerLine"]
     return None
 
 
 def wrong_answer_for(block):
     t, d = block["type"], block["data"]
     good = correct_answer_for(block)
+    if t == "quiz_bugline":
+        return 0
+    if t == "quiz_expr":
+        return []
     if isinstance(good, int):
         return (good + 1) % max(2, len(d.get("options") or d.get("items") or [0, 1]))
     if isinstance(good, str):

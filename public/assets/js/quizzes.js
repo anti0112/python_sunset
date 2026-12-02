@@ -1,4 +1,4 @@
-/* Python Quest — движок заданий: все 15 типов квизов.
+/* Python Quest — движок заданий: все типы квизов.
    Используется в плеере урока (проверка на сервере) и в превью конструктора (локальная проверка). */
 (function () {
   const { esc, codeBlock, highlight } = window.UI;
@@ -11,6 +11,8 @@
     quiz_input: ['⌨️', 'ВВОД ОТВЕТА'], quiz_match: ['🔗', 'СООТВЕТСТВИЕ'],
     quiz_parsons: ['↕️', 'ПОРЯДОК СТРОК'], quiz_assemble: ['🧩', 'СОБЕРИ КОД'],
     quiz_trace: ['📋', 'ТРАССИРОВКА'], quiz_hotspot: ['🖱️', 'ВЫДЕЛИ В КОДЕ'],
+    quiz_output: ['🖥️', 'СОБЕРИ ВЫВОД'], quiz_expr: ['🧮', 'СОБЕРИ ВЫРАЖЕНИЕ'],
+    quiz_bugline: ['🐞', 'НАЙДИ СТРОКУ С БАГОМ'],
   };
   const CHOICE_LIKE = ['quiz_choice', 'quiz_extra', 'quiz_equivalent', 'quiz_compare', 'quiz_whatif', 'quiz_fix'];
 
@@ -50,6 +52,7 @@
       case 'quiz_whatif': return `<div class="quiz-code-pair">
           ${codeBlock(d.originalCode || '', 'БЫЛО', false)}${codeBlock(d.modifiedCode || '', 'СТАЛО', false)}</div>`;
       case 'quiz_trace': return codeBlock(d.code || '', 'КОД ДЛЯ ТРАССИРОВКИ', false);
+      case 'quiz_output': return codeBlock(d.code || '', 'КОД', false);
       case 'quiz_fill': return d.codeTemplate
         ? `<div class="code-block">${highlight(d.codeTemplate).replace(/___/g, '<span style="background:#f7d84c;color:#000;padding:0 6px">?</span>')}</div>` : '';
       default: return '';
@@ -127,6 +130,36 @@
         <div class="mini-note mt">Кликни нужные части кода (можно несколько), затем проверь.</div>
         <button class="btn btn-blue btn-small" data-check>✓ ПРОВЕРИТЬ</button>`;
     }
+    if (t === 'quiz_output') {
+      return `<div class="output-board">
+          <div class="output-board-title">ВЫВОД ПРОГРАММЫ</div>
+          <div class="output-lines" data-output><span class="output-empty">Кликай строки ниже — они появятся здесь по порядку</span></div>
+        </div>
+        <div class="pool-grid">${(d.lines || []).map((x, i) => `
+          <div class="pool-chip" data-idx="${i}">${esc(x)}</div>`).join('')}</div>
+        <button class="btn btn-blue btn-small" data-check>✓ ПРОВЕРИТЬ</button>
+        <button class="btn btn-ghost btn-small" data-clear>↺ ОЧИСТИТЬ</button>`;
+    }
+    if (t === 'quiz_expr') {
+      return `<div class="expr-goal">Собери выражение, равное <b>${esc(d.target)}</b></div>
+        <div class="expr-board" data-expr><span class="expr-empty">Кликай токены ниже…</span></div>
+        <div class="pool-grid">${(d.tokens || []).map((x, i) => `
+          <div class="pool-chip expr-chip" data-idx="${i}">${esc(x)}</div>`).join('')}</div>
+        <div class="mini-note">Используй все токены ровно по одному разу.</div>
+        <button class="btn btn-blue btn-small" data-check>✓ ПРОВЕРИТЬ</button>
+        <button class="btn btn-ghost btn-small" data-clear>↺ ОЧИСТИТЬ</button>`;
+    }
+    if (t === 'quiz_bugline') {
+      const lines = String(d.code || '').split('\n');
+      return `${d.symptom ? `<div class="bug-symptom"><span>ТЕСТ УПАЛ</span><code>${esc(d.symptom)}</code></div>` : ''}
+        <div class="bug-code">${lines.map((line, i) => `
+          <button type="button" class="bug-line" data-line="${i + 1}">
+            <span class="bug-line-num">${i + 1}</span>
+            <span class="bug-line-text">${esc(line) || '&nbsp;'}</span>
+          </button>`).join('')}</div>
+        <div class="mini-note">Кликни строку, в которой спрятана ошибка.</div>
+        <button class="btn btn-blue btn-small" data-check>✓ ПРОВЕРИТЬ</button>`;
+    }
     return '<div class="mini-note">Неизвестный тип блока</div>';
   }
 
@@ -151,6 +184,8 @@
       }));
     }
     if (t === 'quiz_hotspot') return state.picked.slice().sort((a, b) => a - b);
+    if (t === 'quiz_output' || t === 'quiz_expr') return state.picked.slice();
+    if (t === 'quiz_bugline') return state.line;
     return null;
   }
 
@@ -161,13 +196,22 @@
     if (t === 'quiz_match') return answer.some(x => x < 0);
     if (t === 'quiz_assemble') return !answer.length;
     if (t === 'quiz_trace') return answer.some(row => row.some(c => !String(c).trim()));
+    if (t === 'quiz_output') {
+      if (!answer.length) return 'Собери вывод программы';
+      if (block.data.outputCount && answer.length !== block.data.outputCount) return 'Добавь все строки вывода';
+    }
+    if (t === 'quiz_expr') {
+      if (!answer.length) return 'Собери выражение из токенов';
+      if (answer.length !== (block.data.tokens || []).length) return 'Используй все токены';
+    }
+    if (t === 'quiz_bugline') return answer ? false : 'Кликни строку с ошибкой';
     return false;
   }
 
   /* ---------- главный mount ---------- */
   function mount(container, block, opts = {}) {
     const seed = String(block.id || block.type);
-    const state = { selected: [], picked: [], pairs: {}, busy: false, solved: !!opts.solved };
+    const state = { selected: [], picked: [], pairs: {}, busy: false, solved: !!opts.solved, line: 0 };
     const d = block.data || {};
     const hintBtn = (d.hasHint || opts.preview) && d.hint !== undefined
       ? `<button class="btn btn-purple btn-small" data-hint style="margin-top:10px">💡 ПОДСКАЗКА${opts.preview ? '' : ' (10 энергии)'}</button>` : '';
@@ -189,7 +233,7 @@
       root.classList.add('solved');
       root.querySelector('.quiz-solved-badge').classList.add('show');
       root.querySelectorAll('.quiz-option,.match-item,.pool-chip,.hotspot-part').forEach(e => e.classList.add('disabled'));
-      root.querySelectorAll('input,button[data-check],button[data-clear],[data-up],[data-down]').forEach(e => e.disabled = true);
+      root.querySelectorAll('input,button[data-check],button[data-clear],[data-up],[data-down],.bug-line').forEach(e => e.disabled = true);
       root.querySelectorAll('.order-item').forEach(e => e.draggable = false);
     }
     if (state.solved) lock();
@@ -202,7 +246,8 @@
 
     async function submit(answer) {
       if (state.solved || state.busy) return;
-      if (incomplete(block, answer)) { window.UI.toast('Заполни ответ полностью', 'info'); return; }
+      const missing = incomplete(block, answer);
+      if (missing) { window.UI.toast(typeof missing === 'string' ? missing : 'Заполни ответ полностью', 'info'); return; }
       state.busy = true;
       root.querySelectorAll('[data-check]').forEach(b => b.disabled = true);
       try {
@@ -348,6 +393,51 @@
       paint();
     }
 
+    /* --- собери вывод / выражение --- */
+    if (block.type === 'quiz_output' || block.type === 'quiz_expr') {
+      const isOutput = block.type === 'quiz_output';
+      const box = root.querySelector(isOutput ? '[data-output]' : '[data-expr]');
+      const paint = () => {
+        if (!state.picked.length) {
+          box.innerHTML = isOutput
+            ? '<span class="output-empty">Кликай строки ниже — они появятся здесь по порядку</span>'
+            : '<span class="expr-empty">Кликай токены ниже…</span>';
+        } else if (isOutput) {
+          box.innerHTML = state.picked.map((idx, pos) => `
+            <div class="output-line"><span class="output-line-num">${pos + 1}</span>
+              <span>${esc((block.data.lines || [])[idx] || '')}</span>
+              <button type="button" data-remove="${pos}">✕</button></div>`).join('');
+        } else {
+          box.innerHTML = state.picked.map((idx, pos) => `
+            <button type="button" class="expr-token" data-remove="${pos}">${esc((block.data.tokens || [])[idx] || '')}</button>`).join('')
+            + '<span class="expr-eq">= ?</span>';
+        }
+        root.querySelectorAll('.pool-chip').forEach(c => c.classList.toggle('used', state.picked.includes(+c.dataset.idx)));
+      };
+      root.querySelectorAll('.pool-chip').forEach(chip => chip.addEventListener('click', () => {
+        if (state.solved) return;
+        state.picked.push(+chip.dataset.idx); paint(); window.UI.sound.play('click');
+      }));
+      box.addEventListener('click', e => {
+        const b = e.target.closest('[data-remove]');
+        if (!b || state.solved) return;
+        state.picked.splice(+b.dataset.remove, 1); paint();
+      });
+      const clear = root.querySelector('[data-clear]');
+      if (clear) clear.onclick = () => { if (!state.solved) { state.picked = []; paint(); } };
+      paint();
+    }
+
+    /* --- найди строку с багом --- */
+    if (block.type === 'quiz_bugline') {
+      root.querySelectorAll('.bug-line').forEach(line => line.addEventListener('click', () => {
+        if (state.solved) return;
+        state.line = +line.dataset.line;
+        root.querySelectorAll('.bug-line').forEach(l => l.classList.toggle('selected', l === line));
+        window.UI.sound.play('click');
+      }));
+    }
+
     /* --- hotspot --- */
     if (block.type === 'quiz_hotspot') {
       root.querySelectorAll('.hotspot-part').forEach(p => p.addEventListener('click', () => {
@@ -412,6 +502,17 @@
         const targets = (d.parts || []).map((p, i) => p.target ? i : -1).filter(i => i >= 0);
         return eqArr(answer, targets) ? ok() : bad();
       }
+      case 'quiz_output': return eqArr(answer, d.correctOrder || []) ? ok() : bad();
+      case 'quiz_expr': {
+        const tokens = d.tokens || [];
+        if (!Array.isArray(answer) || answer.length !== tokens.length || new Set(answer).size !== tokens.length) return bad();
+        try {
+          const expression = answer.map(i => tokens[i]).join(' ');
+          const value = Function('"use strict";return (' + expression + ')')();
+          return Math.abs(Number(value) - Number(d.target)) < 1e-9 ? ok() : bad();
+        } catch (e) { return bad(); }
+      }
+      case 'quiz_bugline': return Number(answer) === Number(d.answerLine) ? ok() : bad();
       default: return bad();
     }
   }

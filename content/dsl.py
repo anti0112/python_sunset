@@ -86,6 +86,24 @@ def hotspot(question, code, parts, ok="Верно!", err="Не та часть �
                                              **_msgs(ok, err)}}
 
 
+def stdout(question, code, lines, correct_order, ok="Вывод собран верно!", err="Проверь порядок и значения строк."):
+    """Собери вывод: lines — все строки-фишки (включая ловушки), correct_order — индексы верного вывода."""
+    return {"type": "quiz_output", "data": {"question": question, "code": code, "lines": lines,
+                                            "correctOrder": correct_order, **_msgs(ok, err)}}
+
+
+def expr(question, tokens, target, solution_order, ok="Выражение верное!", err="Получилось не то число."):
+    """Собери выражение: tokens — токены, target — цель, solution_order — один из верных порядков индексов."""
+    return {"type": "quiz_expr", "data": {"question": question, "tokens": tokens, "target": target,
+                                          "solutionOrder": solution_order, **_msgs(ok, err)}}
+
+
+def bugline(question, code, answer_line, symptom="", ok="Верно, это та самая строка!", err="Ошибка в другой строке."):
+    """Найди строку с багом: answer_line — номер строки с единицы."""
+    return {"type": "quiz_bugline", "data": {"question": question, "code": code, "answerLine": answer_line,
+                                             "symptom": symptom, **_msgs(ok, err)}}
+
+
 def monster(name, icon, task, starter, hint, tests=None, expected_output=None, difficulty="EASY",
             hp=100, xp=60, gold=15, required=None, forbidden=None, stdin="", solution=""):
     return {"type": "monster", "data": {

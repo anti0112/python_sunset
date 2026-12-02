@@ -57,6 +57,12 @@ def answer_for(b):
         return [row[1:] for row in d.get("rows", [])]
     if t == "quiz_hotspot":
         return [i for i, p in enumerate(d.get("parts", [])) if p.get("target")]
+    if t == "quiz_output":
+        return d.get("correctOrder")
+    if t == "quiz_expr":
+        return d.get("solutionOrder")
+    if t == "quiz_bugline":
+        return d.get("answerLine")
     return None
 
 
@@ -85,6 +91,10 @@ def main():
     secret_leak = [b["id"] for b in blocks if any(k in b["data"] for k in
                    ("correctIdx", "answer", "tests", "solution", "expectedOutput", "correctOrder"))]
     check("ответы не утекают в браузер", not secret_leak, secret_leak)
+    new_blocks = [b for b in blocks if b["type"] in ("quiz_output", "quiz_expr", "quiz_bugline")]
+    check("новые типы заданий безопасны",
+          all(k not in b["data"] for b in new_blocks for k in ("correctOrder", "solutionOrder", "answerLine")),
+          [b["data"] for b in new_blocks])
 
     quiz = next(b for b in blocks if b["type"] == "quiz_choice")
     raw = raw_blocks(lid)

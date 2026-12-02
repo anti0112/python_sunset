@@ -66,6 +66,19 @@
         parts: [{ text: 'for ', target: false }, { text: 'hero', target: false }, { text: ' in ', target: false },
           { text: 'heroes', target: true }, { text: ':', target: false }],
         successMsg: 'Верно!', errorMsg: 'Коллекция после in.' }) },
+    quiz_output: { label: 'Собери вывод', icon: '🖥️', category: 'quiz',
+      defaults: () => ({ question: 'Что напечатает программа? Собери строки вывода по порядку.',
+        code: 'print("Привет")\nprint(2 + 3)', lines: ['Привет', '5', '2 + 3', 'Ошибка'],
+        correctOrder: [0, 1], successMsg: 'Вывод собран верно!', errorMsg: 'Проверь порядок и значения.' }) },
+    quiz_expr: { label: 'Собери выражение', icon: '🧮', category: 'quiz',
+      defaults: () => ({ question: 'Собери выражение, равное 14.',
+        tokens: ['2', '3', '4', '*', '+'], target: 14, solutionOrder: [0, 4, 1, 3, 2],
+        successMsg: 'Выражение верное!', errorMsg: 'Получилось не то число.' }) },
+    quiz_bugline: { label: 'Найди строку с багом', icon: '🐞', category: 'quiz',
+      defaults: () => ({ question: 'Код падает. Найди строку с ошибкой.',
+        code: 'score = 72\nif score >= 60\n    print("Зачёт")', answerLine: 2,
+        symptom: "SyntaxError: expected ':'", successMsg: 'Верно, это та самая строка!',
+        errorMsg: 'Ошибка в другой строке.' }) },
 
     monster: { label: 'Практика', icon: '💻', category: 'monster',
       defaults: () => ({ name: 'Практика: привет, мир', icon: '💻', difficulty: 'EASY', hp: 100,
@@ -352,6 +365,23 @@
         return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">🎨 HOT SPOT</div><div class="pv-quiz-reward">+15 XP</div></div>
           <div class="pv-quiz-q">${esc(d.question)}</div><div class="pv-code-inline" style="font-size:15px">
           ${(d.parts || []).map(p => p.target ? `<span style="background:var(--green);color:#fff;padding:2px 6px;border:2px solid #000">${esc(p.text)}</span>` : esc(p.text)).join('')}</div></div>`;
+      case 'quiz_output':
+        return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">🖥️ СОБЕРИ ВЫВОД</div><div class="pv-quiz-reward">+26 XP</div></div>
+          <div class="pv-code-inline">${esc(d.code)}</div><div class="pv-quiz-q">${esc(d.question)}</div>
+          <div class="pv-options">${(d.correctOrder || []).map((oi, pos) => `
+            <div class="pv-option correct"><div class="letter">${pos + 1}</div>
+            <div style="flex:1;font-family:var(--mono);font-size:13px">${esc((d.lines || [])[oi])}</div></div>`).join('')}</div></div>`;
+      case 'quiz_expr':
+        return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">🧮 СОБЕРИ ВЫРАЖЕНИЕ</div><div class="pv-quiz-reward">+28 XP</div></div>
+          <div class="pv-quiz-q">${esc(d.question)}</div>
+          <div class="pv-code-inline">${(d.solutionOrder || []).map(i => esc((d.tokens || [])[i] || '')).join(' ')} = ${esc(d.target)}</div>
+          <div class="pv-text" style="font-size:12px">Токены: ${(d.tokens || []).map(t => `<b>${esc(t)}</b>`).join(' · ')}</div></div>`;
+      case 'quiz_bugline':
+        return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">🐞 НАЙДИ СТРОКУ С БАГОМ</div><div class="pv-quiz-reward">+22 XP</div></div>
+          <div class="pv-quiz-q">${esc(d.question)}</div>
+          ${d.symptom ? `<div class="pv-code-inline">${esc(d.symptom)}</div>` : ''}
+          <div class="pv-code-inline">${String(d.code || '').split('\n').map((l, i) => `
+            <div style="${i + 1 === Number(d.answerLine) ? 'background:var(--yellow)' : ''}">${i + 1}. ${esc(l)}</div>`).join('')}</div></div>`;
       default:
         return '';
     }
@@ -491,6 +521,28 @@
             <input type="text" data-part="${i}" value="${esc(p.text)}"></div>`).join('')}</div>
             <button class="btn-add-option" id="btn-add-part">+ ДОБАВИТЬ ЧАСТЬ</button>`) +
           renderMsgFields(d);
+      case 'quiz_output':
+        return field('ВОПРОС', `<textarea class="form-textarea" data-field="question" rows="2">${esc(d.question)}</textarea>`) +
+          field('КОД', `<textarea class="form-textarea" data-field="code" rows="5">${esc(d.code)}</textarea>`) +
+          field('СТРОКИ ВЫВОДА (отметь реальные строки; в списке они должны идти в нужном порядке)', `<div id="out-list">${(d.lines || []).map((l, i) => `
+            <div class="option-row"><input type="checkbox" data-out="${i}" ${(d.correctOrder || []).includes(i) ? 'checked' : ''}>
+            <input type="text" data-outline="${i}" value="${esc(l)}"></div>`).join('')}</div>
+            <button class="btn-add-option" id="btn-add-outline">+ ДОБАВИТЬ СТРОКУ</button>`) +
+          renderMsgFields(d);
+      case 'quiz_expr':
+        return field('ВОПРОС', `<textarea class="form-textarea" data-field="question" rows="2">${esc(d.question)}</textarea>`) +
+          field('ТОКЕНЫ (через запятую)', `<input class="form-input" data-field="tokensCsv" value="${esc((d.tokens || []).join(', '))}">`) +
+          field('ЦЕЛЬ', `<input class="form-input" type="number" data-field="target" value="${esc(d.target)}">`) +
+          field('ВЕРНЫЙ ПОРЯДОК (индексы токенов через запятую, с нуля)', `<input class="form-input" data-field="solutionOrderCsv" value="${esc((d.solutionOrder || []).join(', '))}">`) +
+          field('ПОДСКАЗКА', `<input class="form-input" data-field="hint" value="${esc(d.hint || '')}">`) +
+          renderMsgFields(d);
+      case 'quiz_bugline':
+        return field('ВОПРОС', `<textarea class="form-textarea" data-field="question" rows="2">${esc(d.question)}</textarea>`) +
+          field('КОД', `<textarea class="form-textarea" data-field="code" rows="6">${esc(d.code)}</textarea>`) +
+          field('НОМЕР СТРОКИ С ОШИБКОЙ (с единицы)', `<input class="form-input" type="number" min="1" data-field="answerLine" value="${esc(d.answerLine)}">`) +
+          field('СООБЩЕНИЕ ОБ ОШИБКЕ / УПАВШИЙ ТЕСТ', `<input class="form-input" data-field="symptom" value="${esc(d.symptom || '')}">`) +
+          field('ПОДСКАЗКА', `<input class="form-input" data-field="hint" value="${esc(d.hint || '')}">`) +
+          renderMsgFields(d);
       case 'monster':
         return monsterForm(d);
       default:
@@ -590,6 +642,12 @@
       b.data.parts.push({ text: 'часть', target: false });
       openEditModal(b.id);
     });
+    add('#btn-add-outline', () => {
+      const b = editingBlock();
+      b.data.lines = b.data.lines || [];
+      b.data.lines.push('новая строка');
+      openEditModal(b.id);
+    });
     add('#btn-add-row', () => {
       const b = editingBlock();
       b.data.rows.push(new Array(b.data.headers.length).fill(''));
@@ -618,6 +676,14 @@
       const k = el.dataset.field;
       if (k === 'acceptCsv') {
         d.accept = el.value.split(',').map(x => x.trim()).filter(Boolean);
+        return;
+      }
+      if (k === 'tokensCsv') {
+        d.tokens = el.value.split(',').map(x => x.trim()).filter(Boolean);
+        return;
+      }
+      if (k === 'solutionOrderCsv') {
+        d.solutionOrder = el.value.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
         return;
       }
       if (k === 'testsJson') {
@@ -691,6 +757,18 @@
         $$(`[data-tcell^="${ri}-"]`).forEach(td => row.push(td.value));
         d.rows.push(row);
       });
+    }
+    if (type === 'quiz_output') {
+      d.lines = [];
+      $$('[data-outline]').forEach(el => d.lines.push(el.value));
+      const chosen = new Set($$('[data-out]').filter(el => el.checked).map(el => parseInt(el.dataset.out)));
+      d.correctOrder = d.lines.map((_, i) => i).filter(i => chosen.has(i));
+    }
+    if (type === 'quiz_expr') {
+      d.target = Number(d.target) || 0;
+    }
+    if (type === 'quiz_bugline') {
+      d.answerLine = parseInt(d.answerLine) || 1;
     }
     return d;
   }
