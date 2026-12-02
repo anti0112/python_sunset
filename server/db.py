@@ -6,6 +6,8 @@ import threading
 import time
 from datetime import date, datetime, timedelta
 
+import progression
+
 DB_PATH = os.environ.get("PQ_DB", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "quest.db"))
 _local = threading.local()
 
@@ -29,7 +31,8 @@ CREATE TABLE IF NOT EXISTS users(
   created_at TEXT,
   counters TEXT DEFAULT '{}',
   boosters TEXT DEFAULT '{}',
-  equipped TEXT DEFAULT '{}'
+  equipped TEXT DEFAULT '{}',
+  pet_xp TEXT DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY,
@@ -153,6 +156,9 @@ def conn():
 def init():
     conn().executescript(SCHEMA)
     conn().commit()
+    cols = {r["name"] for r in q("PRAGMA table_info(users)")}
+    if "pet_xp" not in cols:
+        ex("ALTER TABLE users ADD COLUMN pet_xp TEXT DEFAULT '{}'")
 
 
 def q(sql, args=()):
@@ -236,6 +242,7 @@ def public_user(u, extra=True):
         "hpMax": 100, "mpMax": 60, "streak": u["streak"], "lastActive": u["last_active"],
         "createdAt": u["created_at"], "counters": counters(u),
         "equipped": jload(u["equipped"], {}), "boosters": active_boosters(u),
+        "petXp": jload(u["pet_xp"], {}),
         **li,
     }
     if extra:
@@ -269,19 +276,53 @@ def touch_activity(user_id, xp=0, tasks=0, minutes=0, lessons=0):
         ex("UPDATE users SET last_active=?, streak=?, mp=60 WHERE id=?", (d, streak, user_id))
 
 
+def equipped_effects(user):
+    """Экипировка героя и эффекты предметов одним словарём."""
+    eq = jload(user["equipped"], {})
+    ids = [pid for pid in set(eq.values()) if isinstance(pid, str)]
+    products = {}
+    if ids:
+        marks = ",".join("?" * len(ids))
+        for r in q(f"SELECT id,effect FROM products WHERE id IN ({marks})", tuple(ids)):
+            products[r["id"]] = jload(r["effect"], {})
+    return eq, products
+
+
 def grant(user_id, xp=0, gold=0, gems=0, hp=0, mp=0, tasks=0):
-    """Начисление наград с учётом бустеров. Возвращает фактически выданное."""
+    """Начисление наград с учётом бустеров, снаряжения и питомца."""
     u = one("SELECT * FROM users WHERE id=?", (user_id,))
-    if xp:
-        xp = int(round(xp * booster_mult(u, "xp")))
-    if gold:
-        gold = int(round(gold * booster_mult(u, "gold")))
+    if not u:
+        return {"xp": 0, "gold": 0, "gems": 0, "hp": 0, "mp": 0}
+    eq, products = equipped_effects(u)
+    pet_xp = jload(u["pet_xp"], {})
+    gear = progression.compute(eq, products, pet_xp)
+    pet_level_up = None
+
+    pet_id = eq.get("pet")
+    if tasks > 0 and pet_id in progression.PETS:
+        before = int(pet_xp.get(pet_id, 0) or 0)
+        after = before + tasks
+        pet_xp[pet_id] = after
+        info = progression.pet_info(pet_id, after)
+        prev = progression.pet_info(pet_id, before)
+        if info and prev and info["level"] > prev["level"]:
+            pet_level_up = info
+        if info and info["perk"] == "gemEvery":
+            every = max(1, int(info["value"]))
+            gems += after // every - before // every
+        ex("UPDATE users SET pet_xp=? WHERE id=?", (json.dumps(pet_xp), user_id))
+
+    if xp > 0:
+        xp = int(round(xp * booster_mult(u, "xp") * (1 + gear["xpBonus"])))
+    if gold > 0:
+        gold = int(round(gold * booster_mult(u, "gold") * (1 + gear["goldBonus"])))
     ex("""UPDATE users SET xp=MAX(0,xp+?), gold=MAX(0,gold+?), gems=MAX(0,gems+?),
           hp=MIN(100,MAX(0,hp+?)), mp=MIN(60,MAX(0,mp+?)) WHERE id=?""",
        (xp, gold, gems, hp, mp, user_id))
     if xp or tasks:
         touch_activity(user_id, xp=max(0, xp), tasks=tasks)
-    return {"xp": xp, "gold": gold, "gems": gems, "hp": hp, "mp": mp}
+    return {"xp": xp, "gold": gold, "gems": gems, "hp": hp, "mp": mp,
+            "petLevelUp": pet_level_up}
 
 
 def raid_damage(user_id, damage):

@@ -3,6 +3,7 @@ import json
 import re
 
 import db
+import progression
 
 XP_BY_TYPE = {
     "quiz_choice": 10, "quiz_extra": 10, "quiz_equivalent": 12, "quiz_compare": 12,
@@ -197,18 +198,8 @@ def mark_solved(user_id, lesson_id, block_id, monster=False):
 
 
 def equipped_bonuses(user):
-    eq = db.jload(user["equipped"], {})
-    bonuses = {"damage": 0.0, "defense": 0.0, "xpBonus": 0.0}
-    for slot in ("weapon", "armor", "pet"):
-        pid = eq.get(slot)
-        if not pid:
-            continue
-        p = db.one("SELECT effect FROM products WHERE id=?", (pid,))
-        if not p:
-            continue
-        eff = db.jload(p["effect"], {})
-        for k in bonuses:
-            bonuses[k] += float(eff.get(k, 0))
+    eq, products = db.equipped_effects(user)
+    bonuses = progression.compute(eq, products, db.jload(user["pet_xp"], {}))
     boosters = db.active_boosters(user)
     if "damage" in boosters:
         bonuses["damage"] += 0.5
@@ -228,6 +219,7 @@ def try_complete(user_id, lesson_row):
     if not pr["hints"]:
         db.bump(user_id, "perfect_lessons", 1)
     db.touch_activity(user_id, lessons=1)
-    rewards = db.grant(user_id, xp=60, gold=25, gems=1, hp=10, mp=10)
+    gear = equipped_bonuses(db.one("SELECT * FROM users WHERE id=?", (user_id,)))
+    rewards = db.grant(user_id, xp=60, gold=25, gems=1 + gear["gemPerLesson"], hp=10, mp=10)
     unlocked = db.check_achievements(user_id)
     return {"rewards": rewards, "unlocked": unlocked, "perfect": not pr["hints"]}, None

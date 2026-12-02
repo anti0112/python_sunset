@@ -2,31 +2,65 @@
 
 PRODUCTS = [
     # id, name, icon, category, rarity, price, effect, description
-    ("keyboard_basic", "Базовая клавиатура", "⌨️", "weapon", "common", 100, {"xpBonus": 0.05}, "+5% XP за задания"),
-    ("keyboard_rgb", "Механическая клавиатура", "🌈", "weapon", "rare", 500, {"xpBonus": 0.10}, "+10% XP за задания"),
-    ("pycharm_pro", "IDE Pro", "🧰", "weapon", "epic", 3000, {"xpBonus": 0.20}, "+20% XP за задания"),
-    ("vim_master", "Vim Master", "⚡", "weapon", "legendary", 10000, {"xpBonus": 0.30}, "+30% XP за задания"),
-    ("headphones", "Наушники", "🎧", "armor", "common", 200, {"defense": 0.25}, "−25% штрафа за ошибку"),
-    ("chair", "Удобное кресло", "🪑", "armor", "rare", 800, {"defense": 0.5}, "−50% штрафа за ошибку"),
-    ("dual_monitor", "Второй монитор", "🖥️", "armor", "epic", 1500, {"defense": 0.7, "xpBonus": 0.1}, "−70% штрафа и +10% XP"),
-    ("coffee", "Кофе", "☕", "consumable", "common", 20, {"boost": "xp", "seconds": 1800}, "×2 XP на 30 минут"),
-    ("pizza", "Пицца", "🍕", "consumable", "common", 50, {"heal": 50}, "Восстановить 50 единиц здоровья"),
-    ("energy", "Энергетик", "🥤", "consumable", "rare", 80, {"boost": "xp", "seconds": 900, "heal": -10}, "×2 XP на 15 минут, −10 здоровья"),
+    # --- Сет «Кодер»: Python с нуля, 0–2 урока ---
+    ("keyboard_basic", "Клавиатура новичка", "⌨️", "weapon", "common", 120,
+     {"xpBonus": 0.05, "set": "coder", "unlockLessons": 0}, "Сет «Кодер» · +5% XP за каждое задание"),
+    ("headphones", "Наушники кодера", "🎧", "armor", "common", 180,
+     {"defense": 0.25, "goldBonus": 0.05, "set": "coder", "unlockLessons": 1}, "Сет «Кодер» · −25% штрафа и +5% золота"),
+    ("pet_snake", "Питончик", "🐍", "pet", "common", 220,
+     {"pet": True, "set": "coder", "unlockLessons": 2}, "Сет «Кодер» · растёт вместе с тобой и даёт XP"),
+
+    # --- Сет «Аналитик»: Структуры данных, 4–6 уроков ---
+    ("laptop", "Ноутбук аналитика", "💻", "weapon", "rare", 420,
+     {"xpBonus": 0.08, "goldBonus": 0.10, "set": "analyst", "unlockLessons": 4}, "Сет «Аналитик» · +8% XP и +10% золота"),
+    ("pycharm_pro", "IDE аналитика", "🧰", "weapon", "rare", 500,
+     {"xpBonus": 0.12, "set": "analyst", "unlockLessons": 4}, "Сет «Аналитик» · +12% XP за задания"),
+    ("glasses", "Очки аналитика", "🕶️", "armor", "rare", 480,
+     {"defense": 0.35, "goldBonus": 0.10, "set": "analyst", "unlockLessons": 5}, "Сет «Аналитик» · −35% штрафа и +10% золота"),
+    ("pet_owl", "Сова", "🦉", "pet", "rare", 620,
+     {"pet": True, "set": "analyst", "unlockLessons": 6}, "Сет «Аналитик» · приносит золото за задачи"),
+
+    # --- Сет «Архитектор»: Функции и ООП, 8–12 уроков ---
+    ("mech_keyboard", "Механическая клавиатура", "🌈", "weapon", "epic", 1100,
+     {"xpBonus": 0.15, "set": "architect", "unlockLessons": 8}, "Сет «Архитектор» · +15% XP за задания"),
+    ("chair", "Кресло архитектора", "🪑", "armor", "epic", 1200,
+     {"defense": 0.5, "goldBonus": 0.15, "set": "architect", "unlockLessons": 10}, "Сет «Архитектор» · −50% штрафа и +15% золота"),
+    ("pet_fox", "Лисёнок", "🦊", "pet", "epic", 1600,
+     {"pet": True, "set": "architect", "unlockLessons": 12}, "Сет «Архитектор» · находит гемы в задачах"),
+
+    # --- Сет «Алгоритмист»: Алгоритмы, 14–18 уроков ---
+    ("vim_master", "Vim Master", "⚡", "weapon", "legendary", 2400,
+     {"xpBonus": 0.25, "damage": 0.15, "set": "algo", "unlockLessons": 14}, "Сет «Алгоритмист» · +25% XP и +15% урона"),
+    ("dual_monitor", "Второй монитор", "🖥️", "armor", "legendary", 2600,
+     {"defense": 0.6, "goldBonus": 0.20, "set": "algo", "unlockLessons": 16}, "Сет «Алгоритмист» · −60% штрафа и +20% золота"),
+    ("pet_dragon", "Дракончик", "🐉", "pet", "legendary", 3200,
+     {"pet": True, "set": "algo", "unlockLessons": 18}, "Сет «Алгоритмист» · бьёт рейд-босса вместе с тобой"),
+
+    # --- Расходники ---
+    ("coffee", "Кофе", "☕", "consumable", "common", 40, {"boost": "xp", "seconds": 1800}, "×2 XP на 30 минут"),
+    ("pizza", "Пицца", "🍕", "consumable", "common", 60, {"heal": 50}, "Восстановить 50 единиц здоровья"),
+    ("energy", "Энергетик", "🥤", "consumable", "rare", 90, {"boost": "xp", "seconds": 900, "heal": -10}, "×2 XP на 15 минут, −10 здоровья"),
     ("cheatsheet", "Шпаргалка", "📄", "consumable", "rare", 100, {"freeHint": 1}, "Одна подсказка бесплатно"),
-    ("mana_potion", "Энергетический напиток", "🧪", "consumable", "epic", 150, {"mana": 30}, "Восстановить 30 единиц энергии"),
-    ("egg_common", "Обычный набор", "🥚", "pet", "common", 200, {"hatch": "common"}, "Случайный обычный помощник"),
-    ("egg_rare", "Редкий набор", "🪺", "pet", "rare", 500, {"hatch": "rare"}, "Случайный редкий помощник"),
-    ("egg_legend", "Легендарный набор", "🌟", "pet", "legendary", 1500, {"hatch": "legendary"}, "Легендарный помощник"),
-    ("pet_snake", "Питончик", "🐍", "pet", "common", 350, {"pet": True, "xpBonus": 0.05}, "+5% XP, пока в отряде"),
-    ("pet_owl", "Сова", "🦉", "pet", "rare", 700, {"pet": True, "xpBonus": 0.1}, "+10% XP, пока в отряде"),
-    ("pet_dragon", "Лисёнок", "🦊", "pet", "legendary", 2500, {"pet": True, "xpBonus": 0.2}, "+20% XP, пока в отряде"),
+    ("mana_potion", "Энергетический напиток", "🧪", "consumable", "epic", 120, {"mana": 30}, "Восстановить 30 единиц энергии"),
+
+    # --- Бустеры ---
+    ("boost_xp", "Двойной XP", "🎯", "booster", "rare", 250, {"boost": "xp", "seconds": 3600}, "×2 XP на 1 час"),
+    ("boost_gold", "Двойное золото", "💰", "booster", "rare", 300, {"boost": "gold", "seconds": 3600}, "×2 золота на 1 час"),
+    ("boost_streak", "Защита серии", "🔥", "booster", "epic", 400, {"shield": True}, "Сохранит серию при одном пропуске"),
+
+    # --- Наборы питомцев ---
+    ("egg_common", "Набор «Кодер»", "🥚", "pet", "common", 250,
+     {"hatch": "common", "unlockLessons": 2}, "Питончик для старта пути"),
+    ("egg_rare", "Набор «Аналитик»", "🪺", "pet", "rare", 650,
+     {"hatch": "rare", "unlockLessons": 6}, "Сова, которая приносит золото"),
+    ("egg_legend", "Набор «Легенда»", "🌟", "pet", "legendary", 1600,
+     {"hatch": "legendary", "unlockLessons": 12}, "Лисёнок или Дракончик — кому повезёт"),
+
+    # --- Косметика ---
     ("avatar_mage_f", "Аватар: исследователь", "👩‍💻", "cosmetic", "rare", 300, {"avatar": "👩‍💻"}, "Новый аватар профиля"),
     ("avatar_elf", "Аватар: разработчик", "🧑‍💻", "cosmetic", "epic", 500, {"avatar": "🧑‍💻"}, "Новый аватар профиля"),
     ("avatar_ninja", "Аватар: ниндзя", "🥷", "cosmetic", "legendary", 1200, {"avatar": "🥷"}, "Новый аватар профиля"),
     ("avatar_robot", "Аватар: робот", "🤖", "cosmetic", "epic", 600, {"avatar": "🤖"}, "Новый аватар профиля"),
-    ("boost_xp", "Двойной XP", "🎯", "booster", "rare", 200, {"boost": "xp", "seconds": 3600}, "×2 XP на 1 час"),
-    ("boost_gold", "Двойное золото", "💰", "booster", "rare", 250, {"boost": "gold", "seconds": 3600}, "×2 золота на 1 час"),
-    ("boost_streak", "Защита серии", "🔥", "booster", "epic", 500, {"shield": True}, "Сохранит серию при одном пропуске"),
 ]
 
 ACHIEVEMENTS = [

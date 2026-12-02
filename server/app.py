@@ -23,6 +23,7 @@ import auth      # noqa: E402
 import db        # noqa: E402
 import exam      # noqa: E402
 import game      # noqa: E402
+import progression  # noqa: E402
 import runner    # noqa: E402
 import seed      # noqa: E402
 from catalog import AVATARS, EXAMPLES   # noqa: E402
@@ -244,9 +245,7 @@ def r_check(c):
           (c.uid(), l["id"], str(block_id), block["type"], int(correct), db.now()))
     rewards, unlocked = {"xp": 0, "gold": 0}, []
     if correct and not already:
-        bonuses = game.equipped_bonuses(c.fresh())
         xp = game.XP_BY_TYPE.get(block["type"], 10)
-        xp = int(round(xp * (1 + bonuses["xpBonus"])))
         game.mark_solved(c.uid(), l["id"], block_id)
         rewards = db.grant(c.uid(), xp=xp, gold=game.GOLD_BY_TYPE.get(block["type"], 5), hp=2, mp=1, tasks=1)
         db.bump(c.uid(), "quizzes", 1)
@@ -281,7 +280,7 @@ def r_lesson_run(c):
         if res.get("success") and not already:
             bonuses = game.equipped_bonuses(c.fresh())
             base_xp = d.get("reward", {}).get("xp", 60)
-            xp = int(round(base_xp * (1 + bonuses["xpBonus"])))
+            xp = base_xp
             gold = d.get("reward", {}).get("gold", 15)
             game.mark_solved(c.uid(), l["id"], block_id, monster=True)
             rewards = db.grant(c.uid(), xp=xp, gold=gold, hp=5, mp=2, tasks=1)
@@ -533,18 +532,37 @@ def r_raid(c):
     return raid_payload(c.uid())
 
 
+def shop_item(p, owned, equipped, gold, lessons_done):
+    eff = db.jload(p["effect"], {})
+    need = int(eff.get("unlockLessons", 0) or 0)
+    hatch = bool(eff.get("hatch"))
+    unique = p["category"] in ("weapon", "armor", "cosmetic") or (p["category"] == "pet" and not hatch)
+    qty = owned.get(p["id"], 0)
+    return {
+        "id": p["id"], "name": p["name"], "icon": p["icon"], "category": p["category"],
+        "rarity": p["rarity"], "price": p["price"], "effect": eff,
+        "description": p["description"], "owned": qty,
+        "equipped": p["id"] in equipped.values(), "affordable": gold >= p["price"],
+        "unique": unique, "unlockLessons": need,
+        "locked": lessons_done < need, "unlockLeft": max(0, need - lessons_done),
+        "canBuy": lessons_done >= need and gold >= p["price"] and not (unique and qty > 0),
+    }
+
+
 @route("GET", r"/api/shop", auth_required=True)
 def r_shop(c):
     u = c.fresh()
     owned = {r["product_id"]: r["qty"] for r in db.q("SELECT * FROM inventory WHERE user_id=?", (c.uid(),))}
     eq = db.jload(u["equipped"], {})
-    items = []
-    for p in db.q("SELECT * FROM products ORDER BY order_idx"):
-        items.append({"id": p["id"], "name": p["name"], "icon": p["icon"], "category": p["category"],
-                      "rarity": p["rarity"], "price": p["price"], "effect": db.jload(p["effect"], {}),
-                      "description": p["description"], "owned": owned.get(p["id"], 0),
-                      "equipped": p["id"] in eq.values(), "affordable": u["gold"] >= p["price"]})
-    return {"products": items, "user": db.public_user(u), "bonuses": game.equipped_bonuses(u)}
+    lessons_done = db.counters(u).get("lessons", 0)
+    bonuses = game.equipped_bonuses(u)
+    items = [shop_item(p, owned, eq, u["gold"], lessons_done)
+             for p in db.q("SELECT * FROM products ORDER BY order_idx")]
+    locked = [i for i in items if i["locked"]]
+    next_unlock = min(locked, key=lambda i: (i["unlockLeft"], i["price"])) if locked else None
+    return {"products": items, "user": db.public_user(u), "bonuses": bonuses,
+            "sets": bonuses["sets"], "power": bonuses["power"], "pet": bonuses["pet"],
+            "lessonsDone": lessons_done, "nextUnlock": next_unlock}
 
 
 @route("POST", r"/api/shop/buy", auth_required=True)
@@ -554,6 +572,16 @@ def r_buy(c):
     if not p:
         raise HttpError(404, "Товар не найден")
     u = c.fresh()
+    eff = db.jload(p["effect"], {})
+    need = int(eff.get("unlockLessons", 0) or 0)
+    lessons_done = db.counters(u).get("lessons", 0)
+    if lessons_done < need:
+        raise HttpError(400, f"Откроется после {need} пройденных уроков (сейчас {lessons_done})")
+    hatch = bool(eff.get("hatch"))
+    unique = p["category"] in ("weapon", "armor", "cosmetic") or (p["category"] == "pet" and not hatch)
+    owned = db.one("SELECT qty FROM inventory WHERE user_id=? AND product_id=?", (c.uid(), pid))
+    if unique and owned and owned["qty"] > 0:
+        raise HttpError(400, "Этот предмет уже есть в коллекции")
     if u["gold"] < p["price"]:
         raise HttpError(400, f"Не хватает золота: нужно {p['price']}, у тебя {u['gold']}")
     db.grant(c.uid(), gold=-p["price"])
@@ -568,15 +596,22 @@ def r_buy(c):
 def r_inventory(c):
     u = c.fresh()
     eq = db.jload(u["equipped"], {})
+    lessons_done = db.counters(u).get("lessons", 0)
+    pet_xp = db.jload(u["pet_xp"], {})
+    pet_progress = {pid: progression.pet_info(pid, pet_xp.get(pid, 0)) for pid in progression.PETS}
     items = db.q("""SELECT i.qty, i.acquired_at, p.* FROM inventory i JOIN products p ON p.id=i.product_id
                     WHERE i.user_id=? AND i.qty>0 ORDER BY p.category, p.order_idx""", (c.uid(),))
     ach = db.q("SELECT * FROM achievements ORDER BY target")
     have = {r["code"]: r["unlocked_at"] for r in db.q("SELECT * FROM user_achievements WHERE user_id=?", (c.uid(),))}
+    bonuses = game.equipped_bonuses(u)
     return {
         "items": [{"id": r["id"], "name": r["name"], "icon": r["icon"], "category": r["category"],
                    "rarity": r["rarity"], "qty": r["qty"], "description": r["description"],
-                   "effect": db.jload(r["effect"], {}), "equipped": r["id"] in eq.values()} for r in items],
-        "equipped": eq, "bonuses": game.equipped_bonuses(u),
+                   "effect": db.jload(r["effect"], {}), "equipped": r["id"] in eq.values(),
+                   "petInfo": pet_progress.get(r["id"])} for r in items],
+        "equipped": eq, "bonuses": bonuses, "sets": bonuses["sets"],
+        "pet": bonuses["pet"], "petProgress": pet_progress,
+        "power": bonuses["power"], "lessonsDone": lessons_done,
         "achievements": [{"code": a["code"], "name": a["name"], "icon": a["icon"], "description": a["description"],
                           "target": a["target"], "unlocked": a["code"] in have, "unlockedAt": have.get(a["code"])} for a in ach],
         "user": db.public_user(u),
@@ -606,13 +641,22 @@ def r_use(c):
         db.ex("UPDATE users SET equipped=? WHERE id=?", (json.dumps(eq), c.uid()))
     elif cat == "pet":
         if eff.get("hatch"):
-            pool = {"common": ["pet_snake"], "rare": ["pet_snake", "pet_owl"], "legendary": ["pet_dragon", "pet_owl"]}[eff["hatch"]]
+            pool = {"common": ["pet_snake"], "rare": ["pet_owl"],
+                    "legendary": ["pet_fox", "pet_dragon"]}[eff["hatch"]]
             got = random.choice(pool)
             db.ex("UPDATE inventory SET qty=qty-1 WHERE user_id=? AND product_id=?", (c.uid(), pid))
-            db.ex("""INSERT INTO inventory(user_id, product_id, qty, acquired_at) VALUES(?,?,1,?)
-                     ON CONFLICT(user_id, product_id) DO UPDATE SET qty=qty+1""", (c.uid(), got, db.now()))
-            p = db.one("SELECT * FROM products WHERE id=?", (got,))
-            msg = f"Из яйца вылупился {p['name']} {p['icon']}!"
+            already = db.one("SELECT qty FROM inventory WHERE user_id=? AND product_id=?", (c.uid(), got))
+            if already and already["qty"] > 0:
+                pet_xp = db.jload(u["pet_xp"], {})
+                pet_xp[got] = int(pet_xp.get(got, 0) or 0) + 10
+                db.ex("UPDATE users SET pet_xp=? WHERE id=?", (json.dumps(pet_xp), c.uid()))
+                p = db.one("SELECT * FROM products WHERE id=?", (got,))
+                msg = f"{p['name']} уже в коллекции — +10 XP питомцу"
+            else:
+                db.ex("""INSERT INTO inventory(user_id, product_id, qty, acquired_at) VALUES(?,?,1,?)
+                         ON CONFLICT(user_id, product_id) DO UPDATE SET qty=qty+1""", (c.uid(), got, db.now()))
+                p = db.one("SELECT * FROM products WHERE id=?", (got,))
+                msg = f"Из яйца вылупился {p['name']} {p['icon']}!"
         else:
             if eq.get("pet") == pid:
                 eq.pop("pet")

@@ -132,10 +132,14 @@ def main():
 
     s, d = call("GET", "/api/shop")
     check("магазин", s == 200 and len(d["products"]) >= 20, d)
+    check("сеты снаряжения", s == 200 and len(d["sets"]) == 4 and d["sets"][0]["bonus2"], d.get("sets"))
+    check("предметы открываются по урокам", any(p["locked"] for p in d["products"]), d["products"][:2])
     s, d = call("POST", "/api/shop/buy", {"productId": "pizza"})
     check("покупка списывает золото", s == 200, d)
     s, d = call("POST", "/api/inventory/use", {"productId": "pizza"})
     check("предмет используется", s == 200 and "Здоровье" in d["message"], d)
+    s, d = call("GET", "/api/inventory")
+    check("инвентарь с прогрессией", s == 200 and len(d["sets"]) == 4 and "petProgress" in d, d)
     s, d = call("POST", "/api/shop/buy", {"productId": "vim_master"})
     check("нельзя купить без золота", s == 400, d)
 

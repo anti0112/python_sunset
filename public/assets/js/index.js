@@ -99,6 +99,8 @@
     if (eff.damage) out.push(`+${Math.round(eff.damage * 100)}% к практике`);
     if (eff.defense) out.push(`−${Math.round(eff.defense * 100)}% штрафа за ошибку`);
     if (eff.xpBonus) out.push(`+${Math.round(eff.xpBonus * 100)}% XP`);
+    if (eff.goldBonus) out.push(`+${Math.round(eff.goldBonus * 100)}% золота`);
+    if (eff.gemPerLesson) out.push(`+${eff.gemPerLesson} гем за урок`);
     if (eff.heal) out.push(`${eff.heal > 0 ? '+' : ''}${eff.heal} здоровья`);
     if (eff.mana) out.push(`+${eff.mana} энергии`);
     if (eff.boost) out.push(`бустер «${eff.boost}»${eff.seconds ? ' на ' + Math.round(eff.seconds / 60) + ' мин' : ''}`);
@@ -114,8 +116,10 @@
     if (!eff) return [];
     const out = [];
     if (eff.xpBonus) out.push(`+${Math.round(eff.xpBonus * 100)}% XP`);
+    if (eff.goldBonus) out.push(`+${Math.round(eff.goldBonus * 100)}% золото`);
     if (eff.damage) out.push(`+${Math.round(eff.damage * 100)}% урон`);
     if (eff.defense) out.push(`−${Math.round(eff.defense * 100)}% штраф`);
+    if (eff.gemPerLesson) out.push(`+${eff.gemPerLesson} гем/урок`);
     if (eff.boost) out.push(`×2 ${eff.boost === 'xp' ? 'XP' : 'золото'}${eff.seconds ? ' · ' + Math.round(eff.seconds / 60) + ' мин' : ''}`);
     if (eff.heal) out.push(`${eff.heal > 0 ? '+' : ''}${eff.heal} HP`);
     if (eff.mana) out.push(`+${eff.mana} энергии`);
@@ -544,6 +548,8 @@
     const u = d.user || user || {};
     const bonuses = d.bonuses || {};
     const eq = d.equipped || {};
+    const sets = d.sets || [];
+    const setsById = Object.fromEntries(sets.map(s => [s.id, s]));
     const pets = items.filter(i => i.category === 'pet' && !i.effect?.hatch);
     const eggs = items.filter(i => i.category === 'pet' && i.effect?.hatch);
     const gear = items.filter(i => ['weapon', 'armor', 'cosmetic', 'booster'].includes(i.category));
@@ -554,6 +560,7 @@
     const equippedArmor = items.find(i => i.id === eq.armor);
     const equippedPet = items.find(i => i.id === eq.pet);
     const equippedAvatar = items.find(i => i.category === 'cosmetic' && i.effect?.avatar === u.avatar);
+    const activeSets = sets.filter(s => s.tier >= 2).length;
 
     box.innerHTML = `
       <section class="inv-hero">
@@ -563,19 +570,34 @@
             <div class="tiny">Герой</div>
             <h1>${esc(u.nick || 'Герой')}</h1>
             <span>Уровень ${u.level || 1} · ${esc(u.heroClass || 'Путешественник')}</span>
+            <div class="inv-meta-line">
+              <span>📖 ${d.lessonsDone || 0} уроков</span>
+              <span>⚡ ${d.power || 0} силы</span>
+            </div>
           </div>
         </div>
         <div class="inv-power">
           ${powerStat('Опыт', bonuses.xpBonus, 'xp')}
+          ${powerStat('Золото', bonuses.goldBonus, 'gold')}
           ${powerStat('Урон', bonuses.damage, 'dmg')}
           ${powerStat('Защита', bonuses.defense, 'def')}
         </div>
       </section>
 
+      ${d.pet ? petBanner(d.pet) : ''}
+
+      <section class="build-sets">
+        <div class="section-head">
+          <div><h2>Сеты снаряжения</h2><p>Оружие, броня и питомец одного сета усиливают друг друга.</p></div>
+          <span class="section-note">${activeSets} из ${sets.length} активны</span>
+        </div>
+        <div class="build-set-grid">${sets.map(s => setMini(s)).join('')}</div>
+      </section>
+
       <div class="loadout">
-        ${loadoutSlot('weapon', '⚔️', 'Оружие', equippedWeapon, 'Выбери оружие в магазине')}
-        ${loadoutSlot('armor', '🛡️', 'Броня', equippedArmor, 'Броня снижает штрафы')}
-        ${loadoutSlot('pet', '🐾', 'Питомец', equippedPet, 'Питомец даёт бонус к XP')}
+        ${loadoutSlot('weapon', '⚔️', 'Оружие', equippedWeapon, 'Выбери оружие в магазине', setsById)}
+        ${loadoutSlot('armor', '🛡️', 'Броня', equippedArmor, 'Броня снижает штрафы', setsById)}
+        ${loadoutSlot('pet', '🐾', 'Питомец', equippedPet, 'Питомец растёт и даёт бонус', setsById)}
         ${loadoutSlot('shield', '✨', 'Щит серии', eq.shield ? { icon: '✨', name: 'Щит активен', effect: { shield: true } } : null, 'Защити серию от сброса')}
         <a class="loadout-slot ${equippedAvatar ? 'filled' : ''}" href="profile.html">
           <span class="slot-ico">${u.avatar || '🎨'}</span>
@@ -593,15 +615,15 @@
       </div>
 
       <div class="inv-panel ${invTab === 'gear' ? 'active' : ''}" data-inv-panel="gear">
-        ${gear.length ? `<div class="item-grid">${gear.map(i => itemCard(i)).join('')}</div>` : emptyInv('⚔️', 'Снаряжение пока пусто', 'Купи оружие или броню в магазине, чтобы усилить героя.', 'shop')}
+        ${gear.length ? `<div class="item-grid">${gear.map(i => itemCard(i, setsById)).join('')}</div>` : emptyInv('⚔️', 'Снаряжение пока пусто', 'Купи оружие или броню в магазине, чтобы усилить героя.', 'shop')}
       </div>
 
       <div class="inv-panel ${invTab === 'consumable' ? 'active' : ''}" data-inv-panel="consumable">
-        ${consumables.length ? `<div class="item-grid">${consumables.map(i => itemCard(i)).join('')}</div>` : emptyInv('☕', 'Расходников нет', 'Кофе, пицца и энергетики помогают не терять темп.', 'shop')}
+        ${consumables.length ? `<div class="item-grid">${consumables.map(i => itemCard(i, setsById)).join('')}</div>` : emptyInv('☕', 'Расходников нет', 'Кофе, пицца и энергетики помогают не терять темп.', 'shop')}
       </div>
 
       <div class="inv-panel ${invTab === 'pet' ? 'active' : ''}" data-inv-panel="pet">
-        ${pets.length || eggs.length ? `<div class="pet-grid">${pets.map(i => petCard(i, true)).join('')}${eggs.map(i => petCard(i, false)).join('')}</div>` : emptyInv('🥚', 'Питомцев пока нет', 'Купи яйцо в магазине — из него вылупится помощник.', 'shop')}
+        ${pets.length || eggs.length ? `<div class="pet-grid">${pets.map(i => petCard(i, true, setsById)).join('')}${eggs.map(i => petCard(i, false, setsById)).join('')}</div>` : emptyInv('🥚', 'Питомцев пока нет', 'Купи яйцо в магазине — из него вылупится помощник.', 'shop')}
       </div>
 
       <div class="inv-panel ${invTab === 'ach' ? 'active' : ''}" data-inv-panel="ach">
@@ -632,32 +654,97 @@
     </div>`;
   }
 
-  function loadoutSlot(key, ico, label, item, emptyText) {
+  function petBanner(pet) {
+    return `<section class="inv-pet-banner">
+      <span class="pet-banner-ico">${pet.icon}</span>
+      <div class="pet-banner-main">
+        <div class="pet-banner-top"><b>${esc(pet.name)}</b><span>Уровень ${pet.level}</span></div>
+        <p>${esc(pet.text)}</p>
+        <div class="pet-bar"><i style="width:${pet.pct}%"></i></div>
+        <small>${pet.nextAt ? `${pet.xp} / ${pet.nextAt} XP до следующего уровня` : 'Максимальный уровень'}</small>
+      </div>
+      <span class="pet-banner-tag">${setTag(pet.set)}</span>
+    </section>`;
+  }
+
+  function setTag(setId) {
+    if (!setId) return '';
+    return `<span class="set-tag">${SET_NAMES[setId] || setId}</span>`;
+  }
+
+  const SET_NAMES = { coder: '⌨️ Кодер', analyst: '📊 Аналитик', architect: '🏗️ Архитектор', algo: '⚡ Алгоритмист' };
+
+  function setDots(count, total = 3) {
+    return `<div class="set-dots">${Array.from({ length: total }, (_, i) =>
+      `<i class="${i < count ? 'on' : ''}"></i>`).join('')}</div>`;
+  }
+
+  function setMini(s) {
+    const current = s.tier >= 3 ? s.bonus3 : s.tier >= 2 ? s.bonus2 : 'Собери 2 предмета сета';
+    return `<article class="build-set ${s.tier >= 3 ? 'is-max' : s.tier >= 2 ? 'is-on' : ''}">
+      <div class="build-set-top">
+        <span class="build-set-ico">${s.icon}</span>
+        <div><b>${esc(s.name)}</b><small>${esc(s.course)}</small></div>
+        <em>${s.count}/3</em>
+      </div>
+      ${setDots(s.count)}
+      <p>${esc(current)}</p>
+    </article>`;
+  }
+
+  function loadoutSlot(key, ico, label, item, emptyText, setsById) {
+    const sid = item?.effect?.set;
+    const info = item?.petInfo;
+    const desc = info ? `${info.text} · ур. ${info.level}` : item ? effectText(item.effect) : emptyText;
     return `<button class="loadout-slot ${item ? 'filled' : ''}" ${item && item.id ? `data-item="${esc(item.id)}"` : 'disabled'}>
       <span class="slot-ico">${item ? item.icon : ico}</span>
       <span class="slot-label">${label}</span>
       <b>${item ? esc(item.name) : 'Пусто'}</b>
-      <small>${item ? esc(effectText(item.effect)) : emptyText}</small>
+      <small>${esc(desc)}</small>
+      ${sid && setsById?.[sid] ? `<span class="slot-set">${esc(setsById[sid].name)}</span>` : ''}
     </button>`;
   }
 
-  function itemCard(i) {
+  function itemCard(i, setsById) {
     const chips = effectChips(i.effect);
-    return `<button class="item-card ${rarityClass(i.rarity)} ${i.equipped ? 'is-equipped' : ''}" data-item="${esc(i.id)}" title="${esc(effectText(i.effect))}">
+    const sid = i.effect?.set;
+    const info = i.petInfo;
+    const effectLine = info ? info.text : effectText(i.effect);
+    const action = i.equipped ? '✓ Экипировано'
+      : i.category === 'consumable' ? (i.qty > 1 ? `Использовать ×${i.qty}` : 'Использовать')
+        : i.category === 'cosmetic' ? 'Применить'
+          : i.category === 'booster' ? 'Активировать' : 'Экипировать';
+    return `<button class="item-card ${rarityClass(i.rarity)} ${i.equipped ? 'is-equipped' : ''}" data-item="${esc(i.id)}" title="${esc(effectLine)}">
       <span class="item-rarity">${rarityLabel[i.rarity] || 'Предмет'}</span>
       <span class="item-ico">${i.icon}</span>
       <b class="item-name">${esc(i.name)}</b>
-      <span class="item-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('') || '<span>Без эффекта</span>'}</span>
-      <span class="item-state">${i.equipped ? '✓ Экипировано' : i.qty > 1 ? `В сумке ×${i.qty}` : 'Использовать'}</span>
+      ${sid && setsById?.[sid] ? `<span class="item-set">${setsById[sid].icon} ${esc(setsById[sid].name)}</span>` : ''}
+      <span class="item-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('') || `<span>${esc(effectLine || 'Без эффекта')}</span>`}</span>
+      <span class="item-state">${action}</span>
     </button>`;
   }
 
-  function petCard(i, isPet) {
+  function petCard(i, isPet, setsById) {
+    if (!isPet) {
+      return `<button class="pet-card pet-egg ${i.equipped ? 'is-active' : ''}" data-item="${esc(i.id)}">
+        <span class="pet-ico">${i.icon}</span>
+        <b>${esc(i.name)}</b>
+        <span class="pet-effect">${esc(i.description || 'Из набора вылупится помощник')}</span>
+        <span class="pet-state">Открыть набор</span>
+        ${i.qty > 1 ? `<span class="pet-qty">×${i.qty}</span>` : ''}
+      </button>`;
+    }
+    const info = i.petInfo;
+    const sid = i.effect?.set;
     return `<button class="pet-card ${i.equipped ? 'is-active' : ''}" data-item="${esc(i.id)}">
       <span class="pet-ico">${i.icon}</span>
       <b>${esc(i.name)}</b>
-      <span class="pet-effect">${esc(effectText(i.effect) || 'Помощник героя')}</span>
-      <span class="pet-state">${i.equipped ? 'В отряде' : i.effect?.hatch ? 'Открыть яйцо' : 'Взять в отряд'}</span>
+      ${sid && setsById?.[sid] ? `<span class="pet-set">${setsById[sid].icon} ${esc(setsById[sid].name)}</span>` : ''}
+      <span class="pet-level">Ур. ${info?.level || 1}</span>
+      <span class="pet-effect">${esc(info?.text || effectText(i.effect) || 'Помощник героя')}</span>
+      ${info ? `<div class="pet-bar"><i style="width:${info.pct}%"></i></div>
+        <span class="pet-xp">${info.nextAt ? `${info.xp} / ${info.nextAt} XP` : 'макс. уровень'}</span>` : ''}
+      <span class="pet-state">${i.equipped ? 'В отряде' : 'Взять в отряд'}</span>
       ${i.qty > 1 ? `<span class="pet-qty">×${i.qty}</span>` : ''}
     </button>`;
   }
@@ -693,42 +780,71 @@
 
   function renderShop(d) {
     const box = $('#shop-content');
-    const u = d.user;
+    const u = d.user || {};
     const products = d.products || [];
-    const shown = shopFilter === 'all' ? products : products.filter(p => p.category === shopFilter);
+    const sets = d.sets || [];
+    const setsById = Object.fromEntries(sets.map(s => [s.id, s]));
+    const shown = shopFilter === 'all' ? products
+      : shopFilter === 'set' ? products.filter(p => p.effect?.set)
+        : products.filter(p => p.category === shopFilter);
     const ownedCount = products.filter(p => p.owned > 0).length;
-    const featured = pickFeatured(products);
+    const activeSets = sets.filter(s => s.tier >= 2).length;
+    const next = d.nextUnlock;
     box.innerHTML = `
       <section class="shop-hero">
         <div class="shop-hero-copy">
           <div class="tiny">Магазин героя</div>
-          <h1>Усиль своего героя</h1>
-          <p>Экипировка даёт постоянные бонусы, расходники помогают в конкретный момент, а бустеры удваивают награды.</p>
+          <h1>Снаряжение под твой курс</h1>
+          <p>Предметы открываются по мере уроков. Собери оружие, броню и питомца одного сета — бонус станет сильнее.</p>
           <div class="shop-balance">
             <span class="balance-pill gold">💰 <b>${fmt(u.gold)}</b><small>золото</small></span>
             <span class="balance-pill gem">💎 <b>${fmt(u.gems)}</b><small>гемы</small></span>
-            <span class="balance-pill soft">📦 <b>${ownedCount}/${products.length}</b><small>коллекция</small></span>
+            <span class="balance-pill soft">📖 <b>${d.lessonsDone || 0}</b><small>уроков</small></span>
           </div>
         </div>
-        ${featured ? featuredCard(featured) : ''}
+        <div class="shop-hero-build">
+          <div class="build-power">
+            <span class="tiny">Сила героя</span>
+            <b>${d.power || 0}</b>
+          </div>
+          <div class="build-chips">
+            ${d.pet ? `<span>${d.pet.icon} ${esc(d.pet.name)} · ур. ${d.pet.level}</span>` : '<span>🐾 Питомец не выбран</span>'}
+            <span>🧩 ${activeSets}/${sets.length} сетов</span>
+            <span>📦 ${ownedCount}/${products.length} предметов</span>
+          </div>
+          ${next ? `<div class="next-unlock-card">
+            <span class="tiny">Следующая цель</span>
+            <b>${next.icon} ${esc(next.name)}</b>
+            <small>Ещё ${next.unlockLeft} ${plural(next.unlockLeft, 'урок', 'урока', 'уроков')} · ${fmt(next.price)} 💰</small>
+          </div>` : '<div class="next-unlock-card is-done">🎉 Все предметы открыты</div>'}
+        </div>
+      </section>
+
+      <section class="set-board">
+        <div class="section-head">
+          <div><h2>Сеты снаряжения</h2><p>Три части одного сета дают усиленный бонус. Сет привязан к курсу.</p></div>
+          <span class="section-note">${activeSets} из ${sets.length} активны</span>
+        </div>
+        <div class="set-grid">${sets.map(s => setCard(s, products)).join('')}</div>
       </section>
 
       <div class="shop-layout">
         <div>
           <div class="shop-toolbar">
             <div class="shop-filters">
-              ${[['all', 'Все'], ['weapon', '⚔️ Оружие'], ['armor', '🛡️ Броня'], ['consumable', '☕ Расходники'], ['pet', '🐾 Питомцы'], ['cosmetic', '🎨 Косметика'], ['booster', '⚡ Бустеры']].map(([id, label]) =>
+              ${[['all', 'Все'], ['set', '🧩 Сеты'], ['weapon', '⚔️ Оружие'], ['armor', '🛡️ Броня'], ['pet', '🐾 Питомцы'], ['consumable', '☕ Расходники'], ['booster', '⚡ Бустеры'], ['cosmetic', '🎨 Косметика']].map(([id, label]) =>
                 `<button class="filter-btn ${shopFilter === id ? 'active' : ''}" data-filter="${id}">${label}</button>`).join('')}
             </div>
             <span class="shop-count">${shown.length} товаров</span>
           </div>
-          <div class="shop-grid">${shown.map(p => productCard(p)).join('') || '<div class="card"><p class="muted">В этой категории пока пусто.</p></div>'}</div>
+          <div class="shop-grid">${shown.map(p => productCard(p, setsById)).join('') || '<div class="card"><p class="muted">В этой категории пока пусто.</p></div>'}</div>
         </div>
 
         <aside class="shop-side">
           <section class="card side-card">
             <div class="card-head"><h2>⚡ Твои бонусы</h2><a href="#inventory" class="tiny" data-goto="inventory">инвентарь →</a></div>
             ${bonusLine('⭐ Опыт', d.bonuses?.xpBonus, 'xp')}
+            ${bonusLine('💰 Золото', d.bonuses?.goldBonus, 'gold')}
             ${bonusLine('⚔️ Урон', d.bonuses?.damage, 'dmg')}
             ${bonusLine('🛡️ Защита', d.bonuses?.defense, 'def')}
             <div class="side-boosters">${bonusChips(null, u.boosters)}</div>
@@ -737,10 +853,10 @@
           <section class="card side-card">
             <div class="card-head"><h2>🧠 Как это работает</h2></div>
             <ul class="how-list">
-              <li><b>Экипировка</b><span>Оружие, броня и питомец суммируют бонусы.</span></li>
+              <li><b>Сеты</b><span>2 части дают первый бонус, 3 части — усиленный.</span></li>
+              <li><b>Питомцы</b><span>Растут от решённых задач и усиливают perk.</span></li>
               <li><b>Расходники</b><span>Срабатывают сразу и тратятся из сумки.</span></li>
               <li><b>Бустеры</b><span>Удваивают XP или золото на время.</span></li>
-              <li><b>Щит серии</b><span>Один раз спасает серию от сброса.</span></li>
             </ul>
           </section>
 
@@ -748,7 +864,7 @@
             <div class="tiny muted">Коллекция</div>
             <b>${ownedCount} из ${products.length}</b>
             <div class="collection-bar"><i style="width:${pctOf(ownedCount, products.length)}%"></i></div>
-            <p class="muted small">Собери всё снаряжение, чтобы получить максимальные бонусы.</p>
+            <p class="muted small">Собери все части сетов, чтобы получить максимальную силу героя.</p>
           </section>
         </aside>
       </div>`;
@@ -773,45 +889,53 @@
     }));
   }
 
-  function pickFeatured(products) {
-    const pool = products.filter(p => ['booster', 'consumable', 'pet', 'weapon'].includes(p.category));
-    if (!pool.length) return null;
-    const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-    return pool[day % pool.length];
-  }
-
-  function featuredCard(p) {
-    return `<article class="featured-card ${rarityClass(p.rarity)}">
-      <span class="featured-label">✨ Выбор дня</span>
-      <span class="featured-ico">${p.icon}</span>
-      <b>${esc(p.name)}</b>
-      <p>${esc(p.description || effectText(p.effect))}</p>
-      <div class="featured-foot">
-        <span class="product-price">💰 ${fmt(p.price)}</span>
-        <button class="product-buy" data-buy="${esc(p.id)}" ${(!p.affordable || (p.owned && p.category !== 'consumable')) ? 'disabled' : ''}>${p.owned ? '✓ Есть' : 'Купить'}</button>
+  function setCard(s, products) {
+    const list = products.filter(p => p.effect?.set === s.id);
+    const unlocks = list.map(p => Number(p.unlockLessons) || 0);
+    const from = unlocks.length ? Math.min(...unlocks) : 0;
+    const to = unlocks.length ? Math.max(...unlocks) : 0;
+    return `<article class="set-card ${s.tier >= 3 ? 'is-max' : s.tier >= 2 ? 'is-on' : ''}">
+      <div class="set-head">
+        <span class="set-ico">${s.icon}</span>
+        <div class="set-meta"><b>${esc(s.name)}</b><small>${esc(s.course)} · уроки ${from}–${to}</small></div>
+        <span class="set-tier">${s.count}/3</span>
       </div>
+      ${setDots(s.count)}
+      <div class="set-items">${list.map(p => `
+        <span class="set-item ${p.owned > 0 ? 'is-owned' : ''} ${p.locked ? 'is-locked' : ''}" title="${esc(p.name)}${p.locked ? ` · откроется после ${p.unlockLessons} ${plural(p.unlockLessons, 'урока', 'уроков', 'уроков')}` : ''}">
+          <span class="set-item-ico">${p.icon}</span>
+          <small>${esc(p.name)}</small>
+        </span>`).join('')}</div>
+      <ul class="set-bonus-list">
+        <li class="${s.tier >= 2 ? 'is-on' : ''}"><span>2/3</span>${esc(s.bonus2)}</li>
+        <li class="${s.tier >= 3 ? 'is-on' : ''}"><span>3/3</span>${esc(s.bonus3)}</li>
+      </ul>
     </article>`;
   }
 
-  function productCard(p) {
+  function productCard(p, setsById) {
     const chips = effectChips(p.effect);
-    return `<article class="product-card ${rarityClass(p.rarity)} ${p.owned ? 'owned' : ''}">
+    const set = p.effect?.set ? setsById[p.effect.set] : null;
+    const ownedUnique = p.unique && p.owned > 0;
+    const disabled = p.locked || ownedUnique || !p.affordable;
+    const label = p.locked ? `🔒 ${p.unlockLeft} ур.` : ownedUnique ? '✓ Есть' : p.affordable ? 'Купить' : 'Не хватает';
+    return `<article class="product-card ${rarityClass(p.rarity)} ${p.owned ? 'owned' : ''} ${p.locked ? 'is-locked' : ''}">
       <span class="product-rarity"></span>
       <div class="product-top">
         <span class="product-cat">${CAT_NAMES[p.category] || esc(p.category)}</span>
         <span class="rarity-tag">${rarityLabel[p.rarity] || 'Предмет'}</span>
       </div>
+      ${set ? `<span class="product-set">${set.icon} ${esc(set.name)}</span>` : ''}
       <div class="product-icon">${p.icon}</div>
       <b class="product-name">${esc(p.name)}</b>
       <p class="product-effect">${esc(p.description || effectText(p.effect))}</p>
       <div class="product-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      ${p.locked ? `<span class="product-lock">Откроется после ${p.unlockLessons} ${plural(p.unlockLessons, 'урока', 'уроков', 'уроков')}</span>` : ''}
       <div class="product-footer">
         <span class="product-price">💰 ${fmt(p.price)}</span>
-        <button class="product-buy" data-buy="${esc(p.id)}" ${(!p.affordable || (p.owned && p.category !== 'consumable')) ? 'disabled' : ''}>
-          ${p.owned ? '✓ Есть' : (p.affordable ? 'Купить' : 'Не хватает')}
-        </button>
+        <button class="product-buy" data-buy="${esc(p.id)}" ${disabled ? 'disabled' : ''}>${label}</button>
       </div>
-      ${p.owned ? `<span class="owned-flag">В коллекции ×${p.owned}</span>` : ''}
+      ${p.owned ? `<span class="owned-flag">${ownedUnique ? 'В коллекции' : `В сумке ×${p.owned}`}</span>` : ''}
     </article>`;
   }
 

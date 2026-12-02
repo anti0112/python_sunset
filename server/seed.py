@@ -26,6 +26,11 @@ def seed_catalog():
                  ON CONFLICT(id) DO UPDATE SET name=?,icon=?,category=?,rarity=?,price=?,effect=?,description=?,order_idx=?""",
               (pid, name, icon, cat, rarity, price, json.dumps(effect), desc, i,
                name, icon, cat, rarity, price, json.dumps(effect), desc, i))
+    valid = {p[0] for p in PRODUCTS}
+    for row in db.q("SELECT id FROM products"):
+        if row["id"] not in valid:
+            db.ex("DELETE FROM inventory WHERE product_id=?", (row["id"],))
+            db.ex("DELETE FROM products WHERE id=?", (row["id"],))
     for a in ACHIEVEMENTS:
         db.ex("""INSERT INTO achievements(code,name,icon,description,metric,target,reward_xp) VALUES(?,?,?,?,?,?,?)
                  ON CONFLICT(code) DO UPDATE SET name=?,icon=?,description=?,metric=?,target=?,reward_xp=?""",

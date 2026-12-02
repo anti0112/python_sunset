@@ -419,6 +419,10 @@
     if (rewards?.gold) bits.push(`+${rewards.gold} 💰`);
     if (rewards?.gems) bits.push(`+${rewards.gems} 💎`);
     if (bits.length) toast(`${prefix}${bits.join(' · ')}`, 'gold');
+    if (rewards?.petLevelUp) {
+      const pet = rewards.petLevelUp;
+      setTimeout(() => toast(`${pet.icon} ${pet.name} вырос до уровня ${pet.level}: ${pet.text}`, 'gold'), 900);
+    }
   }
 
   window.UI = {
