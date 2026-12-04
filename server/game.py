@@ -11,11 +11,11 @@ XP_BY_TYPE = {
     "quiz_choice": 10, "quiz_extra": 10, "quiz_equivalent": 12, "quiz_compare": 12,
     "quiz_whatif": 12, "quiz_fix": 14, "quiz_multi": 15, "quiz_fill": 12, "quiz_input": 12,
     "quiz_match": 20, "quiz_parsons": 20, "quiz_assemble": 22, "quiz_trace": 25, "quiz_hotspot": 15,
-    "quiz_output": 26, "quiz_expr": 28, "quiz_bugline": 22,
+    "quiz_output": 26, "quiz_expr": 28, "quiz_bugline": 22, "quiz_blitz": 30,
 }
 GOLD_BY_TYPE = {k: 5 for k in XP_BY_TYPE}
 GOLD_BY_TYPE.update({"quiz_match": 8, "quiz_parsons": 8, "quiz_assemble": 9, "quiz_trace": 10,
-                     "quiz_output": 10, "quiz_expr": 10, "quiz_bugline": 8})
+                     "quiz_output": 10, "quiz_expr": 10, "quiz_bugline": 8, "quiz_blitz": 10})
 
 SECRET_KEYS = {"correctIdx", "correctIdxs", "extraIdx", "answer", "accept", "correctPairs",
                "correctOrder", "correctLines", "solutionOrder", "answerLine", "solution",
@@ -74,6 +74,11 @@ def sanitize_block(block):
         out["data"]["parts"] = [{"text": p.get("text", "")} for p in (d.get("parts") or [])]
     if t == "quiz_output":
         out["data"]["outputCount"] = len(d.get("correctOrder") or [])
+    if t == "quiz_blitz":
+        items = d.get("items") or []
+        out["data"]["items"] = [{"text": it.get("text", ""), "code": it.get("code", "")} for it in items]
+        out["data"]["seconds"] = int(d.get("seconds") or 45)
+        out["data"]["passScore"] = int(d.get("passScore") or max(1, round(len(items) * 0.7)))
     if t == "monster":
         out["data"]["testsCount"] = len(d.get("tests") or []) + (1 if d.get("expectedOutput") else 0)
         out["data"]["hasHint"] = bool(d.get("hint"))
@@ -210,6 +215,22 @@ def check_answer(block, answer):
             return False, err_msg
         good = chosen == int(d.get("answerLine", -1))
         return good, ok_msg if good else err_msg
+
+    if t == "quiz_blitz":
+        items = d.get("items") or []
+        given = answer if isinstance(answer, list) else []
+        if len(given) != len(items):
+            return False, err_msg
+        score = 0
+        for value, item in zip(given, items):
+            if value is not None and bool(value) == bool(item.get("answer")):
+                score += 1
+        total = len(items)
+        need = int(d.get("passScore") or max(1, round(total * 0.7)))
+        good = score >= need
+        if good:
+            return True, f"{ok_msg} Верных: {score} из {total}."
+        return False, f"Верных: {score} из {total}. Нужно минимум {need}."
 
     if t == "quiz_trace":
         rows = d.get("rows") or []

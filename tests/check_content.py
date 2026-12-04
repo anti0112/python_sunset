@@ -39,6 +39,8 @@ def correct_answer_for(block):
         return d["solutionOrder"]
     if t == "quiz_bugline":
         return d["answerLine"]
+    if t == "quiz_blitz":
+        return [bool(item.get("answer")) for item in d.get("items", [])]
     return None
 
 
@@ -49,6 +51,8 @@ def wrong_answer_for(block):
         return 0
     if t == "quiz_expr":
         return []
+    if t == "quiz_blitz":
+        return [not bool(item.get("answer")) for item in d.get("items", [])]
     if isinstance(good, int):
         return (good + 1) % max(2, len(d.get("options") or d.get("items") or [0, 1]))
     if isinstance(good, str):

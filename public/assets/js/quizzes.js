@@ -12,7 +12,7 @@
     quiz_parsons: ['↕️', 'ПОРЯДОК СТРОК'], quiz_assemble: ['🧩', 'СОБЕРИ КОД'],
     quiz_trace: ['📋', 'ТРАССИРОВКА'], quiz_hotspot: ['🖱️', 'ВЫДЕЛИ В КОДЕ'],
     quiz_output: ['🖥️', 'СОБЕРИ ВЫВОД'], quiz_expr: ['🧮', 'СОБЕРИ ВЫРАЖЕНИЕ'],
-    quiz_bugline: ['🐞', 'НАЙДИ СТРОКУ С БАГОМ'],
+    quiz_bugline: ['🐞', 'НАЙДИ СТРОКУ С БАГОМ'], quiz_blitz: ['⚡', 'БЛИЦ'],
   };
   const CHOICE_LIKE = ['quiz_choice', 'quiz_extra', 'quiz_equivalent', 'quiz_compare', 'quiz_whatif', 'quiz_fix'];
 
@@ -149,6 +149,33 @@
         <button class="btn btn-blue btn-small" data-check>✓ ПРОВЕРИТЬ</button>
         <button class="btn btn-ghost btn-small" data-clear>↺ ОЧИСТИТЬ</button>`;
     }
+    if (t === 'quiz_blitz') {
+      const items = d.items || [];
+      const seconds = d.seconds || 45;
+      const need = d.passScore || Math.ceil(items.length * 0.7);
+      return `<div class="blitz" data-blitz>
+        <div class="blitz-hud">
+          <span class="blitz-chip timer">⏱ <b data-blitz-time>${seconds}</b>с</span>
+          <span class="blitz-chip combo" data-blitz-combo>🔥 x1</span>
+          <span class="blitz-chip score">✓ <b data-blitz-score>0</b> / ${items.length}</span>
+        </div>
+        <div class="blitz-progress" data-blitz-progress>${items.map((_, i) =>
+          `<i data-blitz-dot="${i}"></i>`).join('')}</div>
+        <div class="blitz-stage" data-blitz-stage>
+          <div class="blitz-start">
+            <div class="blitz-start-ico">⚡</div>
+            <h3>${items.length} утверждений · ${seconds} секунд</h3>
+            <p>Отвечай «верно» или «неверно». Ошибка не отнимает здоровье — только сбрасывает комбо.</p>
+            <button class="btn btn-coral" data-blitz-start>НАЧАТЬ БЛИЦ</button>
+          </div>
+        </div>
+        <div class="blitz-actions" data-blitz-actions hidden>
+          <button class="btn btn-mint" data-blitz-true>✓ ВЕРНО</button>
+          <button class="btn btn-coral" data-blitz-false>✗ НЕВЕРНО</button>
+        </div>
+        <div class="mini-note">Нужно верных: ${need} из ${items.length}. Повторная попытка бесплатна.</div>
+      </div>`;
+    }
     if (t === 'quiz_bugline') {
       const lines = String(d.code || '').split('\n');
       return `${d.symptom ? `<div class="bug-symptom"><span>ТЕСТ УПАЛ</span><code>${esc(d.symptom)}</code></div>` : ''}
@@ -185,6 +212,7 @@
     }
     if (t === 'quiz_hotspot') return state.picked.slice().sort((a, b) => a - b);
     if (t === 'quiz_output' || t === 'quiz_expr') return state.picked.slice();
+    if (t === 'quiz_blitz') return state.blitz.answers.slice();
     if (t === 'quiz_bugline') return state.line;
     return null;
   }
@@ -205,6 +233,9 @@
       if (answer.length !== (block.data.tokens || []).length) return 'Используй все токены';
     }
     if (t === 'quiz_bugline') return answer ? false : 'Кликни строку с ошибкой';
+    if (t === 'quiz_blitz') {
+      if (!Array.isArray(answer) || answer.every(x => x === null)) return 'Сначала начни блиц';
+    }
     return false;
   }
 
@@ -213,6 +244,14 @@
     const seed = String(block.id || block.type);
     const state = { selected: [], picked: [], pairs: {}, busy: false, solved: !!opts.solved, line: 0 };
     const d = block.data || {};
+    const blitzItems = d.items || [];
+    state.blitz = {
+      started: false, finished: false, locked: false, pendingFinish: false,
+      idx: 0, score: 0, combo: 0, best: 0, seconds: d.seconds || 45,
+      answers: Array(blitzItems.length).fill(null),
+      results: Array(blitzItems.length).fill(null),
+      timer: null,
+    };
     const hintBtn = (d.hasHint || opts.preview) && d.hint !== undefined
       ? `<button class="btn btn-purple btn-small" data-hint style="margin-top:10px">💡 ПОДСКАЗКА${opts.preview ? '' : ' (10 энергии)'}</button>` : '';
     container.innerHTML = `
@@ -228,12 +267,20 @@
       </div>`;
     const root = container.querySelector('.quiz-scroll');
     const feedback = root.querySelector('.quiz-feedback');
+    if (state.solved && block.type === 'quiz_blitz') {
+      const stage = root.querySelector('[data-blitz-stage]');
+      if (stage) stage.innerHTML = `<div class="blitz-result">
+        <div class="blitz-result-ico">🏆</div>
+        <h3>Блиц уже пройден</h3>
+        <p class="mini-note">Порог набран — можно возвращаться к другим заданиям.</p>
+      </div>`;
+    }
 
     function lock() {
       root.classList.add('solved');
       root.querySelector('.quiz-solved-badge').classList.add('show');
       root.querySelectorAll('.quiz-option,.match-item,.pool-chip,.hotspot-part').forEach(e => e.classList.add('disabled'));
-      root.querySelectorAll('input,button[data-check],button[data-clear],[data-up],[data-down],.bug-line').forEach(e => e.disabled = true);
+      root.querySelectorAll('input,button[data-check],button[data-clear],[data-up],[data-down],.bug-line,.blitz button').forEach(e => e.disabled = true);
       root.querySelectorAll('.order-item').forEach(e => e.draggable = false);
     }
     if (state.solved) lock();
@@ -438,6 +485,154 @@
       }));
     }
 
+    /* --- блиц --- */
+    if (block.type === 'quiz_blitz') {
+      const b = state.blitz;
+      const stage = root.querySelector('[data-blitz-stage]');
+      const actions = root.querySelector('[data-blitz-actions]');
+      const timeEl = root.querySelector('[data-blitz-time]');
+      const scoreEl = root.querySelector('[data-blitz-score]');
+      const comboEl = root.querySelector('[data-blitz-combo]');
+      const need = d.passScore || Math.ceil(blitzItems.length * 0.7);
+
+      const left = () => b.started && !b.finished
+        ? Math.max(0, Math.ceil((b.deadline - Date.now()) / 1000))
+        : b.seconds;
+
+      const stopTimer = () => {
+        if (b.timer) { clearInterval(b.timer); b.timer = null; }
+      };
+
+      const paintHud = () => {
+        timeEl.textContent = left();
+        timeEl.parentElement.classList.toggle('urgent', b.started && !b.finished && left() <= 5);
+        scoreEl.textContent = b.score;
+        comboEl.textContent = '🔥 x' + Math.max(1, b.combo);
+        comboEl.classList.toggle('hot', b.combo >= 3);
+        root.querySelectorAll('[data-blitz-dot]').forEach((dot, i) => {
+          dot.classList.toggle('ok', b.results[i] === true);
+          dot.classList.toggle('bad', b.results[i] === false);
+          dot.classList.toggle('current', b.started && !b.finished && i === b.idx);
+        });
+      };
+
+      const renderItem = () => {
+        const it = blitzItems[b.idx];
+        if (!it) return;
+        stage.innerHTML = `${it.code ? `<pre class="blitz-code">${esc(it.code)}</pre>` : ''}
+          <div class="blitz-statement">${esc(it.text)}</div>
+          <div class="blitz-flash-slot"></div>`;
+        if (actions) actions.hidden = false;
+        paintHud();
+      };
+
+      const tick = () => {
+        if (!root.isConnected) { stopTimer(); return; }
+        paintHud();
+        if (b.started && !b.finished && left() <= 0) {
+          stopTimer();
+          finish();
+        }
+      };
+
+      const start = () => {
+        if (state.solved) return;
+        stopTimer();
+        if (feedback) { feedback.className = 'quiz-feedback'; feedback.innerHTML = ''; }
+        b.started = true;
+        b.finished = false;
+        b.locked = false;
+        b.pendingFinish = false;
+        b.idx = 0;
+        b.score = 0;
+        b.combo = 0;
+        b.best = 0;
+        b.answers = Array(blitzItems.length).fill(null);
+        b.results = Array(blitzItems.length).fill(null);
+        b.deadline = Date.now() + b.seconds * 1000;
+        renderItem();
+        b.timer = setInterval(tick, 200);
+        tick();
+        window.UI.sound.play('click');
+      };
+
+      const answer = async value => {
+        if (!b.started || b.finished || b.locked || state.solved) return;
+        const idx = b.idx;
+        b.locked = true;
+        let correct = false;
+        try {
+          correct = opts.checkOne
+            ? await opts.checkOne(idx, value)
+            : localBlitzItem(blitzItems[idx], value);
+        } catch (e) {
+          b.locked = false;
+          window.UI.toast(e.message, 'error');
+          return;
+        }
+        if (b.finished) { b.locked = false; return; }
+        b.answers[idx] = !!value;
+        b.results[idx] = !!correct;
+        if (correct) {
+          b.score++; b.combo++;
+          if (b.combo > b.best) b.best = b.combo;
+          window.UI.sound.play('ok');
+        } else {
+          b.combo = 0;
+          window.UI.sound.play('bad');
+        }
+        b.locked = false;
+        paintHud();
+        const stmt = stage.querySelector('.blitz-statement');
+        if (stmt) stmt.classList.add(correct ? 'flash-ok' : 'flash-bad');
+        const slot = stage.querySelector('.blitz-flash-slot');
+        if (slot) slot.innerHTML = `<div class="blitz-flash ${correct ? 'ok' : 'bad'}">${correct ? '✓ ВЕРНО' : '✗ МИМО'}</div>`;
+        if (actions) actions.hidden = true;
+        setTimeout(() => {
+          if (state.solved || b.finished) return;
+          if (b.pendingFinish) { b.pendingFinish = false; finish(); return; }
+          b.idx++;
+          if (b.idx >= blitzItems.length) finish();
+          else renderItem();
+        }, 520);
+      };
+
+      const finish = () => {
+        if (b.finished) return;
+        if (b.locked) { b.pendingFinish = true; return; }
+        b.finished = true;
+        stopTimer();
+        if (actions) actions.hidden = true;
+        const answered = b.results.filter(x => x !== null).length;
+        stage.innerHTML = `<div class="blitz-result">
+          <div class="blitz-result-ico">${b.score >= need ? '🏆' : '⏳'}</div>
+          <h3>${b.score} из ${blitzItems.length}</h3>
+          <p>Лучшее комбо: <b>x${Math.max(1, b.best)}</b>${answered < blitzItems.length ? ` · не успел ответить: ${blitzItems.length - answered}` : ''}</p>
+          <p class="mini-note">${b.score >= need ? 'Порог пройден — проверяем результат…' : `Нужно минимум ${need}. Попробуй ещё раз — это бесплатно.`}</p>
+        </div>`;
+        paintHud();
+        submit(b.answers.slice()).then(() => {
+          if (state.solved) return;
+          const box = stage.querySelector('.blitz-result');
+          if (!box) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-coral mt';
+          btn.textContent = '↺ ЕЩЁ РАЗ';
+          btn.onclick = start;
+          box.appendChild(btn);
+        });
+      };
+
+      root.addEventListener('click', e => {
+        if (state.solved) return;
+        if (e.target.closest('[data-blitz-start]')) { start(); return; }
+        if (e.target.closest('[data-blitz-true]')) { answer(true); return; }
+        if (e.target.closest('[data-blitz-false]')) { answer(false); }
+      });
+      paintHud();
+    }
+
     /* --- hotspot --- */
     if (block.type === 'quiz_hotspot') {
       root.querySelectorAll('.hotspot-part').forEach(p => p.addEventListener('click', () => {
@@ -472,6 +667,12 @@
 
     return { root, submit, state };
   }
+
+  function localBlitzItem(item, value) {
+    return !!item && bool(value) === bool(item.answer);
+  }
+
+  const bool = v => v === true || v === 1 || v === '1' || v === 'true';
 
   /* локальная проверка для превью конструктора */
   function localCheck(block, answer) {
@@ -513,6 +714,13 @@
         } catch (e) { return bad(); }
       }
       case 'quiz_bugline': return Number(answer) === Number(d.answerLine) ? ok() : bad();
+      case 'quiz_blitz': {
+        const items = d.items || [];
+        if (!Array.isArray(answer) || answer.length !== items.length) return bad();
+        const score = items.reduce((s, it, i) => s + (answer[i] !== null && bool(answer[i]) === bool(it.answer) ? 1 : 0), 0);
+        const need = Number(d.passScore) || Math.max(1, Math.round(items.length * 0.7));
+        return score >= need ? ok() : bad();
+      }
       default: return bad();
     }
   }

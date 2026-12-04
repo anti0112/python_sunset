@@ -139,6 +139,18 @@ L5 = lesson("Списковые включения", "⚡", "Короткая з
              expected_output="[16, 25, 36]", required=r"\[.*for\s+\w+\s+in\s+nums.*\]",
              difficulty="HARD", xp=90, gold=25,
              solution='nums = [1, 2, 3, 4, 5, 6]\nbig = [n ** 2 for n in nums if n > 3]\nprint(big)'),
+    blitz("Финальный блиц: коллекции под контролем?", [
+        {"text": "Список можно изменить после создания", "answer": True},
+        {"text": "Кортеж можно изменить после создания", "answer": False},
+        {"text": 'd["a"] вернёт 1', "code": 'd = {"a": 1}', "answer": True},
+        {"text": "Множество хранит только уникальные элементы", "answer": True},
+        {"text": "вернёт [20, 30]", "code": "nums = [10, 20, 30, 40]\nnums[1:3]", "answer": True},
+        {"text": "выведет 3", "code": "print(len({1, 2, 2, 3}))", "answer": True},
+        {"text": "выведет [0, 2, 4]", "code": "print([x * 2 for x in range(3)])", "answer": True},
+        {"text": "выведет 4", "code": 'print(len({"a": 1, "b": 2}))', "answer": False},
+    ], seconds=45, pass_score=6,
+        ok="Блиц пройден! Коллекции тебе подчиняются.",
+        err="Есть промахи — вспомни срезы и уникальность множеств."),
 ])
 
 COURSE = course("Структуры данных", "📦",

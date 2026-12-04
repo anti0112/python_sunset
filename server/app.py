@@ -251,7 +251,8 @@ def r_check(c):
         db.bump(c.uid(), "quizzes", 1)
         db.raid_damage(c.uid(), 2)
         unlocked = db.check_achievements(c.uid())
-    elif not correct:
+    elif not correct and block["type"] != "quiz_blitz":
+        # Блиц — без штрафа за ошибку: он проверяет скорость, а не наказывает за промах.
         bonuses = game.equipped_bonuses(c.fresh())
         loss = max(1, int(round(3 * (1 - min(0.9, bonuses["defense"])))))
         db.grant(c.uid(), hp=-loss)
@@ -259,6 +260,25 @@ def r_check(c):
     u = c.fresh()
     return {"correct": correct, "already": already, "message": message, "rewards": rewards,
             "unlocked": unlocked, "user": db.public_user(u), "progress": game.progress_dict(c.uid(), l)}
+
+
+@route("POST", r"/api/lessons/(\d+)/blitz", auth_required=True)
+def r_blitz_check(c):
+    """Мгновенная проверка одного утверждения блица — ответы остаются на сервере."""
+    l = get_lesson_or_404(c.params[0])
+    block_id, index, value = c.need("blockId", "index", "value")
+    block = game.find_block(game.lesson_blocks(l), block_id)
+    if not block or block["type"] != "quiz_blitz":
+        raise HttpError(404, "Блиц не найден")
+    items = (block.get("data") or {}).get("items") or []
+    try:
+        idx = int(index)
+    except Exception:
+        raise HttpError(400, "Неверный номер утверждения")
+    if idx < 0 or idx >= len(items):
+        raise HttpError(400, "Неверный номер утверждения")
+    correct = bool(value) == bool(items[idx].get("answer"))
+    return {"correct": correct}
 
 
 @route("POST", r"/api/lessons/(\d+)/run", auth_required=True)

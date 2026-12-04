@@ -90,6 +90,18 @@ L3 = lesson("Рекурсия и частоты", "🌀", "Базовый слу
                     test("fib(15) = 610", 'assert fib(15) == 610')],
              required=r"def\s+fib[\s\S]*fib\s*\(", difficulty="HARD", xp=160, gold=40,
              solution='def fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\nprint(fib(10))'),
+    blitz("Финальный блиц по алгоритмам: рекурсия и сложность.", [
+        {"text": "У рекурсии должен быть базовый случай", "answer": True},
+        {"text": "Без базового случая рекурсия может уйти в бесконечность", "answer": True},
+        {"text": "fact(3) равно 6", "code": "def fact(n):\n    return 1 if n <= 1 else n * fact(n - 1)", "answer": True},
+        {"text": "Рекурсия всегда быстрее цикла", "answer": False},
+        {"text": "Словарь удобен для подсчёта частот", "answer": True},
+        {"text": "fib(0) равно 1", "answer": False},
+        {"text": "Сортировка пузырьком обычно работает за O(n²)", "answer": True},
+        {"text": "выведет [1, 2, 3]", "code": "print(sorted([3, 1, 2]))", "answer": True},
+    ], seconds=45, pass_score=6,
+        ok="Блиц пройден! Алгоритмическое мышление прокачано.",
+        err="Вспомни базовый случай и сложность сортировок — и попробуй снова."),
 ])
 
 COURSE = course("Алгоритмы", "🔍",

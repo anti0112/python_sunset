@@ -79,6 +79,16 @@
         code: 'score = 72\nif score >= 60\n    print("Зачёт")', answerLine: 2,
         symptom: "SyntaxError: expected ':'", successMsg: 'Верно, это та самая строка!',
         errorMsg: 'Ошибка в другой строке.' }) },
+    quiz_blitz: { label: 'Блиц', icon: '⚡', category: 'quiz',
+      defaults: () => ({ question: 'Быстрый блиц: верно или неверно?', seconds: 45, passScore: 4,
+        items: [
+          { text: 'print(2 + 2) выведет 4', code: 'print(2 + 2)', answer: true },
+          { text: 'range(3) даёт числа 0, 1, 2', code: '', answer: true },
+          { text: 'break пропускает текущую итерацию', code: '', answer: false },
+          { text: 'Список нельзя изменить после создания', code: '', answer: false },
+          { text: 'len("Python") равно 6', code: '', answer: true },
+        ],
+        successMsg: 'Блиц пройден!', errorMsg: 'Порог не набран — попробуй ещё раз.' }) },
 
     monster: { label: 'Практика', icon: '💻', category: 'monster',
       defaults: () => ({ name: 'Практика: привет, мир', icon: '💻', difficulty: 'EASY', hp: 100,
@@ -382,6 +392,14 @@
           ${d.symptom ? `<div class="pv-code-inline">${esc(d.symptom)}</div>` : ''}
           <div class="pv-code-inline">${String(d.code || '').split('\n').map((l, i) => `
             <div style="${i + 1 === Number(d.answerLine) ? 'background:var(--yellow)' : ''}">${i + 1}. ${esc(l)}</div>`).join('')}</div></div>`;
+      case 'quiz_blitz':
+        return `<div class="pv-quiz"><div class="pv-quiz-head"><div class="pv-quiz-label">⚡ БЛИЦ</div><div class="pv-quiz-reward">+30 XP</div></div>
+          <div class="pv-quiz-q">${esc(d.question)}</div>
+          <div style="font-size:12px;font-weight:800;margin-bottom:8px">⏱ ${esc(d.seconds || 45)} сек · нужно ${esc(d.passScore || Math.ceil((d.items || []).length * 0.7))} верных</div>
+          <div class="pv-options">${(d.items || []).map(it => `<div class="pv-option ${it.answer ? 'correct' : ''}">
+            <div class="letter">${it.answer ? '✓' : '✗'}</div>
+            <div style="flex:1">${esc(it.text)}${it.code ? `<div style="font-family:var(--mono);font-size:11px;opacity:.7;margin-top:3px">${esc(it.code)}</div>` : ''}</div>
+          </div>`).join('')}</div></div>`;
       default:
         return '';
     }
@@ -543,6 +561,21 @@
           field('СООБЩЕНИЕ ОБ ОШИБКЕ / УПАВШИЙ ТЕСТ', `<input class="form-input" data-field="symptom" value="${esc(d.symptom || '')}">`) +
           field('ПОДСКАЗКА', `<input class="form-input" data-field="hint" value="${esc(d.hint || '')}">`) +
           renderMsgFields(d);
+      case 'quiz_blitz':
+        return field('ВОПРОС', `<textarea class="form-textarea" data-field="question" rows="2">${esc(d.question)}</textarea>`) +
+          `<div class="form-row">
+            ${field('СЕКУНД НА БЛИЦ', `<input class="form-input" type="number" min="10" max="180" data-field="seconds" value="${esc(d.seconds || 45)}">`)}
+            ${field('СКОЛЬКО ВЕРНЫХ НУЖНО', `<input class="form-input" type="number" min="1" data-field="passScore" value="${esc(d.passScore || Math.ceil((d.items || []).length * 0.7))}">`)}
+          </div>` +
+          field('УТВЕРЖДЕНИЯ (галочка — утверждение верное)', `<div id="blitz-list">${(d.items || []).map((it, i) => `
+            <div class="blitz-edit-row">
+              <label class="blitz-tick"><input type="checkbox" data-blitz-answer="${i}" ${it.answer ? 'checked' : ''}> верно</label>
+              <input class="form-input" data-blitz-text="${i}" value="${esc(it.text || '')}" placeholder="Утверждение">
+              <input class="form-input" data-blitz-code="${i}" value="${esc(it.code || '')}" placeholder="Код (необязательно)">
+              <button type="button" class="option-remove" data-del-blitz="${i}">×</button>
+            </div>`).join('')}</div>
+            <button class="btn-add-option" id="btn-add-blitz">+ ДОБАВИТЬ УТВЕРЖДЕНИЕ</button>`) +
+          renderMsgFields(d);
       case 'monster':
         return monsterForm(d);
       default:
@@ -646,6 +679,19 @@
       const b = editingBlock();
       b.data.lines = b.data.lines || [];
       b.data.lines.push('новая строка');
+      openEditModal(b.id);
+    });
+    add('#btn-add-blitz', () => {
+      const b = editingBlock();
+      b.data.items = b.data.items || [];
+      b.data.items.push({ text: 'Новое утверждение', code: '', answer: true });
+      b.data.passScore = Math.max(1, Math.round(b.data.items.length * 0.7));
+      openEditModal(b.id);
+    });
+    $$('[data-del-blitz]').forEach(btn => btn.onclick = () => {
+      const b = editingBlock();
+      b.data.items.splice(parseInt(btn.dataset.delBlitz), 1);
+      b.data.passScore = Math.max(1, Math.round(b.data.items.length * 0.7));
       openEditModal(b.id);
     });
     add('#btn-add-row', () => {
@@ -769,6 +815,17 @@
     }
     if (type === 'quiz_bugline') {
       d.answerLine = parseInt(d.answerLine) || 1;
+    }
+    if (type === 'quiz_blitz') {
+      d.items = [];
+      $$('[data-blitz-text]').forEach(el => {
+        const i = parseInt(el.dataset.blitzText);
+        const codeEl = $(`[data-blitz-code="${i}"]`);
+        const ansEl = $(`[data-blitz-answer="${i}"]`);
+        d.items.push({ text: el.value, code: codeEl ? codeEl.value : '', answer: !!(ansEl && ansEl.checked) });
+      });
+      d.seconds = parseInt(d.seconds) || 45;
+      d.passScore = parseInt(d.passScore) || Math.max(1, Math.round(d.items.length * 0.7));
     }
     return d;
   }

@@ -157,6 +157,10 @@
             progress = res.progress;
             return { correct: res.correct, message: res.message };
           },
+          checkOne: async (index, value) => {
+            const res = await PQ.post(`/api/lessons/${lessonId}/blitz`, { blockId: b.id, index, value });
+            return res.correct;
+          },
           onSolved: res => { afterSolve(res); markPageRead(i); },
           onWrong: () => { },
           onHint: () => getHint(b.id),

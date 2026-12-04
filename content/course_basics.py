@@ -163,6 +163,18 @@ L6 = lesson("Цикл while и break", "⏳", "Повторение по усл�
              expected_output="5\n4\n3\n2\n1\nСтарт!", required=r"while\s+",
              difficulty="MEDIUM", xp=100, gold=25,
              solution='n = 5\nwhile n > 0:\n    print(n)\n    n -= 1\nprint("Старт!")'),
+    blitz("Финальный блиц курса: успей проверить себя.", [
+        {"text": "выведет 4", "code": 'print("2 + 2")', "answer": False},
+        {"text": "даёт числа 0, 1, 2", "code": "range(3)", "answer": True},
+        {"text": "Цикл while может не выполниться ни разу", "answer": True},
+        {"text": "break пропускает текущую итерацию", "answer": False},
+        {"text": "после этого x равно 7", "code": "x = 5\nx += 2", "answer": True},
+        {"text": "В Python отступы влияют на выполнение кода", "answer": True},
+        {"text": "выведет 3.33", "code": "print(10 // 3)", "answer": False},
+        {"text": "выведет 6", "code": 'print(len("Python"))', "answer": True},
+    ], seconds=40, pass_score=6,
+        ok="Блиц пройден! База у тебя в руках.",
+        err="Пока не хватает скорости — перечитай пару утверждений и попробуй снова."),
 ])
 
 COURSE = course("Python с нуля", "🐍",

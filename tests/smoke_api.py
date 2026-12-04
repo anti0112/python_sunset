@@ -37,6 +37,19 @@ def raw_blocks(lesson_id):
     return json.loads(row[0]) if row else []
 
 
+def find_any_block(kind):
+    import sqlite3, os
+    dbp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "quest.db")
+    con = sqlite3.connect(dbp)
+    rows = con.execute("SELECT id, blocks FROM lessons ORDER BY id").fetchall()
+    con.close()
+    for lid, raw in rows:
+        for b in json.loads(raw):
+            if b.get("type") == kind:
+                return lid, b
+    return None, None
+
+
 def answer_for(b):
     t, d = b["type"], b.get("data", {})
     if t in ("quiz_choice", "quiz_equivalent", "quiz_compare", "quiz_whatif", "quiz_fix"):
@@ -63,6 +76,8 @@ def answer_for(b):
         return d.get("solutionOrder")
     if t == "quiz_bugline":
         return d.get("answerLine")
+    if t == "quiz_blitz":
+        return [bool(item.get("answer")) for item in d.get("items", [])]
     return None
 
 
@@ -95,6 +110,31 @@ def main():
     check("новые типы заданий безопасны",
           all(k not in b["data"] for b in new_blocks for k in ("correctOrder", "solutionOrder", "answerLine")),
           [b["data"] for b in new_blocks])
+
+    blitz_lid, blitz_raw = find_any_block("quiz_blitz")
+    if blitz_raw:
+        s, lb = call("GET", f"/api/lessons/{blitz_lid}")
+        blitz_pub = next(b for b in lb["lesson"]["blocks"] if b["id"] == blitz_raw["id"])
+        items_pub = blitz_pub["data"].get("items", [])
+        check("блиц не раскрывает ответы", s == 200 and items_pub and
+              all("answer" not in it for it in items_pub), items_pub)
+        items_raw = blitz_raw["data"]["items"]
+        probe = items_raw[0]
+        s, d = call("POST", f"/api/lessons/{blitz_lid}/blitz",
+                    {"blockId": blitz_raw["id"], "index": 0, "value": probe["answer"]})
+        check("блиц проверяет утверждение на сервере", s == 200 and d.get("correct") is True, d)
+        s, d = call("POST", f"/api/lessons/{blitz_lid}/blitz",
+                    {"blockId": blitz_raw["id"], "index": 0, "value": not probe["answer"]})
+        check("блиц замечает неверное утверждение", s == 200 and d.get("correct") is False, d)
+        s, me = call("GET", "/api/me")
+        hp_before = me["user"]["hp"]
+        s, d = call("POST", f"/api/lessons/{blitz_lid}/check",
+                    {"blockId": blitz_raw["id"], "answer": [it["answer"] for it in items_raw]})
+        check("верный блиц даёт XP", s == 200 and d["correct"] and d["rewards"]["xp"] > 0, d)
+        s, d = call("POST", f"/api/lessons/{blitz_lid}/check",
+                    {"blockId": blitz_raw["id"], "answer": [not it["answer"] for it in items_raw]})
+        check("ошибки в блице не отнимают HP",
+              s == 200 and not d["correct"] and d["user"]["hp"] == hp_before, d)
 
     quiz = next(b for b in blocks if b["type"] == "quiz_choice")
     raw = raw_blocks(lid)

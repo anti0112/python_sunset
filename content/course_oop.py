@@ -136,6 +136,18 @@ L4 = lesson("Наследование", "🧬", "Дочерние классы, 
                     test("title из родителя", 'assert EBook("Python").title == "Python"')],
              required=r"class\s+EBook\s*\(\s*Book\s*\)", difficulty="HARD", xp=140, gold=35,
              solution='class Book:\n    def __init__(self, title):\n        self.title = title\n\n    def info(self):\n        return self.title\n\nclass EBook(Book):\n    def __init__(self, title, size=10):\n        super().__init__(title)\n        self.size = size\n\n    def info(self):\n        return f"{self.title} ({self.size} МБ)"\n\n    def __str__(self):\n        return self.info()\n\nb = EBook("Python")\nprint(b.info())\nprint(b)'),
+    blitz("Финальный блиц по ООП: что ты знаешь о классах?", [
+        {"text": "__init__ вызывается при создании объекта", "answer": True},
+        {"text": "self — ссылка на текущий объект", "answer": True},
+        {"text": "Наследник получает методы родителя", "answer": True},
+        {"text": "вызывает конструктор родителя", "code": "class B(A):\n    def __init__(self):\n        super().__init__()", "answer": True},
+        {"text": "__str__ отвечает за текст при print(obj)", "answer": True},
+        {"text": "Атрибут класса и атрибут объекта — всегда одно и то же", "answer": False},
+        {"text": "Наследование позволяет переопределять методы", "answer": True},
+        {"text": "В классе можно создать только один объект", "answer": False},
+    ], seconds=45, pass_score=6,
+        ok="Блиц пройден! ООП больше не выглядит магией.",
+        err="Проверь утверждения про self и наследование — и попробуй снова."),
 ])
 
 COURSE = course("Функции и ООП", "🔧",

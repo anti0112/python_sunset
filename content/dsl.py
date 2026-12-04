@@ -104,6 +104,28 @@ def bugline(question, code, answer_line, symptom="", ok="Верно, это та
                                              "symptom": symptom, **_msgs(ok, err)}}
 
 
+def blitz(question, items, seconds=45, pass_score=None, ok="Блиц пройден!", err="Порог не набран — попробуй ещё раз."):
+    """Блиц: список утверждений, на каждое нужно ответить «верно» или «неверно».
+
+    items принимает словари {"text", "answer", "code"} или кортежи (text, answer[, code]).
+    """
+    normalized = []
+    for item in items:
+        if isinstance(item, dict):
+            text = item.get("text", "")
+            code = item.get("code", "")
+            answer = bool(item.get("answer"))
+        else:
+            text = item[0]
+            answer = bool(item[1])
+            code = item[2] if len(item) > 2 else ""
+        normalized.append({"text": text, "code": code, "answer": answer})
+    total = len(normalized)
+    threshold = pass_score if pass_score is not None else max(1, round(total * 0.7))
+    return {"type": "quiz_blitz", "data": {"question": question, "items": normalized, "seconds": int(seconds),
+                                           "passScore": int(threshold), **_msgs(ok, err)}}
+
+
 def monster(name, icon, task, starter, hint, tests=None, expected_output=None, difficulty="EASY",
             hp=100, xp=60, gold=15, required=None, forbidden=None, stdin="", solution=""):
     return {"type": "monster", "data": {
