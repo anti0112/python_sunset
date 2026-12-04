@@ -68,7 +68,7 @@
     $('#lesson-title').textContent = l.title;
 
     const quizBlocks = l.blocks.filter(b => b.type.startsWith('quiz_'));
-    const practiceBlocks = l.blocks.filter(b => b.type === 'monster');
+    const practiceBlocks = l.blocks.filter(b => ['monster', 'canvas', 'maze'].includes(b.type));
     const totalXp = l.blocks.reduce((s, b) => s + (b.data.xp || 0), 0);
     $('#lesson-meta').innerHTML = `
       <span class="tag soft">Урок ${data.position.index} из ${data.position.total}</span>
@@ -100,9 +100,12 @@
         pages.push({ kind: 'text', block: b, chapter, title: chapterTitle, icon: '📖' });
       } else if (b.type === 'code') {
         pages.push({ kind: 'code', block: b, chapter, title: b.data.title || chapterTitle, icon: '💻' });
-      } else if (b.type === 'monster') {
+      } else if (['monster', 'canvas', 'maze'].includes(b.type)) {
         practiceNo++;
-        pages.push({ kind: 'practice', block: b, chapter, title: practiceNo > 1 ? `Практика ${practiceNo}` : 'Практика', icon: '✍️' });
+        const icon = b.type === 'canvas' ? '🎨' : b.type === 'maze' ? '🤖' : '✍️';
+        const title = b.type === 'canvas' ? 'Холст' : b.type === 'maze' ? 'Робот-лабиринт'
+          : (practiceNo > 1 ? `Практика ${practiceNo}` : 'Практика');
+        pages.push({ kind: 'practice', block: b, chapter, title, icon });
       } else if (b.type.startsWith('quiz_')) {
         quizNo++;
         const label = window.Quizzes.LABELS[b.type] || ['❓', 'Задание'];
@@ -180,6 +183,12 @@
     const draft = progress.drafts[b.id];
     const code = draft !== undefined ? draft : (d.starterCode || '');
     const uid = 'p' + b.id;
+    const visual = b.type === 'canvas' || b.type === 'maze';
+    const stdinRow = visual ? '' : `
+        <div class="editor-stdin">
+          <label>ВВОД ДЛЯ input()</label>
+          <input id="${uid}-stdin" value="${esc(d.stdin || '')}" placeholder="каждая строка — новый ввод">
+        </div>`;
 
     box.innerHTML = `
       <div class="practice-meta">
@@ -188,6 +197,7 @@
         <span class="tag ${done ? 'mint' : 'soft'}">${done ? 'Выполнено' : 'Не выполнено'}</span>
       </div>
       <div class="practice-task">${d.task || ''}</div>
+      ${visual ? `<div class="scene-host" id="${uid}-scene"></div>` : ''}
       <div class="editor-card">
         <div class="editor-header">
           <div class="editor-title">Редактор Python</div>
@@ -197,10 +207,7 @@
           <div class="editor-gutter" id="${uid}-gutter">1</div>
           <textarea class="editor-textarea" id="${uid}-code" spellcheck="false" autocomplete="off">${esc(code)}</textarea>
         </div>
-        <div class="editor-stdin">
-          <label>ВВОД ДЛЯ input()</label>
-          <input id="${uid}-stdin" value="${esc(d.stdin || '')}" placeholder="каждая строка — новый ввод">
-        </div>
+        ${stdinRow}
         <div class="editor-output">
           <div class="editor-output-label"><span>Результат</span><span id="${uid}-time"></span></div>
           <div class="editor-output-text" id="${uid}-out">&gt; Нажмите «Запустить», чтобы проверить код</div>
@@ -217,6 +224,12 @@
 
     const ta = $(`#${uid}-code`), gutter = $(`#${uid}-gutter`);
     const st = practice[b.id] = { attempts: 0, done, uid, block: b, pageIndex };
+    if (visual) {
+      st.scene = b.type === 'canvas'
+        ? window.Scene.mountCanvas($(`#${uid}-scene`), d)
+        : window.Scene.mountMaze($(`#${uid}-scene`), d);
+      st.scene.preview();
+    }
     const syncGutter = () => {
       const n = ta.value.split('\n').length;
       gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
@@ -291,14 +304,30 @@
     tests.innerHTML = '';
     try {
       const res = await PQ.post(`/api/lessons/${lessonId}/run`, {
-        blockId, code, stdin: $(`#${uid}-stdin`).value,
+        blockId, code, stdin: $(`#${uid}-stdin`) ? $(`#${uid}-stdin`).value : '',
       });
       const r = res.result;
       progress = res.progress || progress;
       $(`#${uid}-time`).textContent = r.durationMs ? `${r.durationMs} мс` : '';
-      let text = r.stdout ? r.stdout : '';
-      if (r.error) text += (text ? '\n' : '') + '✗ ' + r.error;
-      if (!text) text = '(программа ничего не вывела)';
+      const visual = block.type === 'canvas' || block.type === 'maze';
+      let text, sceneDone = null;
+      if (visual) {
+        if (r.error && !r.success) {
+          text = '✗ ' + r.error;
+        } else {
+          text = r.message || (r.success ? 'Готово!' : 'Пока не совпало.');
+        }
+        if (st.scene) {
+          st.scene.setCaption(text);
+          sceneDone = block.type === 'canvas'
+            ? st.scene.draw(r.scene || [])
+            : st.scene.play(r.frames || []);
+        }
+      } else {
+        text = r.stdout ? r.stdout : '';
+        if (r.error) text += (text ? '\n' : '') + '✗ ' + r.error;
+        if (!text) text = '(программа ничего не вывела)';
+      }
       out.textContent = text;
       out.className = 'editor-output-text ' + (r.success ? 'output-success' : (r.ok ? '' : 'output-error'));
       if (r.tests && r.tests.length) {
@@ -308,6 +337,7 @@
             <span>${esc(t.name)}${t.message ? `<span class="msg">${esc(t.message)}</span>` : ''}</span>
           </div>`).join('');
       }
+      if (sceneDone) await sceneDone;
       if (res.defeated) {
         finishPractice(st, res);
       } else if (r.success) {

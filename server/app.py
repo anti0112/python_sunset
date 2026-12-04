@@ -25,6 +25,7 @@ import exam      # noqa: E402
 import game      # noqa: E402
 import progression  # noqa: E402
 import runner    # noqa: E402
+import scene     # noqa: E402
 import seed      # noqa: E402
 from catalog import AVATARS, EXAMPLES   # noqa: E402
 
@@ -187,7 +188,8 @@ def r_course(c):
             "monsterCount": sum(1 for b in blocks if b["type"] == "monster"),
             "blocksCount": len(blocks), "progress": pr,
             "xpTotal": sum(game.XP_BY_TYPE.get(b["type"], 0) for b in blocks if game.is_quiz(b["type"]))
-                       + sum(b["data"].get("reward", {}).get("xp", 0) for b in blocks if b["type"] == "monster"),
+                       + sum(b["data"].get("reward", {}).get("xp", 0) for b in blocks
+                             if b["type"] in ("monster", "canvas", "maze")),
         })
     return {"course": course, "lessons": lessons}
 
@@ -289,14 +291,19 @@ def r_lesson_run(c):
     blocks = game.lesson_blocks(l)
     block = game.find_block(blocks, block_id) if block_id else None
     db.bump(c.uid(), "runs", 1)
-    if block and block["type"] == "monster":
+    if block and block["type"] in ("monster", "canvas", "maze"):
         d = block["data"]
-        res = runner.run_safe(code, stdin=c.body.get("stdin", d.get("stdin", "")), tests=d.get("tests"),
-                              expected_output=d.get("expectedOutput"), required_pattern=d.get("requiredPattern"),
-                              forbidden_pattern=d.get("forbiddenPattern"))
+        if block["type"] == "canvas":
+            res = scene.canvas_check(d, code)
+        elif block["type"] == "maze":
+            res = scene.maze_check(d, code)
+        else:
+            res = runner.run_safe(code, stdin=c.body.get("stdin", d.get("stdin", "")), tests=d.get("tests"),
+                                  expected_output=d.get("expectedOutput"), required_pattern=d.get("requiredPattern"),
+                                  forbidden_pattern=d.get("forbiddenPattern"))
         pr = game.progress_row(c.uid(), l["id"])
         already = block_id in db.jload(pr["defeated"], [])
-        rewards, unlocked, defeated = {"xp": 0, "gold": 0}, [], False
+        rewards, unlocked, defeated, raid = {"xp": 0, "gold": 0}, [], False, None
         if res.get("success") and not already:
             bonuses = game.equipped_bonuses(c.fresh())
             base_xp = d.get("reward", {}).get("xp", 60)
@@ -304,11 +311,12 @@ def r_lesson_run(c):
             gold = d.get("reward", {}).get("gold", 15)
             game.mark_solved(c.uid(), l["id"], block_id, monster=True)
             rewards = db.grant(c.uid(), xp=xp, gold=gold, hp=5, mp=2, tasks=1)
-            db.bump(c.uid(), "monsters", 1)
-            damage = int(round(base_xp * (1 + bonuses["damage"])))
-            raid = db.raid_damage(c.uid(), damage)
-            res["raidDamage"] = damage
-            res["raid"] = raid
+            if block["type"] == "monster":
+                db.bump(c.uid(), "monsters", 1)
+                damage = int(round(base_xp * (1 + bonuses["damage"])))
+                raid = db.raid_damage(c.uid(), damage)
+                res["raidDamage"] = damage
+                res["raid"] = raid
             unlocked = db.check_achievements(c.uid())
             defeated = True
         # черновик кода сохраняем всегда
@@ -316,8 +324,11 @@ def r_lesson_run(c):
         drafts[str(block_id)] = code[:20000]
         db.ex("UPDATE progress SET drafts=?, updated_at=? WHERE user_id=? AND lesson_id=?",
               (json.dumps(drafts, ensure_ascii=False), db.now(), c.uid(), l["id"]))
-        return {"result": res, "defeated": defeated, "already": already, "rewards": rewards,
-                "unlocked": unlocked, "user": db.public_user(c.fresh()), "progress": game.progress_dict(c.uid(), l)}
+        payload = {"result": res, "defeated": defeated, "already": already, "rewards": rewards,
+                   "unlocked": unlocked, "user": db.public_user(c.fresh()), "progress": game.progress_dict(c.uid(), l)}
+        if raid is not None:
+            payload["raid"] = raid
+        return payload
     res = runner.run_safe(code, stdin=c.body.get("stdin", ""))
     return {"result": res, "user": db.public_user(c.fresh())}
 

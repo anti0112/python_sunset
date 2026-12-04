@@ -146,6 +146,29 @@ def practice(task, starter, hint, tests=None, expected_output=None, difficulty="
                    stdin=stdin, solution=solution)
 
 
+def canvas(task, starter, target, hint="", difficulty="EASY", xp=70, gold=15,
+           required=None, forbidden=None, ok="Рисунок готов!", err="Рисунок пока не совпал.", solution=""):
+    """Холст: код ученика рисует фигуры, сервер сравнивает сцену с эталоном.
+
+    target — список фигур: {"op": "rect"/"circle"/"line"/"text"/"emoji", ...}.
+    """
+    return {"type": "canvas", "data": {
+        "task": task, "starterCode": starter, "target": target or [], "hint": hint,
+        "difficulty": difficulty, "requiredPattern": required, "forbiddenPattern": forbidden,
+        "reward": {"xp": xp, "gold": gold}, "solution": solution, **_msgs(ok, err),
+    }}
+
+
+def maze(task, grid, starter, hint="", difficulty="EASY", xp=70, gold=15,
+         required=None, forbidden=None, ok="Робот добрался до флага!", err="Робот не дошёл до флага — проверь маршрут.", solution=""):
+    """Лабиринт: код двигает робота по сетке. S — старт, G — флаг, * — звезда, # — стена."""
+    return {"type": "maze", "data": {
+        "task": task, "grid": grid or [], "starterCode": starter, "hint": hint,
+        "difficulty": difficulty, "requiredPattern": required, "forbiddenPattern": forbidden,
+        "reward": {"xp": xp, "gold": gold}, "solution": solution, **_msgs(ok, err),
+    }}
+
+
 def test(name, code):
     return {"name": name, "code": code}
 

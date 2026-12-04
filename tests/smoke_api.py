@@ -153,6 +153,28 @@ def main():
                 {"blockId": monster["id"], "code": monster_raw["data"].get("solution") or ""})
     check("верный код проходит практику", s == 200 and d["defeated"] and d["rewards"]["xp"] > 0, d)
 
+    # визуальные сцены: холст и робот-лабиринт
+    for kind, label in (("canvas", "холст"), ("maze", "лабиринт")):
+        sl, sb = find_any_block(kind)
+        if not sb:
+            continue
+        s, pub = call("GET", f"/api/lessons/{sl}")
+        pub_b = next(b for b in pub["lesson"]["blocks"] if b["id"] == sb["id"])
+        check(f"{label}: эталон не утекает в браузер", s == 200 and "target" not in pub_b["data"], pub_b.get("data"))
+        s, d = call("POST", f"/api/lessons/{sl}/run",
+                    {"blockId": sb["id"], "code": sb["data"].get("starterCode") or ""})
+        check(f"{label}: стартовый код не проходит", s == 200 and not d["defeated"], d)
+        s, d = call("POST", f"/api/lessons/{sl}/run", {"blockId": sb["id"], "code": sb["data"]["solution"]})
+        check(f"{label}: верный код проходит", s == 200 and d["defeated"] and d["result"].get("success"),
+              d.get("result") if s == 200 else d)
+        if s == 200:
+            if kind == "canvas":
+                check("холст возвращает сцену", isinstance(d["result"].get("scene"), list), d["result"])
+                check("холст не раскрывает эталон", "target" not in d["result"], d["result"].keys())
+            else:
+                check("лабиринт возвращает кадры маршрута", isinstance(d["result"].get("frames"), list)
+                      and len(d["result"]["frames"]) > 1, d["result"])
+
     s, d = call("POST", "/api/run", {"code": "import os\nos.system('ls')"})
     check("опасный код заблокирован", not d["result"]["ok"] and "запрещ" in d["result"]["error"].lower(), d["result"])
     s, d = call("POST", "/api/run", {"code": "while True:\n    pass"})

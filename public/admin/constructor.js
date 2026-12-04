@@ -96,6 +96,28 @@
         starterCode: '# Твой код здесь\n', hint: 'Используй print().', tests: [],
         expectedOutput: 'Привет, мир!', requiredPattern: '', forbiddenPattern: '', stdin: '', solution: '',
         reward: { xp: 60, gold: 15 } }) },
+    canvas: { label: 'Холст', icon: '🎨', category: 'monster',
+      defaults: () => ({ task: 'Нарисуй солнце: жёлтый круг и четыре луча-линии.',
+        starterCode: '# Доступны: rect(x, y, w, h, color), circle(x, y, r, color),\n# line(x1, y1, x2, y2, color), text(x, y, text, color), emoji(x, y, symbol)\n',
+        hint: 'Круг: circle(160, 100, 34, "yellow").', difficulty: 'EASY',
+        target: [
+          { op: 'circle', x: 160, y: 100, r: 34, color: 'yellow' },
+          { op: 'line', x1: 160, y1: 40, x2: 160, y2: 20, color: 'orange', width: 3 },
+          { op: 'line', x1: 160, y1: 160, x2: 160, y2: 180, color: 'orange', width: 3 },
+          { op: 'line', x1: 100, y1: 100, x2: 80, y2: 100, color: 'orange', width: 3 },
+          { op: 'line', x1: 220, y1: 100, x2: 240, y2: 100, color: 'orange', width: 3 },
+        ],
+        requiredPattern: '', forbiddenPattern: '', solution: '',
+        successMsg: 'Солнце готово!', errorMsg: 'Почти! Сравни фигуры с описанием.',
+        reward: { xp: 70, gold: 15 } }) },
+    maze: { label: 'Робот-лабиринт', icon: '🤖', category: 'monster',
+      defaults: () => ({ task: 'Доведи робота до флага и собери все звёзды. Доступны <code>move(n)</code>, <code>turn_left()</code> и <code>turn_right()</code>.',
+        grid: ['#######', '#S....#', '#.###.#', '#.#*#.#', '#.#.#.#', '#...#G#', '#######'],
+        starterCode: '# move(4) — проехать 4 клетки вперёд\n# turn_right() — повернуть направо\n',
+        hint: 'Сначала проедь вправо, потом поверни и двигайся к флагу.', difficulty: 'EASY',
+        requiredPattern: '', forbiddenPattern: '', solution: '',
+        successMsg: 'Робот добрался до флага!', errorMsg: 'Робот не дошёл до флага — проверь маршрут.',
+        reward: { xp: 70, gold: 15 } }) },
   };
 
   const state = {
@@ -292,6 +314,8 @@
   function previewText(b) {
     const d = b.data || {};
     if (b.type === 'monster') return `${d.icon || '💻'} ${d.name || 'Практика'} · ${d.difficulty || 'EASY'}`;
+    if (b.type === 'canvas') return `🎨 Холст · ${(d.target || []).length} фигур`;
+    if (b.type === 'maze') return `🤖 Робот-лабиринт · ${(d.grid || []).length} строк`;
     if (b.type === 'heading') return `${d.icon || '🏷️'} ${d.title || 'Без названия'}`;
     if (b.type === 'code') return d.title || 'Блок кода';
     if (d.question) return String(d.question).replace(/\n/g, ' ').slice(0, 90);
@@ -326,6 +350,22 @@
           <div class="pv-quiz-q" style="text-align:center">${esc(d.name || 'Практика')}</div>
           <div class="pv-text" style="font-size:14px">${d.task || ''}</div>
           <div style="font-size:12px;margin-top:6px;opacity:.7">${d.difficulty || 'EASY'} · награда ${d.reward?.gold || 15} 💰</div>
+        </div>`;
+      case 'canvas':
+        return `<div class="pv-quiz" style="border-color:var(--red)">
+          <div class="pv-quiz-head"><div class="pv-quiz-label">🎨 ХОЛСТ</div>
+            <div class="pv-quiz-reward">+${d.reward?.xp || 70} XP</div></div>
+          <div class="pv-quiz-q">${d.task || ''}</div>
+          <div class="pv-code">${esc(d.starterCode || '')}</div>
+          <div style="font-size:12px;margin-top:6px;opacity:.7">Эталон: ${(d.target || []).length} фигур · награда ${d.reward?.gold || 15} 💰</div>
+        </div>`;
+      case 'maze':
+        return `<div class="pv-quiz" style="border-color:var(--red)">
+          <div class="pv-quiz-head"><div class="pv-quiz-label">🤖 РОБОТ-ЛАБИРИНТ</div>
+            <div class="pv-quiz-reward">+${d.reward?.xp || 70} XP</div></div>
+          <div class="pv-quiz-q">${d.task || ''}</div>
+          <div class="pv-code" style="line-height:1.25">${esc((d.grid || []).join('\n'))}</div>
+          <div style="font-size:12px;margin-top:6px;opacity:.7">S — старт · G — флаг · * — звезда · награда ${d.reward?.gold || 15} 💰</div>
         </div>`;
       case 'quiz_choice':
         return quizPreview(d, d.options.map((o, i) => ({ letter: String.fromCharCode(65 + i), text: o, correct: i === d.correctIdx })));
@@ -578,6 +618,36 @@
           renderMsgFields(d);
       case 'monster':
         return monsterForm(d);
+      case 'canvas':
+        return field('ЗАДАНИЕ (HTML разрешён)', `<textarea class="form-textarea" data-field="task" rows="4">${esc(d.task)}</textarea>`) +
+          field('СТАРТОВЫЙ КОД', `<textarea class="form-textarea" data-field="starterCode" rows="8">${esc(d.starterCode)}</textarea>`) +
+          field('ЭТАЛОННЫЕ ФИГУРЫ (JSON-массив)', `<textarea class="form-textarea" data-field="targetJson" rows="10">${esc(JSON.stringify(d.target || [], null, 2))}</textarea>`) +
+          field('ПОДСКАЗКА', `<textarea class="form-textarea" data-field="hint" rows="2">${esc(d.hint || '')}</textarea>`) +
+          `<div class="form-row">
+            ${field('ОБЯЗАТЕЛЬНЫЙ ПАТТЕРН (regex, необязательно)', `<input class="form-input" data-field="requiredPattern" value="${esc(d.requiredPattern || '')}">`)}
+            ${field('ЗАПРЕЩЁННЫЙ ПАТТЕРН (regex, необязательно)', `<input class="form-input" data-field="forbiddenPattern" value="${esc(d.forbiddenPattern || '')}">`)}
+          </div>
+          <div class="form-row">
+            ${field('XP', `<input class="form-input" type="number" data-reward="xp" value="${d.reward?.xp || 70}">`)}
+            ${field('ЗОЛОТО', `<input class="form-input" type="number" data-reward="gold" value="${d.reward?.gold || 15}">`)}
+          </div>
+          ${field('ЭТАЛОННОЕ РЕШЕНИЕ (необязательно)', `<textarea class="form-textarea" data-field="solution" rows="3">${esc(d.solution || '')}</textarea>`)}` +
+          renderMsgFields(d);
+      case 'maze':
+        return field('ЗАДАНИЕ (HTML разрешён)', `<textarea class="form-textarea" data-field="task" rows="4">${esc(d.task)}</textarea>`) +
+          field('ЛАБИРИНТ (S — старт, G — флаг, * — звезда, # — стена; одна строка = один ряд)', `<textarea class="form-textarea" data-field="gridText" rows="10" style="font-family:var(--mono)">${esc((d.grid || []).join('\n'))}</textarea>`) +
+          field('СТАРТОВЫЙ КОД', `<textarea class="form-textarea" data-field="starterCode" rows="6">${esc(d.starterCode)}</textarea>`) +
+          field('ПОДСКАЗКА', `<textarea class="form-textarea" data-field="hint" rows="2">${esc(d.hint || '')}</textarea>`) +
+          `<div class="form-row">
+            ${field('ОБЯЗАТЕЛЬНЫЙ ПАТТЕРН (regex, необязательно)', `<input class="form-input" data-field="requiredPattern" value="${esc(d.requiredPattern || '')}">`)}
+            ${field('ЗАПРЕЩЁННЫЙ ПАТТЕРН (regex, необязательно)', `<input class="form-input" data-field="forbiddenPattern" value="${esc(d.forbiddenPattern || '')}">`)}
+          </div>
+          <div class="form-row">
+            ${field('XP', `<input class="form-input" type="number" data-reward="xp" value="${d.reward?.xp || 70}">`)}
+            ${field('ЗОЛОТО', `<input class="form-input" type="number" data-reward="gold" value="${d.reward?.gold || 15}">`)}
+          </div>
+          ${field('ЭТАЛОННОЕ РЕШЕНИЕ (необязательно)', `<textarea class="form-textarea" data-field="solution" rows="3">${esc(d.solution || '')}</textarea>`)}` +
+          renderMsgFields(d);
       default:
         return '<p>Неизвестный тип блока.</p>';
     }
@@ -826,6 +896,26 @@
       });
       d.seconds = parseInt(d.seconds) || 45;
       d.passScore = parseInt(d.passScore) || Math.max(1, Math.round(d.items.length * 0.7));
+    }
+    if (type === 'canvas') {
+      try {
+        const arr = JSON.parse(d.targetJson || '[]');
+        if (!Array.isArray(arr)) throw new Error('нужен JSON-массив фигур');
+        d.target = arr;
+      } catch (e) {
+        toast('Фигуры: неверный JSON — ' + e.message, 'error');
+        return null;
+      }
+      delete d.targetJson;
+    }
+    if (type === 'maze') {
+      d.grid = String(d.gridText || '').split(/\r?\n/).map(row => row.replace(/\s+$/, ''));
+      while (d.grid.length && !d.grid[d.grid.length - 1]) d.grid.pop();
+      delete d.gridText;
+      if (!d.grid.some(row => row.includes('S')) || !d.grid.some(row => row.includes('G'))) {
+        toast('В лабиринте нужны клетки S (старт) и G (флаг)', 'error');
+        return null;
+      }
     }
     return d;
   }

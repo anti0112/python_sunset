@@ -82,10 +82,20 @@ def sanitize_block(block):
     if t == "monster":
         out["data"]["testsCount"] = len(d.get("tests") or []) + (1 if d.get("expectedOutput") else 0)
         out["data"]["hasHint"] = bool(d.get("hint"))
+    elif t in ("canvas", "maze"):
+        out["data"]["testsCount"] = 1
+        out["data"]["hasHint"] = bool(d.get("hint"))
+        if t == "canvas":
+            out["data"].pop("target", None)  # эталонная сцена — ответ, его нельзя отдавать в браузер
     elif is_quiz(t):
         out["data"]["hasHint"] = bool(d.get("hint"))
-    out["data"]["xp"] = XP_BY_TYPE.get(t, 0) if is_quiz(t) else (d.get("reward", {}).get("xp", 0) if t == "monster" else 0)
-    out["data"]["gold"] = GOLD_BY_TYPE.get(t, 0) if is_quiz(t) else (d.get("reward", {}).get("gold", 0) if t == "monster" else 0)
+    if t in ("monster", "canvas", "maze"):
+        reward = d.get("reward") or {}
+        out["data"]["xp"] = reward.get("xp", 60)
+        out["data"]["gold"] = reward.get("gold", 15)
+    else:
+        out["data"]["xp"] = XP_BY_TYPE.get(t, 0) if is_quiz(t) else 0
+        out["data"]["gold"] = GOLD_BY_TYPE.get(t, 0) if is_quiz(t) else 0
     return out
 
 
@@ -101,7 +111,7 @@ def find_block(blocks, block_id):
 
 
 def required_blocks(blocks):
-    return [b for b in blocks if is_quiz(b["type"]) or b["type"] == "monster"]
+    return [b for b in blocks if is_quiz(b["type"]) or b["type"] in ("monster", "canvas", "maze")]
 
 
 def norm(s):

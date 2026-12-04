@@ -133,6 +133,18 @@ L5 = lesson("Цикл for и range", "🔁", "Повторение действ�
     assemble("Собери код, который печатает сумму чисел от 1 до 3:",
              ['total = 0', 'for i in range(1, 4):', '    total += i', 'print(total)', 'print("Конец")', 'while True:'],
              [0, 1, 2, 3]),
+    canvas("Нарисуй 4 квадрата в ряд — по одному на каждый цвет из списка. Используй цикл <code>for</code>. "
+           "Доступны <code>rect(x, y, w, h, color)</code> и цвета <code>coral</code>, <code>yellow</code>, "
+           "<code>mint</code>, <code>blue</code>.",
+           'colors = ["coral", "yellow", "mint", "blue"]\n\n# нарисуй квадраты циклом\n',
+           [{"op": "rect", "x": 40, "y": 80, "w": 40, "h": 40, "color": "coral"},
+            {"op": "rect", "x": 100, "y": 80, "w": 40, "h": 40, "color": "yellow"},
+            {"op": "rect", "x": 160, "y": 80, "w": 40, "h": 40, "color": "mint"},
+            {"op": "rect", "x": 220, "y": 80, "w": 40, "h": 40, "color": "blue"}],
+           hint="Номер i бежит от 0 до 3: x = 40 + i * 60.",
+           required=r"for\s+", difficulty="MEDIUM", xp=70, gold=15,
+           ok="Ряд квадратов готов!", err="Сравни количество, координаты и цвета квадратов.",
+           solution='colors = ["coral", "yellow", "mint", "blue"]\nfor i in range(4):\n    rect(40 + i * 60, 80, 40, 40, colors[i])'),
     practice("Дан список <code>items</code>. Для каждого элемента выведи строку вида "
              "<code>Куплено: яблоко</code>. Используй цикл <code>for</code>.",
              'items = ["яблоко", "груша", "слива"]\n\n# цикл for здесь\n',
@@ -156,6 +168,16 @@ L6 = lesson("Цикл while и break", "⏳", "Повторение по усл�
         "Верно: переменная условия не меняется."),
     trace("Заполни значения после каждой итерации:", 'i = 0\ntotal = 0\nwhile i < 3:\n    i += 1\n    total += i',
           ["Итерация", "i", "total"], [["1", "1", "1"], ["2", "2", "3"], ["3", "3", "6"]]),
+    maze("Робот стоит в левом верхнем углу. Доведи его до флага <b>G</b> и собери звезду <b>*</b>. "
+         "Используй циклы <code>for</code> и команды <code>move()</code>, <code>turn_left()</code>, "
+         "<code>turn_right()</code>.",
+         ["#######", "#S....#", "#####.#", "#G..*.#", "#######"],
+         "# Сначала проедь вправо до поворота\n# move() — одна клетка, move(3) — три клетки\n",
+         hint="После поворота направо робот едет вниз. Звезда лежит на обратном пути.",
+         required=r"for\s+", difficulty="MEDIUM", xp=80, gold=20,
+         ok="Маршрут пройден: звезда собрана, флаг найден!",
+         err="Робот не дошёл до флага — проверь повороты и количество шагов.",
+         solution="for _ in range(4):\n    move()\nturn_right()\nfor _ in range(2):\n    move()\nturn_right()\nfor _ in range(4):\n    move()"),
     practice("Выведи числа от 5 до 1 включительно, каждое с новой строки, используя <code>while</code>. "
              "Затем выведи строку <code>Старт!</code>.",
              'n = 5\n\n# while здесь\n',

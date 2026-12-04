@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, "content"))
 import db      # noqa: E402
 import game    # noqa: E402
 import runner  # noqa: E402
+import scene   # noqa: E402
 
 
 def correct_answer_for(block):
@@ -66,7 +67,7 @@ def wrong_answer_for(block):
 
 def main():
     db.init()
-    fails, quizzes, monsters = [], 0, 0
+    fails, quizzes, monsters, scenes = [], 0, 0, 0
     for l in db.q("SELECT * FROM lessons ORDER BY id"):
         blocks = game.lesson_blocks(l)
         for b in blocks:
@@ -99,7 +100,23 @@ def main():
                                      forbidden_pattern=d.get("forbiddenPattern"))
                 if st.get("success"):
                     fails.append(f"урок {l['id']} практика «{d['name']}»: стартовый код уже проходит проверку")
-    print(f"Проверено: {quizzes} квизов, {monsters} практик")
+            elif b["type"] in ("canvas", "maze"):
+                scenes += 1
+                d = b["data"]
+                label = "холст" if b["type"] == "canvas" else "лабиринт"
+                sol = d.get("solution") or ""
+                if not sol:
+                    fails.append(f"урок {l['id']} блок {b['id']}: у сцены «{label}» нет эталонного решения")
+                    continue
+                check = scene.canvas_check if b["type"] == "canvas" else scene.maze_check
+                res = check(d, sol)
+                if not res.get("success"):
+                    detail = res.get("error") or res.get("message") or ""
+                    fails.append(f"урок {l['id']} «{l['title']}» {label}: эталон не проходит → {detail}")
+                st = check(d, d.get("starterCode", ""))
+                if st.get("success"):
+                    fails.append(f"урок {l['id']} {label}: стартовый код уже проходит проверку")
+    print(f"Проверено: {quizzes} квизов, {monsters} практик, {scenes} сцен")
     if fails:
         print("ПРОБЛЕМЫ:")
         for f in fails:
