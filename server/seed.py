@@ -57,8 +57,9 @@ def seed_admin():
 
 
 def load_courses():
-    import course_basics, course_data, course_oop, course_algo
-    return [course_basics.COURSE, course_data.COURSE, course_oop.COURSE, course_algo.COURSE]
+    import course_basics, course_data, course_errors, course_oop, course_stdlib, course_algo, course_projects
+    return [course_basics.COURSE, course_data.COURSE, course_errors.COURSE, course_oop.COURSE,
+            course_stdlib.COURSE, course_algo.COURSE, course_projects.COURSE]
 
 
 def seed_courses(force=False):
