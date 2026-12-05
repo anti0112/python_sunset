@@ -169,6 +169,71 @@ def maze(task, grid, starter, hint="", difficulty="EASY", xp=70, gold=15,
     }}
 
 
+# ---------------------------------------------------------------- визуальная теория
+# Небольшие HTML-конструкторы для страниц-шпаргалок. Все они возвращают строку,
+# поэтому их можно склеивать и передавать в T(...) как обычный текст теории.
+def lead(text):
+    return f'<p class="th-lead">{text}</p>'
+
+
+def h3(text, icon="◆"):
+    return f'<h3 class="th-h3"><span class="th-h3-ico">{icon}</span>{text}</h3>'
+
+
+def bullets(items):
+    return '<ul class="th-list">' + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
+
+
+def note(text, kind="tip", title=""):
+    icons = {"tip": "💡", "key": "🔑", "warn": "⚠️", "idea": "🧠", "code": "🧪"}
+    icon = icons.get(kind, "💡")
+    head = f"<b>{title}</b>" if title else ""
+    return (f'<div class="th-note th-{kind}"><div class="th-note-ico">{icon}</div>'
+            f'<div>{head}<p>{text}</p></div></div>')
+
+
+def cards(items):
+    return '<div class="th-cards">' + "".join(
+        f'<div class="th-card"><div class="th-card-ico">{icon}</div>'
+        f'<b>{title}</b><span>{text}</span></div>'
+        for icon, title, text in items) + "</div>"
+
+
+def flow(items):
+    return '<div class="th-flow">' + "".join(
+        f'<div class="th-flow-item"><b>{title}</b><span>{text}</span></div>'
+        for title, text in items) + "</div>"
+
+
+def table(headers, rows):
+    head = "".join(f"<th>{h}</th>" for h in headers)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    return (f'<div class="th-table-wrap"><table class="th-table"><thead><tr>{head}</tr></thead>'
+            f"<tbody>{body}</tbody></table></div>")
+
+
+def compare_panels(left_title, left, right_title, right, left_kind="good", right_kind="bad"):
+    return (f'<div class="th-compare">'
+            f'<div class="th-compare-col {left_kind}"><div class="th-compare-head">{left_title}</div>'
+            f'<div class="th-compare-body">{left}</div></div>'
+            f'<div class="th-compare-col {right_kind}"><div class="th-compare-head">{right_title}</div>'
+            f'<div class="th-compare-body">{right}</div></div></div>')
+
+
+def figure(icon, title, text=""):
+    return (f'<div class="th-figure"><div class="th-figure-ico">{icon}</div>'
+            f'<div><b>{title}</b><span>{text}</span></div></div>')
+
+
+def pills(items):
+    return '<div class="th-pills">' + "".join(f'<span class="th-pill">{item}</span>' for item in items) + "</div>"
+
+
+def divider():
+    return '<hr class="th-divider">'
+
+
+
 def test(name, code):
     return {"name": name, "code": code}
 

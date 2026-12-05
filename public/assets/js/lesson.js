@@ -15,10 +15,11 @@
     return many;
   };
 
-  const KIND_LABEL = { text: 'Теория', code: 'Пример кода', quiz: 'Задание', practice: 'Практика' };
+  const KIND_LABEL = { text: 'Теория', visual: 'Схема', code: 'Пример кода', quiz: 'Задание', practice: 'Практика' };
 
   const TIPS = {
     text: 'Прочитай объяснение и переходи к следующему шагу.',
+    visual: 'Рассмотри схему и запомни главное — она пригодится в заданиях.',
     code: 'Разбери пример построчно. Код можно скопировать в песочницу.',
     quiz: 'Ответь на задание — правильность проверит сервер.',
     practice: 'Напиши код и нажми «Запустить». Проверки выполнятся автоматически.',
@@ -97,7 +98,9 @@
         return;
       }
       if (b.type === 'text') {
-        pages.push({ kind: 'text', block: b, chapter, title: chapterTitle, icon: '📖' });
+        const visual = !!b.data.visual;
+        pages.push({ kind: visual ? 'visual' : 'text', block: b, chapter,
+          title: b.data.title || chapterTitle, icon: visual ? '🧠' : '📖' });
       } else if (b.type === 'code') {
         pages.push({ kind: 'code', block: b, chapter, title: b.data.title || chapterTitle, icon: '💻' });
       } else if (['monster', 'canvas', 'maze'].includes(b.type)) {
@@ -119,13 +122,13 @@
   }
 
   function pageSolved(p) {
-    if (p.kind === 'text' || p.kind === 'code') return true;
+    if (p.kind === 'text' || p.kind === 'visual' || p.kind === 'code') return true;
     const b = p.block;
     return p.kind === 'practice' ? progress.defeated.includes(b.id) : progress.solved.includes(b.id);
   }
 
   function dotDone(p, i) {
-    if (p.kind === 'text' || p.kind === 'code') return readPages.has(i);
+    if (p.kind === 'text' || p.kind === 'visual' || p.kind === 'code') return readPages.has(i);
     return pageSolved(p);
   }
 
@@ -146,7 +149,7 @@
 
     pages.forEach((p, i) => {
       const box = $(`[data-step-content="${i}"]`);
-      if (p.kind === 'text') {
+      if (p.kind === 'text' || p.kind === 'visual') {
         box.innerHTML = `<div class="step-text">${p.block.data.content || ''}</div>`;
       } else if (p.kind === 'code') {
         box.innerHTML = codeBlock(p.block.data.code || '', p.block.data.title || 'Пример') +
@@ -427,7 +430,7 @@
     if (i < 0 || i >= pages.length) return;
     current = i;
     const p = pages[i];
-    if (p.kind === 'text' || p.kind === 'code') readPages.add(i);
+    if (p.kind === 'text' || p.kind === 'visual' || p.kind === 'code') readPages.add(i);
     $$('.lesson-step').forEach(s => s.classList.toggle('active', +s.dataset.step === i));
     paintSteps();
     $('#step-counter').textContent = `${i + 1} / ${pages.length}`;

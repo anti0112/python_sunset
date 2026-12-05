@@ -339,7 +339,7 @@
         return `<div class="pv-heading"><div class="ch">◆ ${esc(d.chapter || '')} ◆</div>
           <div class="tt"><span class="ico">${d.icon || '📖'}</span>${esc(d.title || '')}</div></div>`;
       case 'text':
-        return `<div class="pv-text">${d.content || ''}</div>`;
+        return `${d.visual ? '<div class="pv-quiz-label">🧠 ВИЗУАЛЬНАЯ СХЕМА</div>' : ''}<div class="pv-text">${d.content || ''}</div>`;
       case 'code':
         return `<div class="pv-code">${esc(d.code || '')}</div>`;
       case 'monster':
@@ -509,7 +509,11 @@
           field('ИКОНКА', `<input class="form-input" data-field="icon" maxlength="4" value="${esc(d.icon)}">`) +
           field('ЗАГОЛОВОК', `<input class="form-input" data-field="title" value="${esc(d.title)}">`);
       case 'text':
-        return field('ТЕКСТ (HTML: &lt;b&gt;, &lt;code&gt;, &lt;br&gt;)', `<textarea class="form-textarea" data-field="content" rows="8">${esc(d.content)}</textarea>`);
+        return field('ТЕКСТ (HTML: &lt;b&gt;, &lt;code&gt;, &lt;br&gt;)', `<textarea class="form-textarea" data-field="content" rows="8">${esc(d.content)}</textarea>`) +
+          field('ВИД', `<label class="option-row" style="border:2.5px solid var(--ink);border-radius:10px;padding:10px 12px;background:var(--bg-soft)">
+            <input type="checkbox" data-field="visual" ${d.visual ? 'checked' : ''}>
+            <b>Визуальная схема</b> — отдельная страница с иконкой 🧠 и подписью «Схема»
+          </label>`);
       case 'code':
         return field('ЗАГОЛОВОК', `<input class="form-input" data-field="title" value="${esc(d.title || '')}">`) +
           field('КОД', `<textarea class="form-textarea" data-field="code" rows="10">${esc(d.code)}</textarea>`) +
@@ -800,6 +804,10 @@
       }
       if (k === 'solutionOrderCsv') {
         d.solutionOrder = el.value.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+        return;
+      }
+      if (k === 'visual') {
+        d.visual = !!el.checked;
         return;
       }
       if (k === 'testsJson') {

@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(ROOT, "content"))
 import db          # noqa: E402
 import auth        # noqa: E402
 from catalog import PRODUCTS, ACHIEVEMENTS, QUESTS   # noqa: E402
+from visuals import visual_for                       # noqa: E402
 
 
 def slugify(text, n):
@@ -77,8 +78,14 @@ def seed_courses(force=False):
                      c["requiredLevel"], ci, db.now(), db.now()))
         cid = cur.lastrowid
         for li, ls in enumerate(c["lessons"]):
+            raw = list(ls["blocks"])
+            vis = visual_for(c["title"], ls["title"])
+            if vis:
+                at = next((i for i, b in enumerate(raw) if b["type"] == "text"), len(raw) - 1)
+                raw.insert(at + 1, {"type": "text", "data": {
+                    "content": vis, "visual": True, "title": "Визуальная шпаргалка"}})
             blocks = []
-            for bi, b in enumerate(ls["blocks"]):
+            for bi, b in enumerate(raw):
                 blocks.append({"id": f"b{bi + 1}", "type": b["type"], "data": b["data"]})
             db.ex("""INSERT INTO lessons(course_id,slug,title,icon,description,difficulty,order_idx,blocks,published,created_at,updated_at)
                      VALUES(?,?,?,?,?,?,?,?,1,?,?)""",
