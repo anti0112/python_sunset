@@ -16,6 +16,8 @@ import random
 from collections import deque
 from functools import lru_cache
 
+import exam_bank
+
 
 class Retry(Exception):
     """Внутренний сигнал: случайная задача вырождена, нужна новая."""
@@ -28,6 +30,7 @@ def _e(value):
 
 def norm_answer(value):
     s = str(value if value is not None else "").strip().lower().replace("ё", "е")
+    s = s.replace("\\n", " ").replace("\r", " ").replace("\n", " ")
     s = s.replace(",", ".")
     return " ".join(s.split())
 
@@ -980,6 +983,26 @@ def types_payload():
     } for t in TYPES]
 
 
+def numbers_payload():
+    """Единый список номеров: реальный банк + генератор."""
+    real = {int(row["ege"]): row for row in exam_bank.counts_payload()["numbers"]}
+    out = []
+    for n in range(1, 28):
+        gen = TYPES_BY_EGE.get(n)
+        r = real.get(n)
+        if not gen and not r:
+            continue
+        out.append({
+            "ege": n,
+            "title": gen[0]["title"] if gen else r["title"],
+            "topic": gen[0]["topic"] if gen else r["topic"],
+            "real": int(r["count"]) if r else 0,
+            "generated": bool(gen),
+            "typeId": gen[0]["id"] if gen else "",
+        })
+    return out
+
+
 def random_type_id(rng=None):
     rng = rng or random
     return rng.choice(TYPES)["id"]
@@ -1037,5 +1060,102 @@ def generate_verified(type_id, rng=None, attempts=50):
         task["title"] = t["title"]
         task["topic"] = t["topic"]
         task["difficulty"] = t["difficulty"]
+        task["source"] = "generated"
+        task["source_url"] = ""
         return task
     raise ValueError(f"Не удалось сгенерировать решаемую задачу «{t['title']}»: {last_error}")
+
+
+# ------------------------------------------------------------------ режимы тренировки
+TYPES_BY_EGE = {}
+for _t in TYPES:
+    TYPES_BY_EGE.setdefault(_t["ege"], []).append(_t)
+
+SOURCES = ("real", "generated", "mixed")
+
+
+def available_numbers(source="mixed"):
+    """Номера заданий, для которых есть реальный банк или генератор."""
+    real = set(exam_bank.numbers())
+    generated = set(TYPES_BY_EGE)
+    if source == "real":
+        return sorted(real)
+    if source == "generated":
+        return sorted(generated)
+    return sorted(real | generated)
+
+
+def _generated_task(number, rng):
+    options = TYPES_BY_EGE.get(int(number))
+    if not options:
+        return None
+    t = rng.choice(options)
+    try:
+        return generate_verified(t["id"], rng)
+    except ValueError:
+        return None
+
+
+def build_tasks(mode="single", number=None, count=1, source="mixed", rng=None):
+    """Собирает набор заданий для режимов: одно, серия, вариант.
+
+    * single  — одно задание (случайное или выбранного номера);
+    * drill   — count заданий одного номера;
+    * variant — count заданий разных номеров.
+    """
+    rng = rng or random
+    mode = mode if mode in ("single", "drill", "variant") else "single"
+    source = source if source in SOURCES else "mixed"
+    try:
+        count = int(count or 1)
+    except (TypeError, ValueError):
+        count = 1
+    count = max(1, min(count, 27))
+
+    if mode == "single":
+        count = 1
+
+    if mode in ("single", "drill"):
+        if number is None:
+            pool = available_numbers(source)
+            if not pool:
+                raise ValueError("Нет доступных заданий")
+            number = rng.choice(pool)
+        try:
+            number = int(number)
+        except (TypeError, ValueError):
+            raise ValueError("Некорректный номер задания")
+        if number not in available_numbers(source):
+            raise ValueError(f"Для задания №{number} нет доступных заданий")
+        tasks = []
+        if source in ("real", "mixed"):
+            tasks.extend(exam_bank.to_exam_task(x) for x in exam_bank.sample(number, count, rng))
+        if len(tasks) < count and source in ("generated", "mixed"):
+            for _ in range(count - len(tasks)):
+                task = _generated_task(number, rng)
+                if task is not None:
+                    tasks.append(task)
+        if not tasks:
+            raise ValueError("Не удалось собрать задания — попробуйте другой номер")
+        return tasks[:count]
+
+    # variant
+    pool = available_numbers(source)
+    if not pool:
+        raise ValueError("Нет доступных заданий")
+    count = min(count, len(pool))
+    picked = rng.sample(pool, count)
+    tasks = []
+    for n in picked:
+        task = None
+        if source in ("real", "mixed"):
+            items = exam_bank.sample(n, 1, rng)
+            if items:
+                task = exam_bank.to_exam_task(items[0])
+        if task is None and source in ("generated", "mixed"):
+            task = _generated_task(n, rng)
+        if task is not None:
+            tasks.append(task)
+    if not tasks:
+        raise ValueError("Не удалось собрать вариант — попробуйте ещё раз")
+    return tasks

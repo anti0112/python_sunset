@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Тренажёр ЕГЭ — Python Quest</title>
-<meta name="description" content="Конструктор задач ЕГЭ по информатике: случайные задания с автопроверкой и разбором решения.">
+<meta name="description" content="Тренажёр ЕГЭ по информатике: реальные задания КЕГЭ, случайные задачи, серии из 10 заданий и варианты с автопроверкой.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/sunset.css?v=16">
-<link rel="stylesheet" href="assets/css/app-v2.css?v=16">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="assets/css/sunset.css?v=19">
+<link rel="stylesheet" href="assets/css/app-v2.css?v=19">
 </head>
 <body class="app-page">
 
@@ -21,17 +22,50 @@
     <header class="appbar" id="appbar"></header>
     <main>
   <div class="page-head">
-    <div class="tiny" style="color:var(--coral);margin-bottom:10px">Конструктор ЕГЭ</div>
-    <h1>Задачи без повторов</h1>
-    <p class="lead">Каждое задание генерируется заново с новыми числами. Ответ проверяется на сервере, а решаемость задачи подтверждает независимый алгоритм.</p>
+    <div class="tiny" style="color:var(--coral);margin-bottom:10px">Тренажёр ЕГЭ</div>
+    <h1>Собери свой вариант</h1>
+    <p class="lead">Реальные задания КЕГЭ и бесконечный генератор. Одно задание, серия из 10 одного номера или вариант — с автопроверкой и разбором.</p>
   </div>
 
   <div class="practice-layout">
 
     <div>
-      <div class="card" style="padding:18px 20px">
-        <div class="row between mb-2" style="flex-wrap:wrap">
-          <h2 style="margin:0;padding:0;border:none;font-size:17px">Выбери номер задания</h2>
+      <div class="card exam-mode-card">
+        <div class="row between mb-2" style="flex-wrap:wrap;gap:10px">
+          <h2 style="margin:0;padding:0;border:none;font-size:17px">Режим тренировки</h2>
+          <span class="tag mint" id="bank-badge">Банк КЕГЭ: …</span>
+        </div>
+
+        <div class="mode-tabs" id="mode-tabs">
+          <button type="button" data-mode="single" class="active">🎯 Одно задание</button>
+          <button type="button" data-mode="drill">🔁 10 одного номера</button>
+          <button type="button" data-mode="variant">📝 Вариант</button>
+        </div>
+        <p class="tiny muted exam-hint" id="mode-hint">Нажми на номер задания — получишь одну задачу.</p>
+
+        <div class="exam-source-row">
+          <label class="exam-field">
+            <span class="tiny muted">Источник</span>
+            <select class="input" id="source-select">
+              <option value="real">Реальные КЕГЭ</option>
+              <option value="mixed">Смешанный</option>
+              <option value="generated">Генератор</option>
+            </select>
+          </label>
+          <label class="exam-field" id="count-field">
+            <span class="tiny muted" id="count-label">Количество</span>
+            <select class="input" id="count-select"></select>
+          </label>
+          <div class="exam-field exam-start-field" id="variant-controls" style="display:none">
+            <span class="tiny muted">&nbsp;</span>
+            <button class="btn btn-coral" id="start-variant">Собрать вариант</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="type-card" style="padding:18px 20px;margin-top:16px">
+        <div class="row between mb-2" style="flex-wrap:wrap;gap:10px">
+          <h2 style="margin:0;padding:0;border:none;font-size:17px" id="type-title">Выбери номер задания</h2>
           <button class="btn btn-sm btn-purple" id="random-btn">🎲 Случайное</button>
         </div>
         <div class="task-type-grid" id="type-grid">
@@ -39,12 +73,11 @@
         </div>
       </div>
 
-      <div class="task-card" id="task-card">
+      <div class="task-card" id="task-card" style="margin-top:16px">
         <div class="empty">
           <div class="ico">🎲</div>
           <h3>Готов к первой задаче?</h3>
-          <p>Выбери номер задания ЕГЭ или нажми «Случайное» — конструктор соберёт новую задачу.</p>
-          <button class="btn btn-coral" id="start-btn">Сгенерировать задачу</button>
+          <p>Выбери режим и номер задания. Для варианта можно смешать реальные задания КЕГЭ и задачи генератора.</p>
         </div>
       </div>
     </div>
@@ -57,13 +90,21 @@
           <span class="tag mint">решено</span>
         </div>
         <div class="row between mb-1" style="font-size:12px;font-weight:800;color:var(--muted)">
-          <span>Покрытие типов</span><span id="coverage-label">0 / 20</span>
+          <span>Покрытие номеров</span><span id="coverage-label">0 / 27</span>
         </div>
         <div class="progress mint progress-sm mb-3"><i id="coverage-bar" style="width:0%"></i></div>
 
+        <div id="session-side" style="display:none;margin-bottom:16px">
+          <div class="tiny muted mb-1">Текущая сессия</div>
+          <div class="row between mb-1" style="font-size:12px;font-weight:800;color:var(--muted)">
+            <span id="session-label">0 / 0</span><span id="session-score">0 верно</span>
+          </div>
+          <div class="progress progress-sm"><i id="session-bar" style="width:0%"></i></div>
+        </div>
+
         <div class="alert info" style="margin:0 0 16px;font-size:13px;padding:12px 14px">
           <div class="ico" style="font-size:18px">🧪</div>
-          <div>Перед выдачей задача проходит проверку независимым решателем — нерешаемые варианты отбрасываются.</div>
+          <div>Ответ проверяется на сервере. Реальные задания берутся из банка КЕГЭ, генератор создаёт новые условия с независимой проверкой.</div>
         </div>
 
         <a href="courses.html" class="btn btn-block btn-sm">📚 Курсы Python</a>
@@ -79,6 +120,9 @@
           <span>💰 Золото</span><b>+2</b>
         </div>
         <p class="muted small" style="margin-top:10px;font-weight:700">Награда начисляется один раз за задачу — после верного ответа.</p>
+        <p class="tiny muted" id="source-note" style="margin-top:10px;line-height:1.6">
+          Реальные задания: <a href="https://kompege.ru" target="_blank" rel="noopener noreferrer">kompege.ru</a>. Права принадлежат авторам заданий.
+        </p>
       </div>
     </aside>
   </div>
@@ -88,8 +132,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/js/api.js?v=16"></script>
-<script src="assets/js/ui.js?v=16"></script>
-<script src="assets/js/practice.js?v=16"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="assets/js/api.js?v=19"></script>
+<script src="assets/js/ui.js?v=19"></script>
+<script src="assets/js/practice.js?v=19"></script>
 </body>
 </html>

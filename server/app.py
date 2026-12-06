@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "content"))
 import auth      # noqa: E402
 import db        # noqa: E402
 import exam      # noqa: E402
+import exam_bank  # noqa: E402
 import game      # noqa: E402
 import progression  # noqa: E402
 import runner    # noqa: E402
@@ -438,7 +439,8 @@ def _exam_entry(token):
 def _exam_public(task, token):
     return {"token": token, "type": task["type"], "ege": task["ege"], "title": task["title"],
             "topic": task["topic"], "difficulty": task["difficulty"], "prompt": task["prompt"],
-            "answerKind": task["answer_kind"], "checks": task["checks"], "attempts": task["attempts"]}
+            "answerKind": task["answer_kind"], "checks": task["checks"], "attempts": task["attempts"],
+            "source": task.get("source", "generated"), "sourceUrl": task.get("source_url", "")}
 
 
 @route("GET", r"/api/exam/types")
@@ -446,7 +448,32 @@ def r_exam_types(c):
     solved = 0
     if c.user:
         solved = int(db.jload(c.user["counters"], {}).get("exam", 0))
-    return {"types": exam.types_payload(), "solved": solved}
+    return {"types": exam.types_payload(), "solved": solved, "bank": exam_bank.counts_payload(),
+            "numbers": exam.numbers_payload()}
+
+
+@route("POST", r"/api/exam/session")
+def r_exam_session(c):
+    mode = c.body.get("mode") or "single"
+    source = c.body.get("source") or "mixed"
+    number = c.body.get("number")
+    count = c.body.get("count") or 1
+    try:
+        tasks = exam.build_tasks(mode, number, count, source)
+    except ValueError as e:
+        raise HttpError(400, str(e))
+    out = []
+    for i, task in enumerate(tasks):
+        token = _exam_put(task)
+        pub = _exam_public(task, token)
+        pub["index"] = i
+        out.append(pub)
+    try:
+        requested = int(count)
+    except (TypeError, ValueError):
+        requested = len(out)
+    return {"tasks": out, "mode": mode, "source": source,
+            "requested": requested, "count": len(out)}
 
 
 @route("POST", r"/api/exam/generate")
@@ -1178,7 +1205,7 @@ def main():
     print(f"[Python Quest] база готова (новых уроков: {added})")
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     srv.daemon_threads = True
-    print(f"[Python Quest] сервер слушает http://0.0.0.0:{port}")
+    print(f"[Python Quest] сервер слушает http://0.0.0.0-:{port}")
     print("[Python Quest] админ: admin / admin123 · демо: demo / demo123")
     try:
         srv.serve_forever()

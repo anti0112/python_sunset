@@ -1061,7 +1061,8 @@ nav.site{max-width:1160px;margin:0 auto;padding:12px 24px;display:flex;
 .task-type-grid button.active{background:var(--coral);color:#fff}
 .task-type-grid button.active small{color:rgba(255,255,255,.85)}
 .task-type-grid button.done.active{background:var(--coral);color:#fff}
-.task-card{background:#fff;border:var(--bw) solid var(--ink);border-radius:var(--r-lg);padding:24px}
+.task-card{background:#fff;border:var(--bw) solid var(--ink);border-radius:var(--r-lg);padding:24px;
+  scroll-margin-top:84px}
 .task-head{display:flex;justify-content:space-between;align-items:center;
   padding-bottom:14px;border-bottom:2px dashed var(--line);margin-bottom:16px;gap:10px;flex-wrap:wrap}
 .task-q{font-size:16px;font-weight:700;margin-bottom:18px;line-height:1.6}
@@ -1080,6 +1081,52 @@ nav.site{max-width:1160px;margin:0 auto;padding:12px 24px;display:flex;
 .type-row .num{width:26px;height:26px;border-radius:7px;background:var(--bg-soft);
   border:2px solid var(--ink);display:grid;place-items:center;font-size:11px;font-weight:900;flex-shrink:0}
 .type-row .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* -------- тренажёр ЕГЭ: режимы, сессии, итоги -------- */
+.exam-mode-card{padding:20px 22px}
+.mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
+.mode-tabs button{flex:1 1 150px;padding:11px 12px;border:2.5px solid var(--ink);border-radius:12px;
+  background:#fff;font-weight:900;font-size:13.5px;color:var(--ink);cursor:pointer;transition:.15s;line-height:1.2}
+.mode-tabs button:hover{background:var(--bg-soft);transform:translate(-1px,-1px)}
+.mode-tabs button.active{background:var(--coral);color:#fff;box-shadow:var(--sh-sm)}
+.exam-hint{margin:0 0 14px;line-height:1.6}
+.exam-source-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.exam-field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:0 1 210px}
+.exam-field .input{margin:0}
+.exam-start-field{flex:0 0 auto;min-width:0}
+.exam-start-field .btn{white-space:nowrap}
+.task-type-grid button:disabled{opacity:.34;cursor:not-allowed;transform:none}
+.task-type-grid button:disabled:hover{background:#fff;transform:none}
+.task-q img{max-width:100%;height:auto;border-radius:8px}
+.task-q table{border-collapse:collapse;margin:10px 0;font-size:14px}
+.task-q td,.task-q th{border:2px solid var(--line);padding:4px 8px}
+.task-q .katex{font-size:1.02em}
+.session-nav{margin-bottom:16px}
+.session-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.session-chips .chip{width:34px;height:34px;border:2.5px solid var(--ink);border-radius:10px;
+  background:#fff;font-weight:900;font-size:12.5px;color:var(--ink);cursor:pointer;transition:.12s}
+.session-chips .chip:hover{background:var(--bg-soft)}
+.session-chips .chip.current{background:var(--yellow);box-shadow:var(--sh-sm)}
+.session-chips .chip.correct{background:var(--mint);color:#fff}
+.session-chips .chip.wrong{background:#fff;color:var(--coral);border-color:var(--coral)}
+.session-chips .chip.hinted{background:var(--bg-soft);color:var(--muted)}
+.session-chips .chip.correct.current{background:var(--mint)}
+.session-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:16px;padding-top:16px;border-top:2px dashed var(--line);flex-wrap:wrap}
+.session-actions .mid{font-weight:900;font-size:13px;color:var(--muted)}
+.summary-score{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.summary-score .big{font-size:52px;font-weight:900;letter-spacing:-2px;line-height:1}
+.summary-list{display:flex;flex-direction:column;gap:6px;margin:16px 0}
+.summary-row{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:10px;
+  padding:8px 12px;background:#fff;font-weight:800;font-size:13px;text-align:left;color:var(--ink);cursor:pointer}
+.summary-row:hover{background:var(--bg-soft)}
+.summary-row .n{width:30px;height:30px;border-radius:8px;background:var(--bg-soft);border:2px solid var(--ink);
+  display:grid;place-items:center;font-size:12px;flex-shrink:0}
+.summary-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.summary-row .st{font-size:15px}
+.summary-row.correct .st{color:var(--mint)}
+.summary-row.wrong .st{color:var(--coral)}
+.summary-row.hinted .st{color:var(--muted)}
 
 /* ============================ LANDING ============================ */
 .marquee{background:var(--ink);color:var(--cream);padding:12px 0;overflow:hidden;
