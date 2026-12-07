@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тетрадь ошибок — Python Quest</title>
+<meta name="description" content="Тетрадь ошибок: задания КЕГЭ и уроки, где были ошибки. Повторение по интервалам и разбор слабых номеров.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/sunset.css?v=21">
+<link rel="stylesheet" href="assets/css/app-v2.css?v=21">
+</head>
+<body class="app-page">
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="app-main">
+    <header class="appbar" id="appbar"></header>
+    <main>
+      <div class="page-head">
+        <div class="tiny" style="color:var(--coral);margin-bottom:10px">Тетрадь ошибок</div>
+        <h1>Ошибки — это карта роста</h1>
+        <p class="lead">Здесь копятся задания, где ответ не сошёлся. Повторяй их по интервалам: 1 → 3 → 7 → 16 → 35 дней. Верный ответ двигает карточку дальше, ошибка возвращает её на завтра.</p>
+      </div>
+
+      <div id="errors-root">
+        <div class="loading-box"><span class="ico">⏳</span> Загрузка тетради...</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js?v=21"></script>
+<script src="assets/js/ui.js?v=21"></script>
+<script src="assets/js/errors.js?v=21"></script>
+</body>
+</html>

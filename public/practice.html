@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-<link rel="stylesheet" href="assets/css/sunset.css?v=19">
-<link rel="stylesheet" href="assets/css/app-v2.css?v=19">
+<link rel="stylesheet" href="assets/css/sunset.css?v=21">
+<link rel="stylesheet" href="assets/css/app-v2.css?v=21">
 </head>
 <body class="app-page">
 
@@ -24,7 +24,7 @@
   <div class="page-head">
     <div class="tiny" style="color:var(--coral);margin-bottom:10px">Тренажёр ЕГЭ</div>
     <h1>Собери свой вариант</h1>
-    <p class="lead">Реальные задания КЕГЭ и бесконечный генератор. Одно задание, серия из 10 одного номера или вариант — с автопроверкой и разбором.</p>
+    <p class="lead">Реальные задания КЕГЭ и бесконечный генератор. Одно задание, серия, вариант, адаптивная подборка или повторение ошибок — с автопроверкой, разбором и AI-подсказкой.</p>
   </div>
 
   <div class="practice-layout">
@@ -37,9 +37,11 @@
         </div>
 
         <div class="mode-tabs" id="mode-tabs">
-          <button type="button" data-mode="single" class="active">🎯 Одно задание</button>
-          <button type="button" data-mode="drill">🔁 10 одного номера</button>
+          <button type="button" data-mode="single" class="active">🎯 Одно</button>
+          <button type="button" data-mode="drill">🔁 Серия</button>
           <button type="button" data-mode="variant">📝 Вариант</button>
+          <button type="button" data-mode="adaptive">🧠 Адаптив</button>
+          <button type="button" data-mode="review">📕 Повторение</button>
         </div>
         <p class="tiny muted exam-hint" id="mode-hint">Нажми на номер задания — получишь одну задачу.</p>
 
@@ -94,6 +96,21 @@
         </div>
         <div class="progress mint progress-sm mb-3"><i id="coverage-bar" style="width:0%"></i></div>
 
+        <div id="review-box" style="display:none;margin-bottom:16px">
+          <div class="row between mb-1" style="font-size:12px;font-weight:800;color:var(--muted)">
+            <span>Повторение</span><span id="review-due">0 сегодня</span>
+          </div>
+          <div class="progress progress-sm mb-2"><i id="review-bar" style="width:0%"></i></div>
+          <div id="review-note" class="tiny muted" style="line-height:1.5;margin-bottom:8px"></div>
+          <a class="btn btn-block btn-sm btn-coral" href="practice.html?mode=review">📕 Повторить ошибки</a>
+          <a class="btn btn-block btn-sm mt-1" href="errors.html">Открыть тетрадь ошибок</a>
+        </div>
+
+        <div id="weak-box" style="display:none;margin-bottom:16px">
+          <div class="tiny muted mb-1">Слабые номера</div>
+          <div class="weak-list" id="weak-list"></div>
+        </div>
+
         <div id="session-side" style="display:none;margin-bottom:16px">
           <div class="tiny muted mb-1">Текущая сессия</div>
           <div class="row between mb-1" style="font-size:12px;font-weight:800;color:var(--muted)">
@@ -104,10 +121,11 @@
 
         <div class="alert info" style="margin:0 0 16px;font-size:13px;padding:12px 14px">
           <div class="ico" style="font-size:18px">🧪</div>
-          <div>Ответ проверяется на сервере. Реальные задания берутся из банка КЕГЭ, генератор создаёт новые условия с независимой проверкой.</div>
+          <div>Ответ проверяется на сервере. Ошибки попадают в тетрадь и возвращаются по интервалам 1 → 3 → 7 → 16 → 35 дней.</div>
         </div>
 
-        <a href="courses.html" class="btn btn-block btn-sm">📚 Курсы Python</a>
+        <a href="errors.html" class="btn btn-block btn-sm">📕 Тетрадь ошибок</a>
+        <a href="courses.html" class="btn btn-block btn-sm mt-1">📚 Курсы Python</a>
         <a href="dashboard.html" class="btn btn-block btn-sm mt-1">🏠 В кабинет</a>
       </div>
 
@@ -134,8 +152,8 @@
 
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-<script src="assets/js/api.js?v=19"></script>
-<script src="assets/js/ui.js?v=19"></script>
-<script src="assets/js/practice.js?v=19"></script>
+<script src="assets/js/api.js?v=21"></script>
+<script src="assets/js/ui.js?v=21"></script>
+<script src="assets/js/practice.js?v=21"></script>
 </body>
 </html>

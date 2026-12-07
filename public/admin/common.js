@@ -7,6 +7,7 @@
     { href: 'courses.html', ico: '📚', label: 'КУРСЫ' },
     { href: 'lessons.html', ico: '📖', label: 'УРОКИ' },
     { href: 'constructor.html', ico: '🛠️', label: 'КОНСТРУКТОР' },
+    { href: 'moderation.html', ico: '🛡️', label: 'МОДЕРАЦИЯ' },
   ];
 
   function topbar(active) {

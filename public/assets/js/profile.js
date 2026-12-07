@@ -69,6 +69,33 @@
         <div class="stat-card stat-level"><div class="stat-icon">🔥</div><div class="stat-value">${fmt(c.best_streak || 0)}</div><div class="stat-label">ЛУЧШАЯ СЕРИЯ</div></div>
       </div>
 
+      ${isMe && profile.study ? `<div class="card">
+        <h2>🎯 УЧЁБНАЯ АНАЛИТИКА</h2>
+        <div class="study-grid">
+          <div class="study-stat coral"><b>${Math.round((profile.study.accuracy || 0) * 100)}%</b><span>точность в тренажёре</span></div>
+          <div class="study-stat yellow"><b>${fmt(profile.study.solvedUnique || 0)}</b><span>уникальных заданий решено</span></div>
+          <div class="study-stat mint"><b>${fmt((profile.study.review && profile.study.review.due) || 0)}</b><span>пора повторить</span></div>
+        </div>
+        ${(profile.study.weakNumbers || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:14px">
+          <span class="tiny muted" style="font-weight:800;align-self:center">Слабые номера:</span>
+          ${profile.study.weakNumbers.map(w => `<a class="weak-chip" href="practice.html?number=${w.ege}"><b>№${w.ege}</b><span>${Math.round((w.accuracy || 0) * 100)}%</span></a>`).join('')}
+        </div>` : ''}
+        <a class="btn btn-sm btn-coral mt" href="errors.html">📕 Открыть тетрадь ошибок</a>
+      </div>` : ''}
+
+      ${(profile.portfolio || []).length ? `<div class="card">
+        <h2>🧩 ПОРТФОЛИО <span class="tag mint">${profile.portfolio.length}</span></h2>
+        <div class="project-grid">
+          ${profile.portfolio.map(p => `<div class="project-card">
+            <span class="project-icon">${esc(p.icon || '🧩')}</span>
+            <h3>${esc(p.title)}</h3>
+            <p>${esc(p.description || '')}</p>
+            <div class="track-meta">${(p.skills || []).map(s => `<span class="tag soft">${esc(s)}</span>`).join('')}</div>
+            <a class="btn btn-sm" href="projects.html?project=${encodeURIComponent(p.slug)}">Открыть проект →</a>
+          </div>`).join('')}
+        </div>
+      </div>` : ''}
+
       ${isMe ? `<div class="card">
         <h2>📅 АКТИВНОСТЬ ЗА 12 НЕДЕЛЬ</h2>
         ${renderHeatmap(profile.heatmap || [])}

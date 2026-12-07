@@ -19,15 +19,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "server"))
 sys.path.insert(0, os.path.join(ROOT, "content"))
 
+import ai        # noqa: E402
+import analytics  # noqa: E402
 import auth      # noqa: E402
+import community  # noqa: E402
 import db        # noqa: E402
 import exam      # noqa: E402
 import exam_bank  # noqa: E402
 import game      # noqa: E402
 import progression  # noqa: E402
+import projects  # noqa: E402
 import runner    # noqa: E402
 import scene     # noqa: E402
 import seed      # noqa: E402
+import tracks    # noqa: E402
 from catalog import AVATARS, EXAMPLES   # noqa: E402
 
 PUBLIC = os.path.join(ROOT, "public")
@@ -130,7 +135,9 @@ def r_me_patch(c):
 
 @route("POST", r"/api/me/reset", auth_required=True)
 def r_me_reset(c):
-    for t in ("progress", "attempts", "activity", "user_achievements", "user_quests", "dailies", "inventory", "raid_hits"):
+    for t in ("progress", "attempts", "activity", "user_achievements", "user_quests", "dailies",
+              "inventory", "raid_hits", "exam_attempts", "review_items", "user_skills",
+              "project_submissions", "track_enrollments", "notifications"):
         db.ex(f"DELETE FROM {t} WHERE user_id=?", (c.uid(),))
     db.ex("""UPDATE users SET xp=0, gold=300, gems=5, hp=100, mp=60, streak=0, counters='{}',
              boosters='{}', equipped='{}', last_active=? WHERE id=?""", (db.today(), c.uid()))
@@ -246,6 +253,8 @@ def r_check(c):
     correct, message = game.check_answer(block, answer)
     db.ex("INSERT INTO attempts(user_id,lesson_id,block_id,kind,correct,created_at) VALUES(?,?,?,?,?,?)",
           (c.uid(), l["id"], str(block_id), block["type"], int(correct), db.now()))
+    analytics.record_lesson_attempt(c.uid(), l["id"], block, correct,
+                                    seconds=int(c.body.get("seconds") or 0))
     rewards, unlocked = {"xp": 0, "gold": 0}, []
     if correct and not already:
         xp = game.XP_BY_TYPE.get(block["type"], 10)
@@ -417,14 +426,23 @@ EXAM_CACHE = {}
 EXAM_LOCK = threading.Lock()
 
 
-def _exam_put(task):
+def _study_payload(uid):
+    try:
+        return analytics.study_payload(uid)
+    except Exception:
+        return None
+
+
+def _exam_put(task, session_id=""):
     token = uuid.uuid4().hex
     now = time.time()
     with EXAM_LOCK:
         for key, entry in list(EXAM_CACHE.items()):
             if now - entry["ts"] > EXAM_TTL:
                 EXAM_CACHE.pop(key, None)
-        EXAM_CACHE[token] = {"ts": now, "task": task, "solved": False}
+        EXAM_CACHE[token] = {"ts": now, "task": task, "solved": False,
+                             "session_id": str(session_id or "")[:64],
+                             "attempted": False, "revealed": False}
     return token
 
 
@@ -458,22 +476,41 @@ def r_exam_session(c):
     source = c.body.get("source") or "mixed"
     number = c.body.get("number")
     count = c.body.get("count") or 1
+    session_id = c.body.get("sessionId") or uuid.uuid4().hex
     try:
-        tasks = exam.build_tasks(mode, number, count, source)
+        requested = int(count)
+    except (TypeError, ValueError):
+        requested = 1
+    try:
+        if mode == "review":
+            if not c.user:
+                raise HttpError(401, "Войди в аккаунт, чтобы повторять ошибки")
+            items = analytics.review_items(c.uid(), max(1, min(requested, 50)), include_future=False)
+            if not items:
+                items = analytics.review_items(c.uid(), max(1, min(requested, 50)), include_future=True)
+            tasks = [x["task"] for x in items]
+            if not tasks:
+                raise ValueError("Очередь повторения пуста — сначала реши несколько заданий")
+        elif mode == "adaptive":
+            pool = exam.available_numbers(source)
+            if not pool:
+                raise ValueError("Нет доступных заданий")
+            n = max(1, min(requested, len(pool), 27))
+            picked = (analytics.pick_adaptive_numbers(c.uid(), n, pool) if c.user
+                      else random.sample(pool, min(n, len(pool))))
+            tasks = exam.build_tasks("variant", None, n, source, numbers=picked)
+        else:
+            tasks = exam.build_tasks(mode, number, count, source)
     except ValueError as e:
         raise HttpError(400, str(e))
     out = []
     for i, task in enumerate(tasks):
-        token = _exam_put(task)
+        token = _exam_put(task, session_id)
         pub = _exam_public(task, token)
         pub["index"] = i
         out.append(pub)
-    try:
-        requested = int(count)
-    except (TypeError, ValueError):
-        requested = len(out)
     return {"tasks": out, "mode": mode, "source": source,
-            "requested": requested, "count": len(out)}
+            "requested": requested, "count": len(out), "sessionId": session_id}
 
 
 @route("POST", r"/api/exam/generate")
@@ -497,7 +534,18 @@ def r_exam_check(c):
     entry = _exam_entry(token)
     task = entry["task"]
     correct = exam.answers_match(task["answer"], given)
+    with EXAM_LOCK:
+        revealed_before = bool(entry.get("solved"))
+    try:
+        seconds = int(c.body.get("seconds") or (time.time() - entry["ts"]))
+    except (TypeError, ValueError):
+        seconds = int(time.time() - entry["ts"])
     out = {"correct": correct}
+    if c.user:
+        analytics.record_exam_attempt(c.uid(), task, correct, given, seconds,
+                                      hint_used=1 if revealed_before else 0,
+                                      session_id=entry.get("session_id", ""))
+        entry["attempted"] = True
     if correct:
         out["answer"] = str(task["answer"])
         out["explanation"] = task["explanation"]
@@ -513,6 +561,8 @@ def r_exam_check(c):
         out["user"] = db.public_user(c.fresh()) if c.user else None
     else:
         out["hint"] = "Ответ не совпал. Проверьте вычисления или откройте разбор."
+    if c.user:
+        out["review"] = analytics.review_stats(c.uid())
     return out
 
 
@@ -520,10 +570,98 @@ def r_exam_check(c):
 def r_exam_reveal(c):
     (token,) = c.need("token")
     entry = _exam_entry(token)
+    task = entry["task"]
     with EXAM_LOCK:
         entry["solved"] = True   # разбор открыт — награда за задачу уже не начисляется
-    task = entry["task"]
-    return {"answer": str(task["answer"]), "explanation": task["explanation"]}
+        entry["revealed"] = True
+        attempted = bool(entry.get("attempted"))
+    if c.user and not attempted:
+        try:
+            seconds = int(c.body.get("seconds") or (time.time() - entry["ts"]))
+        except (TypeError, ValueError):
+            seconds = int(time.time() - entry["ts"])
+        analytics.record_exam_attempt(c.uid(), task, False, "", seconds, hint_used=1,
+                                      session_id=entry.get("session_id", ""))
+        entry["attempted"] = True
+    out = {"answer": str(task["answer"]), "explanation": task["explanation"]}
+    if c.user:
+        out["review"] = analytics.review_stats(c.uid())
+    return out
+
+
+# ------------------------------------------------------------ ПОВТОРЕНИЕ И АНАЛИТИКА
+@route("GET", r"/api/review/queue", auth_required=True)
+def r_review_queue(c):
+    try:
+        limit = int(c.query.get("limit") or 20)
+    except (TypeError, ValueError):
+        limit = 20
+    items = analytics.review_items(c.uid(), limit, include_future=True)
+    out = []
+    for x in items:
+        t, r = x["task"], x["row"]
+        out.append({
+            "key": x["key"], "ege": int(r["ege"] or t.get("ege") or 0),
+            "title": t.get("title") or f"Задание №{r['ege']}",
+            "topic": t.get("topic") or "ЕГЭ", "prompt": t.get("prompt") or "",
+            "answerKind": t.get("answer_kind") or "str", "source": t.get("source") or "real",
+            "dueAt": r["due_at"], "reps": r["reps"], "lapses": r["lapses"],
+            "overdue": bool(r["due_at"] and r["due_at"] <= db.today()),
+        })
+    return {"items": out, "stats": analytics.review_stats(c.uid())}
+
+
+@route("GET", r"/api/errors", auth_required=True)
+def r_errors(c):
+    try:
+        limit = int(c.query.get("limit") or 40)
+    except (TypeError, ValueError):
+        limit = 40
+    return {
+        "ege": analytics.ege_errors(c.uid(), limit),
+        "lessons": analytics.active_lesson_errors(c.uid(), 30),
+        "stats": analytics.review_stats(c.uid()),
+        "overview": analytics.overview(c.uid()),
+    }
+
+
+@route("GET", r"/api/analytics/overview", auth_required=True)
+def r_analytics_overview(c):
+    return analytics.overview(c.uid())
+
+
+# ------------------------------------------------------------ AI-ТЬЮТОР
+@route("GET", r"/api/ai/status")
+def r_ai_status(c):
+    cfg = ai.config()
+    used = ai.usage(c.uid()) if c.user else {"used": 0, "limit": ai.DAILY_LIMIT}
+    return {"enabled": cfg["enabled"], "model": cfg["model"] if cfg["enabled"] else "",
+            "used": used["used"], "limit": used["limit"]}
+
+
+@route("POST", r"/api/ai/explain", auth_required=True)
+def r_ai_explain(c):
+    token = c.body.get("token")
+    given = c.body.get("answer") or ""
+    task = None
+    if token:
+        entry = _exam_entry(token)
+        task = entry["task"]
+    elif c.body.get("lessonId") and c.body.get("blockId"):
+        l = get_lesson_or_404(c.body["lessonId"])
+        block = game.find_block(game.lesson_blocks(l), c.body["blockId"])
+        if not block:
+            raise HttpError(404, "Задание урока не найдено")
+        d = block.get("data") or {}
+        task = {
+            "prompt": d.get("question") or d.get("task") or "Задание урока",
+            "answer": d.get("answer") if d.get("answer") is not None else d.get("correctIdx"),
+            "explanation": d.get("hint") or d.get("successMsg") or "",
+            "topic": l["title"], "answer_kind": "str",
+        }
+    if not task:
+        raise HttpError(400, "Не передано задание для объяснения")
+    return ai.explain_error(c.uid(), task, given)
 
 
 # ============================================================ GAME
@@ -572,6 +710,7 @@ def r_dashboard(c):
         "top": top,
         "raid": raid_payload(c.uid()),
         "recentAchievements": [dict(r) for r in recent],
+        "study": _study_payload(c.uid()),
     }
 
 
@@ -814,7 +953,10 @@ def r_profile(c):
     return {"user": db.public_user(u, extra=False), "achievements": [dict(a) for a in ach],
             "completedLessons": [dict(l) for l in lessons],
             "heatmap": db.heatmap(u["id"]) if (c.user and c.uid() == u["id"]) else [],
-            "counters": db.counters(u), "isMe": bool(c.user and c.uid() == u["id"])}
+            "counters": db.counters(u), "isMe": bool(c.user and c.uid() == u["id"]),
+            "portfolio": projects.portfolio(u["id"]),
+            "projects": projects.my_submissions(u["id"])[:6] if (c.user and c.uid() == u["id"]) else [],
+            "study": _study_payload(u["id"]) if (c.user and c.uid() == u["id"]) else None}
 
 
 @route("GET", r"/api/snippets", auth_required=True)
@@ -836,6 +978,105 @@ def r_snippet_del(c):
     return {"ok": True}
 
 
+# ============================================================ ТРЕКИ
+@route("GET", r"/api/tracks")
+def r_tracks(c):
+    return {"tracks": tracks.list_tracks(c.uid() if c.user else None)}
+
+
+@route("GET", r"/api/tracks/([a-z0-9-]+)")
+def r_track(c):
+    t = tracks.get_track(c.params[0], c.uid() if c.user else None)
+    if not t:
+        raise HttpError(404, "Трек не найден")
+    return {"track": t}
+
+
+@route("POST", r"/api/tracks/([a-z0-9-]+)/enroll", auth_required=True)
+def r_track_enroll(c):
+    t, err = tracks.enroll(c.uid(), c.params[0], c.body.get("deadline"))
+    if err:
+        raise HttpError(400, err)
+    return {"track": t}
+
+
+# ============================================================ ПРОЕКТЫ
+@route("GET", r"/api/projects")
+def r_projects(c):
+    return {"projects": projects.list_projects(c.uid() if c.user else None)}
+
+
+@route("GET", r"/api/projects/submissions", auth_required=True)
+def r_my_project_submissions(c):
+    return {"submissions": projects.my_submissions(c.uid()),
+            "portfolio": projects.portfolio(c.uid())}
+
+
+@route("GET", r"/api/projects/([a-z0-9-]+)")
+def r_project(c):
+    p = projects.get_project(c.params[0], c.uid() if c.user else None)
+    if not p:
+        raise HttpError(404, "Проект не найден")
+    return {"project": p}
+
+
+@route("POST", r"/api/projects/([a-z0-9-]+)/submit", auth_required=True)
+def r_project_submit(c):
+    code = c.body.get("code") or ""
+    repo = c.body.get("repoUrl") or ""
+    res, err = projects.submit(c.uid(), c.params[0], code, repo)
+    if err:
+        raise HttpError(400, err)
+    res["user"] = db.public_user(c.fresh())
+    return res
+
+
+# ============================================================ СООБЩЕСТВО
+@route("GET", r"/api/comments")
+def r_comments(c):
+    kind = c.query.get("targetKind") or "lesson"
+    tid = c.query.get("targetId") or ""
+    if not tid:
+        raise HttpError(400, "Не передан targetId")
+    return {"comments": community.comments(c.uid() if c.user else None, kind, tid)}
+
+
+@route("POST", r"/api/comments", auth_required=True)
+def r_comment_add(c):
+    kind, tid, body = c.need("targetKind", "targetId", "body")
+    res, err = community.add_comment(c.uid(), kind, tid, body, c.body.get("parentId"))
+    if err:
+        raise HttpError(400, err)
+    res["comments"] = community.comments(c.uid(), kind, tid)
+    return res
+
+
+@route("POST", r"/api/comments/(\d+)/vote", auth_required=True)
+def r_comment_vote(c):
+    res, err = community.vote(c.uid(), int(c.params[0]), c.body.get("value", 1))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/comments/(\d+)/report", auth_required=True)
+def r_comment_report(c):
+    res, err = community.report(c.uid(), "comment", c.params[0], c.body.get("reason") or "")
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("GET", r"/api/notifications", auth_required=True)
+def r_notifications(c):
+    return community.notifications(c.uid(), c.query.get("limit") or 30)
+
+
+@route("POST", r"/api/notifications/read", auth_required=True)
+def r_notifications_read(c):
+    return community.mark_read(c.uid(), c.body.get("ids"))
+
+
 # ============================================================ ADMIN
 def admin_required_stats():
     return {
@@ -848,6 +1089,11 @@ def admin_required_stats():
         "correct": db.one("SELECT COUNT(*) c FROM attempts WHERE correct=1")["c"],
         "completed": db.one("SELECT COUNT(*) c FROM progress WHERE completed=1")["c"],
         "runs": sum(db.counters(u)["runs"] for u in db.q("SELECT counters FROM users")),
+        "examAttempts": db.one("SELECT COUNT(*) c FROM exam_attempts")["c"],
+        "reviewItems": db.one("SELECT COUNT(*) c FROM review_items")["c"],
+        "projectSubs": db.one("SELECT COUNT(*) c FROM project_submissions")["c"],
+        "comments": db.one("SELECT COUNT(*) c FROM comments WHERE hidden=0")["c"],
+        "reports": db.one("SELECT COUNT(*) c FROM reports WHERE status='open'")["c"],
     }
 
 
@@ -1021,6 +1267,33 @@ def r_admin_user_edit(c):
     if "xp" in c.body:
         db.ex("UPDATE users SET xp=? WHERE id=?", (max(0, int(c.body["xp"])), uid))
     return {"ok": True}
+
+
+@route("GET", r"/api/admin/projects/submissions", admin=True)
+def r_admin_project_subs(c):
+    return {"submissions": projects.admin_submissions(c.query.get("status"))}
+
+
+@route("PATCH", r"/api/admin/projects/submissions/(\d+)", admin=True)
+def r_admin_project_review(c):
+    res, err = projects.review_submission(int(c.params[0]), c.body.get("status"),
+                                         c.body.get("score"), c.body.get("feedback") or "")
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("GET", r"/api/admin/reports", admin=True)
+def r_admin_reports(c):
+    return {"reports": community.admin_reports()}
+
+
+@route("POST", r"/api/admin/reports/(\d+)/moderate", admin=True)
+def r_admin_report_moderate(c):
+    res, err = community.moderate(int(c.params[0]), c.body.get("action"))
+    if err:
+        raise HttpError(400, err)
+    return res
 
 
 @route("GET", r"/api/admin/export", admin=True)

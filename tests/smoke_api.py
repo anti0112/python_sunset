@@ -255,7 +255,10 @@ def main():
         if row:
             uid = row[0]
             for table in ("progress", "attempts", "activity", "user_achievements",
-                          "user_quests", "dailies", "inventory", "raid_hits"):
+                          "user_quests", "dailies", "inventory", "raid_hits",
+                          "exam_attempts", "review_items", "user_skills", "ai_requests",
+                          "project_submissions", "track_enrollments", "notifications",
+                          "comments", "comment_votes", "reports", "snippets"):
                 con.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
             con.execute("DELETE FROM users WHERE id=?", (uid,))
             con.commit()

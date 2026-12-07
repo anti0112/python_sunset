@@ -218,6 +218,8 @@
         <div class="hud-stat hud-level"><span class="hud-ico">🎯</span><div><b>${u.level}</b><span>уровень</span><small>${fmt(u.toNext)} XP до ${u.level + 1}</small></div></div>
       </div>
 
+      ${studyStrip(d.study)}
+
       <div class="dash-grid">
         <section class="card quest-board">
           <div class="card-head">
@@ -265,12 +267,53 @@
           <div class="quick-grid">
             <a class="quick-tile qt-coral" href="courses.html"><span>📚</span><b>Курсы</b><small>Пошаговые уроки</small></a>
             <a class="quick-tile qt-mint" href="playground.html"><span>💻</span><b>Песочница</b><small>Свой код</small></a>
+            <a class="quick-tile qt-coral" href="tracks.html"><span>🗺️</span><b>Треки</b><small>Цель и маршрут</small></a>
+            <a class="quick-tile qt-mint" href="projects.html"><span>🧩</span><b>Проекты</b><small>В портфолио</small></a>
+            <a class="quick-tile qt-coral" href="errors.html"><span>📕</span><b>Ошибки</b><small>Повторение</small></a>
           </div>
         </section>
       </div>`;
 
     $$('[data-goto]', box).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.goto); }));
     bindQuestActions(box, loaders.dashboard);
+  }
+
+  function studyStrip(st) {
+    if (!st) return '';
+    const rev = st.review || {};
+    const weak = st.weakNumbers || [];
+    const trend = st.trend || [];
+    const max = Math.max(1, ...trend.map(t => t.total || 0));
+    return `<section class="card" style="margin-bottom:22px">
+      <div class="card-head">
+        <div><span class="tiny muted">Аналитика обучения</span><h2>🎯 Учёба без слепых зон</h2></div>
+        <a class="btn btn-small btn-ghost" href="errors.html">Тетрадь ошибок →</a>
+      </div>
+      <div class="study-grid">
+        <div class="study-stat coral"><b>${Math.round((st.accuracy || 0) * 100)}%</b><span>точность в тренажёре</span></div>
+        <div class="study-stat yellow"><b>${fmt(rev.due || 0)}</b><span>пора повторить</span></div>
+        <div class="study-stat mint"><b>${fmt(st.solvedUnique || 0)}</b><span>уникальных заданий</span></div>
+      </div>
+      <div class="row between" style="margin-top:16px;flex-wrap:wrap;gap:14px;align-items:flex-end">
+        <div style="flex:1;min-width:220px">
+          ${weak.length ? `<div class="tiny muted" style="margin-bottom:6px">Слабые номера</div>
+            <div class="weak-list">${weak.map(w =>
+              `<a class="weak-chip" href="practice.html?number=${w.ege}"><b>№${w.ege}</b><span>${Math.round((w.accuracy || 0) * 100)}%</span></a>`).join('')}</div>`
+            : `<div class="tiny muted">Слабых номеров пока нет — реши больше заданий, и аналитика найдёт пробелы.</div>`}
+        </div>
+        <div style="flex:1;min-width:180px">
+          <div class="tiny muted">Попытки за неделю</div>
+          <div class="trend-bars">
+            ${trend.map(t => `<i class="${t.total ? '' : 'miss'}" style="height:${Math.max(5, Math.round((t.total || 0) / max * 100))}%" title="${t.day}: ${t.total || 0} попыток"></i>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap">
+        <a class="btn btn-sm btn-coral" href="practice.html?mode=review">📕 Повторить (${rev.due || 0})</a>
+        <a class="btn btn-sm" href="practice.html?mode=adaptive">🧠 Адаптивная тренировка</a>
+        <a class="btn btn-sm" href="tracks.html">🗺️ Мой трек</a>
+      </div>
+    </section>`;
   }
 
   function dailyRow(q) {

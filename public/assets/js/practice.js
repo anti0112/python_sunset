@@ -5,11 +5,16 @@
   const STATS_KEY = 'pq_exam_stats';
 
   const DIFF = { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
-  const MODE_LABEL = { single: 'Одно задание', drill: 'Серия', variant: 'Вариант' };
+  const MODE_LABEL = {
+    single: 'Одно задание', drill: 'Серия', variant: 'Вариант',
+    adaptive: 'Адаптив', review: 'Повторение',
+  };
   const MODE_HINT = {
     single: 'Нажми на номер задания — получишь одну задачу с автопроверкой.',
     drill: 'Выбери номер — получишь несколько задач этого типа подряд.',
     variant: 'Собери вариант из разных номеров: реальные задания КЕГЭ и/или задачи генератора.',
+    adaptive: 'Тренажёр сам подберёт номера: больше шансов у слабых тем и просроченных повторений.',
+    review: 'Задания из тетради ошибок, которые пора повторить. Верный ответ увеличивает интервал.',
   };
 
   let numbers = [];
@@ -35,6 +40,7 @@
     await loadCatalog();
     setMode('single');
     renderProgress();
+    renderStudySide();
     await startInitial();
   }
 
@@ -101,6 +107,41 @@
     badge.textContent = total ? `Банк КЕГЭ: ${total} заданий` : 'Банк КЕГЭ: генератор';
   }
 
+  async function renderStudySide() {
+    const reviewBox = $('#review-box');
+    const weakBox = $('#weak-box');
+    if (!PQ.user) {
+      if (reviewBox) reviewBox.style.display = 'none';
+      if (weakBox) weakBox.style.display = 'none';
+      return;
+    }
+    try {
+      const ov = await PQ.get('/api/analytics/overview');
+      const rev = ov.review || {};
+      if (reviewBox) {
+        reviewBox.style.display = '';
+        $('#review-due').textContent = `${rev.due || 0} сегодня`;
+        const total = rev.total || 0;
+        const learned = rev.learned || 0;
+        $('#review-bar').style.width = (total ? Math.round(learned / total * 100) : 0) + '%';
+        $('#review-note').textContent = total
+          ? `В очереди ${total} · освоено ${learned} · на неделе ${rev.soon || 0}`
+          : 'Пока пусто: ошибки появятся после решения заданий.';
+      }
+      const weak = ov.weakNumbers || [];
+      if (weakBox) {
+        weakBox.style.display = weak.length ? '' : 'none';
+        $('#weak-list').innerHTML = weak.map(w =>
+          `<button type="button" class="weak-chip" data-ege="${w.ege}">
+             <b>№${w.ege}</b><span>${Math.round((w.accuracy || 0) * 100)}%</span>
+           </button>`).join('');
+      }
+    } catch (e) {
+      if (reviewBox) reviewBox.style.display = 'none';
+      if (weakBox) weakBox.style.display = 'none';
+    }
+  }
+
   function availableRows() {
     return numbers.filter(r => {
       if (source === 'real') return r.real > 0;
@@ -142,7 +183,7 @@
 
   /* --------------------------------------------------------------- modes */
   function setMode(next) {
-    if (!['single', 'drill', 'variant'].includes(next)) next = 'single';
+    if (!['single', 'drill', 'variant', 'adaptive', 'review'].includes(next)) next = 'single';
     mode = next;
     document.querySelectorAll('#mode-tabs [data-mode]').forEach(b => {
       b.classList.toggle('active', b.dataset.mode === mode);
@@ -150,10 +191,16 @@
     const hint = $('#mode-hint');
     if (hint) hint.textContent = MODE_HINT[mode];
 
+    const auto = ['variant', 'adaptive', 'review'].includes(mode);
     const typeCard = $('#type-card');
     const variantControls = $('#variant-controls');
-    if (typeCard) typeCard.style.display = mode === 'variant' ? 'none' : '';
-    if (variantControls) variantControls.style.display = mode === 'variant' ? '' : 'none';
+    if (typeCard) typeCard.style.display = auto ? 'none' : '';
+    if (variantControls) variantControls.style.display = auto ? '' : 'none';
+    const start = $('#start-variant');
+    if (start) start.textContent = mode === 'adaptive' ? 'Собрать адаптив'
+      : mode === 'review' ? 'Повторить ошибки' : 'Собрать вариант';
+    const sourceField = $('#source-select');
+    if (sourceField) sourceField.closest('.exam-field').style.opacity = mode === 'review' ? '.45' : '1';
 
     refreshCountOptions();
   }
@@ -174,6 +221,12 @@
     if (mode === 'variant') {
       max = availableRows().length || 1;
       if (label) label.textContent = 'Заданий в варианте';
+    } else if (mode === 'adaptive') {
+      max = Math.min(27, availableRows().length || 10);
+      if (label) label.textContent = 'Заданий в подборке';
+    } else if (mode === 'review') {
+      max = 20;
+      if (label) label.textContent = 'Сколько повторить';
     } else {
       const row = numbers.find(r => r.ege === selected);
       if (source === 'real') max = row ? Math.max(1, row.real) : 1;
@@ -203,8 +256,13 @@
       const numBtn = e.target.closest('#type-grid [data-ege]');
       if (numBtn && !numBtn.disabled) { pickNumber(Number(numBtn.dataset.ege)); return; }
 
+      const weakBtn = e.target.closest('#weak-list [data-ege]');
+      if (weakBtn) { setMode('single'); pickNumber(Number(weakBtn.dataset.ege)); return; }
+
       if (e.target.closest('#random-btn')) { startRandom(); return; }
-      if (e.target.closest('#start-variant')) { startVariant(); return; }
+      if (e.target.closest('#start-variant')) { startAuto(); return; }
+
+      if (e.target.closest('#ai-explain')) { explainCurrent(); return; }
 
       const goto = e.target.closest('[data-goto]');
       if (goto && session) { goTo(Number(goto.dataset.goto)); return; }
@@ -247,10 +305,18 @@
 
   function startRandom() {
     if (mode === 'variant') { startVariant(); return; }
+    if (mode === 'adaptive') { startAdaptive(); return; }
+    if (mode === 'review') { startReview(); return; }
     const pool = availableRows();
     if (!pool.length) { toast('Для этого источника нет заданий', 'error'); return; }
     const row = pool[Math.floor(Math.random() * pool.length)];
     pickNumber(row.ege);
+  }
+
+  function startAuto() {
+    if (mode === 'adaptive') startAdaptive();
+    else if (mode === 'review') startReview();
+    else startVariant();
   }
 
   function startVariant() {
@@ -258,9 +324,25 @@
     startSession('variant', null, selectedCount());
   }
 
+  function startAdaptive() {
+    if (!availableRows().length) { toast('Для этого источника нет заданий', 'error'); return; }
+    if (!PQ.user) { toast('Войди в аккаунт — адаптив опирается на твои ошибки', 'error'); return; }
+    startSession('adaptive', null, selectedCount());
+  }
+
+  function startReview() {
+    if (!PQ.user) {
+      toast('Войди в аккаунт, чтобы повторять ошибки', 'error');
+      return;
+    }
+    startSession('review', null, selectedCount());
+  }
+
   function repeatSession() {
     if (!session) { startRandom(); return; }
     if (session.mode === 'variant') startVariant();
+    else if (session.mode === 'adaptive') startAdaptive();
+    else if (session.mode === 'review') startReview();
     else if (session.mode === 'drill') startSession('drill', selected, selectedCount());
     else if (selected != null) startSession('single', selected, 1);
     else startRandom();
@@ -273,6 +355,9 @@
 
   async function startInitial() {
     const params = PQ.params();
+    const wantedMode = params.get('mode');
+    if (wantedMode === 'review') { setMode('review'); startReview(); return; }
+    if (wantedMode === 'adaptive') { setMode('adaptive'); startAdaptive(); return; }
     const wanted = Number(params.get('number') || params.get('ege'));
     if (wanted && numbers.some(r => r.ege === wanted)) {
       pickNumber(wanted);
@@ -296,15 +381,18 @@
       card.innerHTML = `<div class="loading-box"><span class="ico">🎲</span> Собираем задания и проверяем условия...</div>`;
     }
     try {
+      const sessionId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const d = await PQ.post('/api/exam/session', {
-        mode: nextMode, number, count, source,
+        mode: nextMode, number, count, source, sessionId,
       });
       session = {
         mode: d.mode || nextMode,
         source: d.source || source,
+        sessionId: d.sessionId || sessionId,
         tasks: d.tasks || [],
         index: 0,
         answers: {},
+        startedAt: {},
       };
       if (!session.tasks.length) throw new Error('Не удалось собрать задания');
       const firstSession = !document.body.dataset.examStarted;
@@ -331,6 +419,12 @@
   /* ------------------------------------------------------------- session */
   function cur() {
     return session && session.tasks[session.index] ? session.tasks[session.index] : null;
+  }
+
+  function secondsFor(task) {
+    if (!session) return 0;
+    const started = session.startedAt[task.token] || Date.now();
+    return Math.max(1, Math.min(3600, Math.round((Date.now() - started) / 1000)));
   }
 
   function goTo(index) {
@@ -367,9 +461,10 @@
     const t = cur();
     if (!t) { card.innerHTML = '<div class="empty"><p>Задание не найдено.</p></div>'; return; }
 
-    const multi = session.tasks.length > 1;
+    const multi = session.tasks.length > 1 || session.mode === 'review';
     const a = session.answers[t.token] || {};
     const isText = t.answerKind === 'text';
+    if (!session.startedAt[t.token]) session.startedAt[t.token] = Date.now();
 
     card.innerHTML = `
       ${multi ? renderSessionNav() : ''}
@@ -473,6 +568,7 @@
         <div><b>Ответ: ${esc(a.answer)}</b>
           <div style="margin-top:6px;font-weight:600;line-height:1.7">${a.explanation || ''}</div>
           <div class="tiny muted" style="margin-top:8px">Разбор открыт — награда за эту задачу не начисляется.</div>
+          <button class="btn btn-sm mt" id="ai-explain" type="button" data-token="${esc(a.token || '')}">🤖 Объясни ошибку</button>
         </div>
       </div>`;
     }
@@ -580,7 +676,9 @@
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Проверяем...'; }
     busy = true;
     try {
-      const d = await PQ.post('/api/exam/check', { token: t.token, answer: value });
+      const d = await PQ.post('/api/exam/check', {
+        token: t.token, answer: value, seconds: secondsFor(t),
+      });
       if (d.correct) {
         session.answers[t.token] = {
           correct: true, answer: d.answer, explanation: d.explanation,
@@ -589,16 +687,19 @@
         renderSession();
       } else {
         const a = session.answers[t.token] || {};
-        session.answers[t.token] = Object.assign(a, { wrong: true });
+        session.answers[t.token] = Object.assign(a, { wrong: true, given: value });
         window.UI.sound.play('bad');
         $('#feedback').innerHTML = `<div class="alert warn">
           <div class="ico">🤔</div>
-          <div><b>Пока не сходится.</b><br>${esc(d.hint || 'Проверьте вычисления или откройте разбор.')}</div>
+          <div><b>Пока не сходится.</b><br>${esc(d.hint || 'Проверьте вычисления или откройте разбор.')}
+            <button class="btn btn-sm mt" id="ai-explain" type="button" data-token="${esc(t.token)}">🤖 Объясни ошибку</button>
+          </div>
         </div>`;
         if (btn) { btn.disabled = false; btn.textContent = 'Проверить'; }
         input.focus({ preventScroll: true });
         input.select();
         updateChips();
+        if (PQ.user) renderStudySide();
       }
     } catch (e) {
       toast(e.message, 'error');
@@ -627,6 +728,7 @@
     renderProgress();
     renderNumbers();
     paintActiveNumber();
+    renderStudySide();
   }
 
   async function doReveal() {
@@ -635,14 +737,41 @@
     const btn = $('#reveal-btn');
     if (btn) btn.disabled = true;
     try {
-      const d = await PQ.post('/api/exam/reveal', { token: t.token });
+      const d = await PQ.post('/api/exam/reveal', { token: t.token, seconds: secondsFor(t) });
       session.answers[t.token] = {
-        revealed: true, answer: d.answer, explanation: d.explanation,
+        revealed: true, answer: d.answer, explanation: d.explanation, token: t.token,
       };
       renderSession();
+      renderStudySide();
     } catch (e) {
       toast(e.message, 'error');
       if (btn) btn.disabled = false;
+    }
+  }
+
+  async function explainCurrent() {
+    const t = cur();
+    if (!t) return;
+    const btn = $('#ai-explain');
+    const given = (session.answers[t.token] || {}).given || '';
+    if (btn) { btn.disabled = true; btn.textContent = '🤖 Думаю...'; }
+    try {
+      const d = await PQ.post('/api/ai/explain', { token: t.token, answer: given });
+      const fb = $('#feedback');
+      if (!fb) return;
+      const note = d.note ? `<div class="tiny muted" style="margin-top:8px">${esc(d.note)}</div>` : '';
+      fb.innerHTML += `<div class="alert info" style="margin-top:10px">
+        <div class="ico">🤖</div>
+        <div><b>AI-тьютор${d.source === 'fallback' ? ' · умная подсказка' : ''}</b>
+          <div style="margin-top:6px;font-weight:600;line-height:1.7">${d.text || ''}</div>${note}
+        </div>
+      </div>`;
+      renderMath($('#feedback'));
+      const stale = fb.querySelector('#ai-explain');
+      if (stale) stale.remove();
+    } catch (e) {
+      toast(e.message, 'error');
+      if (btn) { btn.disabled = false; btn.textContent = '🤖 Объясни ошибку'; }
     }
   }
 

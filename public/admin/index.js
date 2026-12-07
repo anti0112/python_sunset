@@ -51,6 +51,11 @@
         ${stat('✅', fmt(s.correct), 'ВЕРНЫХ')}
         ${stat('🏁', fmt(s.completed), 'ПРОЙДЕНО')}
         ${stat('⚡', fmt(s.runs), 'ЗАПУСКОВ КОДА')}
+        ${stat('🧠', fmt(s.examAttempts || 0), 'ПОПЫТОК ЕГЭ')}
+        ${stat('📕', fmt(s.reviewItems || 0), 'В ПОВТОРЕНИИ')}
+        ${stat('🧩', fmt(s.projectSubs || 0), 'РАБОТ В ПОРТФОЛИО')}
+        ${stat('💬', fmt(s.comments || 0), 'КОММЕНТАРИЕВ')}
+        ${stat('🚩', fmt(s.reports || 0), 'ОТКРЫТЫХ ЖАЛОБ')}
       </div>
 
       <div class="dashboard-grid">

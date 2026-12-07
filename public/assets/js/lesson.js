@@ -44,6 +44,7 @@
     goToPage(startPage());
     updateProgress();
     wireGlobal();
+    if (window.PQComments) window.PQComments.mount($('#lesson-comments'), 'lesson', lessonId);
   }
 
   function fail(msg) {
@@ -168,7 +169,7 @@
             return res.correct;
           },
           onSolved: res => { afterSolve(res); markPageRead(i); },
-          onWrong: () => { },
+          onWrong: () => { attachAiExplain(b.id); },
           onHint: () => getHint(b.id),
         });
       } else {
@@ -378,6 +379,39 @@
     if (res.cost) toast(`Подсказка открыта · −${res.cost} энергии`, 'info');
     else if (res.freeTicket) toast('Использована шпаргалка', 'info');
     return res.hint;
+  }
+
+  function attachAiExplain(blockId) {
+    const root = Array.from(document.querySelectorAll('.quiz-scroll'))
+      .find(x => String(x.dataset.block) === String(blockId));
+    if (!root) return;
+    const fb = root.querySelector('.quiz-feedback');
+    if (!fb || fb.querySelector('[data-ai-explain]')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm mt';
+    btn.dataset.aiExplain = '';
+    btn.textContent = '🤖 Объясни ошибку';
+    fb.appendChild(btn);
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = '🤖 Думаю...';
+      try {
+        const d = await PQ.post('/api/ai/explain', { lessonId, blockId });
+        const out = document.createElement('div');
+        out.className = 'alert info';
+        out.style.marginTop = '10px';
+        const note = d.note ? `<div class="tiny muted" style="margin-top:8px">${esc(d.note)}</div>` : '';
+        out.innerHTML = `<div class="ico">🤖</div><div><b>AI-тьютор${d.source === 'fallback' ? ' · умная подсказка' : ''}</b>
+          <div style="margin-top:6px;font-weight:600;line-height:1.7">${d.text || ''}</div>${note}</div>`;
+        fb.insertAdjacentElement('afterend', out);
+        btn.remove();
+      } catch (e) {
+        toast(e.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '🤖 Объясни ошибку';
+      }
+    };
   }
 
   function afterSolve(res) {

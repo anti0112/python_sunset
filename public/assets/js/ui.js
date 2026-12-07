@@ -168,7 +168,10 @@
       label: 'Учёба', items: [
         { page: 'dashboard', ico: '🏠', label: 'Кабинет', href: 'dashboard.html' },
         { page: 'lessons', ico: '📚', label: 'Курсы', href: 'courses.html' },
+        { page: 'tracks', ico: '🗺️', label: 'Треки', href: 'tracks.html' },
+        { page: 'projects', ico: '🧩', label: 'Проекты', href: 'projects.html' },
         { page: 'practice', ico: '🧠', label: 'Тренажёр ЕГЭ', href: 'practice.html' },
+        { page: 'errors', ico: '📕', label: 'Тетрадь ошибок', href: 'errors.html' },
         { page: 'playground', ico: '💻', label: 'Песочница', href: 'playground.html' },
       ]
     },
@@ -193,7 +196,12 @@
     practice: ['Тренажёр ЕГЭ', 'Практика'],
     playground: ['Песочница', 'Python в браузере'],
     profile: ['Профиль', 'Твой герой'],
+    tracks: ['Карьерные треки', 'Цель и путь'],
+    projects: ['Проекты', 'Портфолио'],
+    errors: ['Тетрадь ошибок', 'Повторение'],
+    notifications: ['Уведомления', 'События'],
   };
+
 
   const boosterName = { xp: 'XP ×2', gold: 'Золото ×2', damage: 'Урон +50%', shield: 'Щит серии' };
   let boosterTimer = null;
@@ -267,6 +275,7 @@
             <span class="hud-chip gem" title="Гемы">💎 <b id="sb-gems">0</b></span>
             <span class="hud-chip fire" title="Серия">🔥 <b id="sb-streak">0</b></span>
           </div>`}
+          ${guest ? '' : `<a class="appbar-bell" id="appbar-bell" href="${base}notifications.html" title="Уведомления">🔔<span id="bell-count" class="hidden"></span></a>`}
           ${guest ? '' : `<a class="appbar-avatar" id="hero-mini" href="${base}profile.html" title="Профиль героя"></a>`}
         </div>`;
     }
@@ -326,12 +335,23 @@
 
     PQ.onUser(renderHero);
     if (PQ.user) renderHero(PQ.user);
+    if (!guest) loadBell();
     clearInterval(boosterTimer);
     if (!guest) boosterTimer = setInterval(() => { if (PQ.user) renderRailBonus(PQ.user); }, 30000);
   }
 
-  function renderRailBonus(u) {
-    const box = $('#rail-bonus');
+  async function loadBell() {
+    const dot = $('#bell-count');
+    if (!dot || !PQ.token) return;
+    try {
+      const d = await PQ.get('/api/notifications?limit=1');
+      const n = Number(d.unread || 0);
+      dot.textContent = n > 9 ? '9+' : String(n);
+      dot.classList.toggle('hidden', !n);
+    } catch (e) { /* тихо */ }
+  }
+
+  function renderRailBonus(u) {    const box = $('#rail-bonus');
     if (!box) return;
     const now = Date.now();
     const active = Object.entries(u.boosters || {})
