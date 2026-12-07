@@ -1096,12 +1096,26 @@ def _generated_task(number, rng):
         return None
 
 
-def build_tasks(mode="single", number=None, count=1, source="mixed", rng=None):
+def task_for_number(number, source="mixed", rng=None, exclude=None):
+    """Одно задание выбранного номера из реального банка или генератора."""
+    rng = rng or random
+    task = None
+    if source in ("real", "mixed"):
+        items = exam_bank.sample(number, 1, rng, exclude=exclude)
+        if items:
+            task = exam_bank.to_exam_task(items[0])
+    if task is None and source in ("generated", "mixed"):
+        task = _generated_task(number, rng)
+    return task
+
+
+def build_tasks(mode="single", number=None, count=1, source="mixed", rng=None, numbers=None):
     """Собирает набор заданий для режимов: одно, серия, вариант.
 
     * single  — одно задание (случайное или выбранного номера);
     * drill   — count заданий одного номера;
-    * variant — count заданий разных номеров.
+    * variant — count заданий разных номеров;
+    * numbers — явный список номеров (например, адаптивная подборка).
     """
     rng = rng or random
     mode = mode if mode in ("single", "drill", "variant") else "single"
@@ -1143,17 +1157,19 @@ def build_tasks(mode="single", number=None, count=1, source="mixed", rng=None):
     pool = available_numbers(source)
     if not pool:
         raise ValueError("Нет доступных заданий")
-    count = min(count, len(pool))
-    picked = rng.sample(pool, count)
+    if numbers:
+        picked = [int(n) for n in numbers if int(n) in pool]
+        seen = set()
+        picked = [n for n in picked if not (n in seen or seen.add(n))]
+        if not picked:
+            raise ValueError("Нет доступных заданий для выбранных номеров")
+    else:
+        picked = rng.sample(pool, min(count, len(pool)))
+    count = min(count, len(picked))
+    picked = picked[:count]
     tasks = []
     for n in picked:
-        task = None
-        if source in ("real", "mixed"):
-            items = exam_bank.sample(n, 1, rng)
-            if items:
-                task = exam_bank.to_exam_task(items[0])
-        if task is None and source in ("generated", "mixed"):
-            task = _generated_task(n, rng)
+        task = task_for_number(n, source, rng)
         if task is not None:
             tasks.append(task)
     if not tasks:

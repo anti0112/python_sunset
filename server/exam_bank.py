@@ -116,6 +116,7 @@ def to_exam_task(item):
         "explanation": explanation,
         "params": {},
         "answer_kind": item["answer_kind"],
+        "task_id": str(item.get("id") or ""),
         "type": f"kege{item['number']}",
         "ege": item["number"],
         "title": item["title"],
