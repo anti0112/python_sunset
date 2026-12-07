@@ -59,23 +59,26 @@ def seed_admin():
 
 def load_courses():
     import course_basics, course_data, course_errors, course_oop, course_stdlib, course_algo, course_projects
+    import course_git, course_sql, course_web
     return [course_basics.COURSE, course_data.COURSE, course_errors.COURSE, course_oop.COURSE,
-            course_stdlib.COURSE, course_algo.COURSE, course_projects.COURSE]
+            course_stdlib.COURSE, course_algo.COURSE, course_projects.COURSE,
+            course_git.COURSE, course_sql.COURSE, course_web.COURSE]
 
 
 def seed_courses(force=False):
-    existing = db.one("SELECT COUNT(*) c FROM courses")["c"]
-    if existing and not force:
-        return 0
     if force:
         db.ex("DELETE FROM lessons")
         db.ex("DELETE FROM courses")
     total = 0
+    order = db.one("SELECT COALESCE(MAX(order_idx),-1)+1 n FROM courses")["n"]
     for ci, c in enumerate(load_courses()):
+        if not force and db.one("SELECT id FROM courses WHERE title=?", (c["title"],)):
+            continue
         cur = db.ex("""INSERT INTO courses(slug,title,icon,description,difficulty,required_level,order_idx,published,created_at,updated_at)
                        VALUES(?,?,?,?,?,?,?,1,?,?)""",
                     (slugify(c["title"], ci), c["title"], c["icon"], c["description"], c["difficulty"],
-                     c["requiredLevel"], ci, db.now(), db.now()))
+                     c["requiredLevel"], order, db.now(), db.now()))
+        order += 1
         cid = cur.lastrowid
         for li, ls in enumerate(c["lessons"]):
             raw = list(ls["blocks"])
@@ -95,12 +98,24 @@ def seed_courses(force=False):
     return total
 
 
+def seed_tracks():
+    import tracks
+    tracks.seed()
+
+
+def seed_projects():
+    import projects
+    projects.seed()
+
+
 def run(force_content=False):
     db.init()
     db.ex("UPDATE users SET streak=1 WHERE streak=0 AND last_active IS NOT NULL")
     seed_catalog()
     seed_admin()
     n = seed_courses(force=force_content)
+    seed_tracks()
+    seed_projects()
     return n
 
 

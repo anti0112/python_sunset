@@ -138,6 +138,112 @@ CREATE TABLE IF NOT EXISTS snippets(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER, title TEXT, code TEXT, created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS exam_attempts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  ege INTEGER, task_key TEXT, source TEXT, session_id TEXT,
+  answer TEXT, correct INTEGER, seconds INTEGER DEFAULT 0,
+  hint_used INTEGER DEFAULT 0, created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_exam_attempts_user ON exam_attempts(user_id, created_at);
+CREATE TABLE IF NOT EXISTS review_items(
+  user_id INTEGER NOT NULL,
+  item_key TEXT NOT NULL,
+  ege INTEGER, topic TEXT, source TEXT, task_json TEXT NOT NULL,
+  interval_days INTEGER DEFAULT 1, ease REAL DEFAULT 2.5,
+  reps INTEGER DEFAULT 0, lapses INTEGER DEFAULT 0,
+  due_at TEXT, last_result INTEGER, created_at TEXT, updated_at TEXT,
+  PRIMARY KEY(user_id, item_key)
+);
+CREATE INDEX IF NOT EXISTS idx_review_due ON review_items(user_id, due_at);
+CREATE TABLE IF NOT EXISTS user_skills(
+  user_id INTEGER NOT NULL,
+  skill TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
+  correct INTEGER DEFAULT 0,
+  seconds INTEGER DEFAULT 0,
+  updated_at TEXT,
+  PRIMARY KEY(user_id, skill)
+);
+CREATE TABLE IF NOT EXISTS ai_requests(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER, kind TEXT, model TEXT, ok INTEGER DEFAULT 1,
+  cache_key TEXT, prompt_tokens INTEGER DEFAULT 0, reply_tokens INTEGER DEFAULT 0,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS ai_cache(
+  cache_key TEXT PRIMARY KEY,
+  response TEXT NOT NULL,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS tracks(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  title TEXT, icon TEXT, goal TEXT, description TEXT,
+  level TEXT, hours INTEGER DEFAULT 0, order_idx INTEGER DEFAULT 0, published INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS track_items(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  track_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  ref TEXT,
+  title TEXT, note TEXT, order_idx INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS track_enrollments(
+  user_id INTEGER NOT NULL,
+  track_id INTEGER NOT NULL,
+  deadline TEXT, created_at TEXT,
+  PRIMARY KEY(user_id, track_id)
+);
+CREATE TABLE IF NOT EXISTS projects(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  title TEXT, icon TEXT, level TEXT, description TEXT,
+  skills TEXT DEFAULT '[]', stages TEXT DEFAULT '[]', rubric TEXT DEFAULT '[]',
+  starter_code TEXT DEFAULT '', tests TEXT DEFAULT '[]', reward_xp INTEGER DEFAULT 120,
+  reward_gold INTEGER DEFAULT 40, order_idx INTEGER DEFAULT 0, published INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS project_submissions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  project_id INTEGER NOT NULL,
+  code TEXT DEFAULT '', repo_url TEXT DEFAULT '',
+  status TEXT DEFAULT 'pending',
+  score INTEGER DEFAULT 0, feedback TEXT DEFAULT '',
+  checks TEXT DEFAULT '[]',
+  created_at TEXT, updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS comments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  target_kind TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  parent_id INTEGER,
+  body TEXT NOT NULL,
+  hidden INTEGER DEFAULT 0,
+  score INTEGER DEFAULT 0,
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target_kind, target_id, created_at);
+CREATE TABLE IF NOT EXISTS comment_votes(
+  comment_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  value INTEGER DEFAULT 1,
+  PRIMARY KEY(comment_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS notifications(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  kind TEXT, title TEXT, body TEXT, link TEXT,
+  read INTEGER DEFAULT 0, created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read, created_at);
+CREATE TABLE IF NOT EXISTS reports(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  target_kind TEXT, target_id TEXT,
+  reason TEXT, status TEXT DEFAULT 'open', created_at TEXT
+);
 """
 
 
