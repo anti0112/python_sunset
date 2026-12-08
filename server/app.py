@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "content"))
 import ai        # noqa: E402
 import analytics  # noqa: E402
 import auth      # noqa: E402
+import classrooms  # noqa: E402
 import community  # noqa: E402
 import db        # noqa: E402
 import exam      # noqa: E402
@@ -1077,6 +1078,98 @@ def r_notifications_read(c):
     return community.mark_read(c.uid(), c.body.get("ids"))
 
 
+# ============================================================ КЛАССЫ УЧИТЕЛЯ
+@route("GET", r"/api/classrooms/options", auth_required=True)
+def r_classrooms_options(c):
+    return classrooms.options()
+
+
+@route("GET", r"/api/classrooms", auth_required=True)
+def r_classrooms(c):
+    return classrooms.list_for(c.uid())
+
+
+@route("POST", r"/api/classrooms", auth_required=True)
+def r_classroom_create(c):
+    res, err = classrooms.create(c.user, c.body.get("name"), c.body.get("subject"),
+                                 c.body.get("description") or "")
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/classrooms/join", auth_required=True)
+def r_classroom_join(c):
+    res, err = classrooms.join(c.user, c.body.get("code"))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("GET", r"/api/classrooms/(\d+)", auth_required=True)
+def r_classroom(c):
+    res, err = classrooms.get(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(404 if "не найден" in err else 403, err)
+    return res
+
+
+@route("PATCH", r"/api/classrooms/(\d+)", auth_required=True)
+def r_classroom_update(c):
+    res, err = classrooms.update(c.uid(), int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("DELETE", r"/api/classrooms/(\d+)", auth_required=True)
+def r_classroom_delete(c):
+    res, err = classrooms.delete(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/classrooms/(\d+)/rotate-code", auth_required=True)
+def r_classroom_rotate(c):
+    res, err = classrooms.rotate_code(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/classrooms/(\d+)/leave", auth_required=True)
+def r_classroom_leave(c):
+    res, err = classrooms.leave(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/classrooms/(\d+)/members/(\d+)/remove", auth_required=True)
+def r_classroom_remove_member(c):
+    res, err = classrooms.remove_member(c.uid(), int(c.params[0]), int(c.params[1]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/classrooms/(\d+)/assignments", auth_required=True)
+def r_classroom_assign(c):
+    res, err = classrooms.add_assignment(c.uid(), int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("DELETE", r"/api/classrooms/(\d+)/assignments/(\d+)", auth_required=True)
+def r_classroom_assign_delete(c):
+    res, err = classrooms.delete_assignment(c.uid(), int(c.params[0]), int(c.params[1]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
 # ============================================================ ADMIN
 def admin_required_stats():
     return {
@@ -1094,6 +1187,9 @@ def admin_required_stats():
         "projectSubs": db.one("SELECT COUNT(*) c FROM project_submissions")["c"],
         "comments": db.one("SELECT COUNT(*) c FROM comments WHERE hidden=0")["c"],
         "reports": db.one("SELECT COUNT(*) c FROM reports WHERE status='open'")["c"],
+        "classrooms": db.one("SELECT COUNT(*) c FROM classrooms")["c"],
+        "classMembers": db.one("SELECT COUNT(*) c FROM classroom_members")["c"],
+        "classAssignments": db.one("SELECT COUNT(*) c FROM classroom_assignments")["c"],
     }
 
 
@@ -1291,6 +1387,19 @@ def r_admin_reports(c):
 @route("POST", r"/api/admin/reports/(\d+)/moderate", admin=True)
 def r_admin_report_moderate(c):
     res, err = community.moderate(int(c.params[0]), c.body.get("action"))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("GET", r"/api/admin/classrooms", admin=True)
+def r_admin_classrooms(c):
+    return {"classrooms": classrooms.admin_list()}
+
+
+@route("DELETE", r"/api/admin/classrooms/(\d+)", admin=True)
+def r_admin_classroom_delete(c):
+    res, err = classrooms.admin_delete(int(c.params[0]))
     if err:
         raise HttpError(400, err)
     return res

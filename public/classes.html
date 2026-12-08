@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Классы — Python Quest</title>
+<meta name="description" content="Классы учителя: создай группу, пригласи учеников по коду, назначай курсы, треки, задания ЕГЭ и проекты. Прогресс считается автоматически.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/sunset.css?v=22">
+<link rel="stylesheet" href="assets/css/app-v2.css?v=22">
+</head>
+<body class="app-page">
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="app-main">
+    <header class="appbar" id="appbar"></header>
+    <main>
+      <div class="page-head" id="classes-intro">
+        <div class="tiny" style="color:var(--coral);margin-bottom:10px">Класс учителя</div>
+        <h1>Учись вместе, проверяй по делу</h1>
+        <p class="lead">Создай класс, пригласи учеников по коду и назначай курсы, треки, номера ЕГЭ и проекты. Прогресс каждого считается автоматически — без ручных отметок и таблиц.</p>
+      </div>
+
+      <div id="classes-root">
+        <div class="loading-box"><span class="ico">⏳</span> Загрузка классов...</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/api.js?v=22"></script>
+<script src="assets/js/ui.js?v=22"></script>
+<script src="assets/js/classes.js?v=22"></script>
+</body>
+</html>

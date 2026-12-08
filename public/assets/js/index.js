@@ -268,6 +268,7 @@
             <a class="quick-tile qt-coral" href="courses.html"><span>📚</span><b>Курсы</b><small>Пошаговые уроки</small></a>
             <a class="quick-tile qt-mint" href="playground.html"><span>💻</span><b>Песочница</b><small>Свой код</small></a>
             <a class="quick-tile qt-coral" href="tracks.html"><span>🗺️</span><b>Треки</b><small>Цель и маршрут</small></a>
+            <a class="quick-tile qt-mint" href="classes.html"><span>🏫</span><b>Классы</b><small>Учитель и ученики</small></a>
             <a class="quick-tile qt-mint" href="projects.html"><span>🧩</span><b>Проекты</b><small>В портфолио</small></a>
             <a class="quick-tile qt-coral" href="errors.html"><span>📕</span><b>Ошибки</b><small>Повторение</small></a>
           </div>

@@ -246,6 +246,29 @@ def main():
     s, d = call("DELETE", f"/api/admin/courses/{cid}", token=admin_token)
     check("удаление курса с уроками", s == 200 and d["deletedLessons"] >= 2, d)
 
+    s, d = call("GET", "/api/classrooms/options")
+    check("классы: опции", s == 200 and d["courses"] and d["exam"], d)
+    s, d = call("POST", "/api/classrooms", {"name": "Смоук-класс", "subject": "python"})
+    check("класс создан", s == 200 and d["classroom"]["code"], d)
+    class_id = d["classroom"]["id"]
+    class_code = d["classroom"]["code"]
+    s, d = call("GET", "/api/classrooms")
+    check("класс в списке учителя", s == 200 and any(c["id"] == class_id for c in d["owned"]), d)
+    s, d = call("POST", "/api/classrooms/join", {"code": class_code.lower()})
+    check("вступление по коду", s == 200 and d["role"] == "owner", d)
+    s, d = call("POST", f"/api/classrooms/{class_id}/assignments",
+                {"kind": "course", "ref": str(first_course["id"])})
+    check("назначение курса", s == 200 and d.get("id"), d)
+    assignment_id = d["id"]
+    s, d = call("GET", f"/api/classrooms/{class_id}")
+    check("детали класса", s == 200 and d["role"] == "owner" and len(d["assignments"]) == 1, d)
+    s, d = call("DELETE", f"/api/classrooms/{class_id}/assignments/{assignment_id}")
+    check("удаление задания", s == 200, d)
+    s, d = call("POST", f"/api/classrooms/{class_id}/rotate-code")
+    check("смена кода", s == 200 and d["code"] != class_code, d)
+    s, d = call("DELETE", f"/api/classrooms/{class_id}")
+    check("удаление класса", s == 200, d)
+
     # убираем тестового пользователя, чтобы не засорять рейтинг
     try:
         import sqlite3, os
@@ -254,12 +277,18 @@ def main():
         row = con.execute("SELECT id FROM users WHERE nick=?", (nick,)).fetchone()
         if row:
             uid = row[0]
+            for cid in [r[0] for r in con.execute("SELECT id FROM classrooms WHERE owner_id=?", (uid,))]:
+                con.execute("DELETE FROM classroom_members WHERE classroom_id=?", (cid,))
+                con.execute("DELETE FROM classroom_assignments WHERE classroom_id=?", (cid,))
+                con.execute("DELETE FROM classrooms WHERE id=?", (cid,))
             for table in ("progress", "attempts", "activity", "user_achievements",
                           "user_quests", "dailies", "inventory", "raid_hits",
                           "exam_attempts", "review_items", "user_skills", "ai_requests",
                           "project_submissions", "track_enrollments", "notifications",
-                          "comments", "comment_votes", "reports", "snippets"):
+                          "comments", "comment_votes", "reports", "snippets",
+                          "classroom_members"):
                 con.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
+            con.execute("UPDATE classroom_assignments SET created_by=NULL WHERE created_by=?", (uid,))
             con.execute("DELETE FROM users WHERE id=?", (uid,))
             con.commit()
         con.close()

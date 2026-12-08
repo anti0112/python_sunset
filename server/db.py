@@ -244,6 +244,37 @@ CREATE TABLE IF NOT EXISTS reports(
   target_kind TEXT, target_id TEXT,
   reason TEXT, status TEXT DEFAULT 'open', created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS classrooms(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  subject TEXT DEFAULT 'python',
+  description TEXT DEFAULT '',
+  code TEXT UNIQUE NOT NULL,
+  archived INTEGER DEFAULT 0,
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_classrooms_owner ON classrooms(owner_id);
+CREATE TABLE IF NOT EXISTS classroom_members(
+  classroom_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  joined_at TEXT,
+  PRIMARY KEY(classroom_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_classroom_members_user ON classroom_members(user_id);
+CREATE TABLE IF NOT EXISTS classroom_assignments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  classroom_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  title TEXT DEFAULT '',
+  note TEXT DEFAULT '',
+  target INTEGER DEFAULT 1,
+  due_at TEXT,
+  created_by INTEGER,
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_classroom_assignments ON classroom_assignments(classroom_id, id);
 """
 
 

@@ -1583,3 +1583,53 @@ html{scroll-padding-top:96px}
 @media(max-width:900px){.study-grid{grid-template-columns:1fr 1fr}.track-grid,.project-grid,.proj-layout{grid-template-columns:1fr}}
 @media(max-width:600px){.study-grid{grid-template-columns:1fr}}
 .mod-code{max-height:360px;overflow:auto;margin:0;padding:14px;border:2px solid var(--ink);border-radius:10px;background:#fffdf8;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap}
+
+/* ============================ КЛАССЫ УЧИТЕЛЯ ============================ */
+.class-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.class-card{display:flex;flex-direction:column;gap:10px;padding:20px;border:var(--bw) solid var(--ink);
+  border-radius:16px;background:#fff;box-shadow:var(--sh);color:var(--ink);text-decoration:none;transition:.16s}
+.class-card:hover{transform:translate(-2px,-2px);box-shadow:var(--sh-lg);color:var(--ink)}
+.class-card h3{margin:0;font-size:20px;letter-spacing:-.5px}
+.class-card p{margin:0;color:var(--muted);font-weight:600;line-height:1.5;font-size:14px}
+.class-code{display:inline-flex;align-items:center;padding:6px 12px;border:2.5px dashed var(--ink);
+  border-radius:10px;background:var(--bg-soft);font-family:'JetBrains Mono',monospace;
+  font-weight:700;letter-spacing:.14em;font-size:13px}
+.class-code-big{font-size:24px;letter-spacing:.22em;padding:10px 18px;background:var(--yellow)}
+.class-code-input{font-family:'JetBrains Mono',monospace;letter-spacing:.18em;text-transform:uppercase;
+  font-weight:800;font-size:18px}
+.class-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px;
+  padding:22px;border:var(--bw) solid var(--ink);border-radius:16px;background:#fff;box-shadow:var(--sh);margin-bottom:18px}
+.class-hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.class-hero-stats .stat{padding:12px 14px}
+.class-hero-stats .stat .v{font-size:24px}
+.class-hero-stats .stat .l{font-size:11px}
+.class-student{display:flex;align-items:center;gap:10px;min-width:150px}
+.class-avatar{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;
+  border:2px solid var(--ink);border-radius:50%;background:var(--bg-soft);font-size:18px;flex:none}
+.class-member-detail td{background:var(--bg-soft)}
+.member-breakdown{display:grid;gap:8px;padding:4px 0}
+.member-assign{display:flex;align-items:center;gap:10px;padding:9px 12px;border:2px solid var(--ink);
+  border-radius:10px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px}
+.member-assign:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);color:var(--ink)}
+.member-assign>div{flex:1;min-width:0}
+.member-assign b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.class-assign-list{display:grid;gap:10px;margin-top:12px}
+.class-assign{display:flex;align-items:center;gap:12px;padding:14px;border:2.5px solid var(--ink);
+  border-radius:12px;background:#fff}
+.class-assign-ico{font-size:24px;line-height:1;flex:none}
+.class-assign-body{flex:1;min-width:0;display:grid;gap:4px}
+.class-board{display:grid;gap:6px;margin-top:12px}
+.class-board-row{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:10px;font-size:13.5px}
+.class-board-row.me{background:var(--yellow);border:2px solid var(--ink)}
+.class-board-place{width:20px;text-align:center;font-weight:900;color:var(--muted);flex:none}
+.class-board-name{flex:1;min-width:0;line-height:1.2}
+.class-board-name small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+@media(max-width:900px){
+  .class-grid{grid-template-columns:1fr}
+  .class-hero{grid-template-columns:1fr}
+  .class-hero-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .class-assign{flex-wrap:wrap}
+  .class-hero-stats{grid-template-columns:1fr}
+}
