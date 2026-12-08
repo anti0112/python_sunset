@@ -248,10 +248,28 @@ def main():
 
     s, d = call("GET", "/api/classrooms/options")
     check("классы: опции", s == 200 and d["courses"] and d["exam"], d)
-    s, d = call("POST", "/api/classrooms", {"name": "Смоук-класс", "subject": "python"})
+
+    # --- организации: личное пространство и команда
+    s, d = call("GET", "/api/orgs")
+    check("организации: личный кабинет", s == 200 and any(o["isPersonal"] for o in d["orgs"]), d)
+    s, d = call("POST", "/api/orgs", {"name": "Смоук-школа", "plan": "pilot"})
+    check("организация создана", s == 200 and d["organization"]["id"], d)
+    org_id = d["organization"]["id"]
+    s, d = call("GET", f"/api/orgs/{org_id}")
+    check("детали организации", s == 200 and d["isOwner"], d)
+    s, d = call("PATCH", f"/api/orgs/{org_id}", {"name": "Смоук-школа 2", "plan": "pro"})
+    check("настройки организации", s == 200 and d["organization"]["plan"]["key"] == "pro", d)
+    s, d = call("POST", f"/api/orgs/{org_id}/members", {"nick": "demo", "role": "teacher"})
+    check("преподаватель добавлен", s == 200 and any(m["nick"] == "demo" for m in d["members"]), d)
+    demo_id = next((m["id"] for m in d.get("members", []) if m["nick"] == "demo"), 0)
+    s, d = call("POST", f"/api/orgs/{org_id}/members/{demo_id}/remove")
+    check("преподаватель убран", s == 200 and all(m["nick"] != "demo" for m in d["members"]), d)
+
+    s, d = call("POST", "/api/classrooms", {"name": "Смоук-класс", "subject": "python", "orgId": org_id})
     check("класс создан", s == 200 and d["classroom"]["code"], d)
     class_id = d["classroom"]["id"]
     class_code = d["classroom"]["code"]
+    check("класс привязан к организации", d["classroom"]["org"]["id"] == org_id, d)
     s, d = call("GET", "/api/classrooms")
     check("класс в списке учителя", s == 200 and any(c["id"] == class_id for c in d["owned"]), d)
     s, d = call("POST", "/api/classrooms/join", {"code": class_code.lower()})
@@ -268,6 +286,8 @@ def main():
     check("смена кода", s == 200 and d["code"] != class_code, d)
     s, d = call("DELETE", f"/api/classrooms/{class_id}")
     check("удаление класса", s == 200, d)
+    s, d = call("DELETE", f"/api/orgs/{org_id}")
+    check("удаление организации", s == 200, d)
 
     # убираем тестового пользователя, чтобы не засорять рейтинг
     try:
@@ -281,6 +301,11 @@ def main():
                 con.execute("DELETE FROM classroom_members WHERE classroom_id=?", (cid,))
                 con.execute("DELETE FROM classroom_assignments WHERE classroom_id=?", (cid,))
                 con.execute("DELETE FROM classrooms WHERE id=?", (cid,))
+            con.execute("DELETE FROM org_members WHERE user_id=?", (uid,))
+            con.execute("DELETE FROM organizations WHERE owner_id=?", (uid,))
+            con.execute("""DELETE FROM notifications
+                           WHERE user_id=(SELECT id FROM users WHERE nick='demo')
+                             AND body LIKE '%Смоук-школа%'""")
             for table in ("progress", "attempts", "activity", "user_achievements",
                           "user_quests", "dailies", "inventory", "raid_hits",
                           "exam_attempts", "review_items", "user_skills", "ai_requests",

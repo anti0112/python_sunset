@@ -28,6 +28,7 @@ import db        # noqa: E402
 import exam      # noqa: E402
 import exam_bank  # noqa: E402
 import game      # noqa: E402
+import orgs      # noqa: E402
 import progression  # noqa: E402
 import projects  # noqa: E402
 import runner    # noqa: E402
@@ -1092,7 +1093,7 @@ def r_classrooms(c):
 @route("POST", r"/api/classrooms", auth_required=True)
 def r_classroom_create(c):
     res, err = classrooms.create(c.user, c.body.get("name"), c.body.get("subject"),
-                                 c.body.get("description") or "")
+                                 c.body.get("description") or "", c.body.get("orgId"))
     if err:
         raise HttpError(400, err)
     return res
@@ -1170,6 +1171,100 @@ def r_classroom_assign_delete(c):
     return res
 
 
+# ============================================================ ОРГАНИЗАЦИИ
+@route("GET", r"/api/orgs/options", auth_required=True)
+def r_orgs_options(c):
+    return orgs.options()
+
+
+@route("GET", r"/api/orgs", auth_required=True)
+def r_orgs_list(c):
+    return orgs.list_for(c.uid())
+
+
+@route("POST", r"/api/orgs", auth_required=True)
+def r_orgs_create(c):
+    res, err = orgs.create(c.user, c.body.get("name"), c.body.get("plan") or "pilot")
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("GET", r"/api/orgs/(\d+)", auth_required=True)
+def r_orgs_get(c):
+    res, err = orgs.get(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(403 if "доступ" in err else 404, err)
+    return res
+
+
+@route("PATCH", r"/api/orgs/(\d+)", auth_required=True)
+def r_orgs_update(c):
+    res, err = orgs.update(c.uid(), int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/orgs/(\d+)/members", auth_required=True)
+def r_orgs_member_add(c):
+    res, err = orgs.add_member(c.uid(), int(c.params[0]), c.body.get("nick"),
+                               c.body.get("role") or "teacher")
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("PATCH", r"/api/orgs/(\d+)/members/(\d+)", auth_required=True)
+def r_orgs_member_update(c):
+    res, err = orgs.update_member(c.uid(), int(c.params[0]), int(c.params[1]),
+                                  c.body.get("role"))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/orgs/(\d+)/members/(\d+)/remove", auth_required=True)
+def r_orgs_member_remove(c):
+    res, err = orgs.remove_member(c.uid(), int(c.params[0]), int(c.params[1]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/orgs/(\d+)/classes/(\d+)/transfer", auth_required=True)
+def r_orgs_class_transfer(c):
+    res, err = orgs.transfer_class(c.uid(), int(c.params[0]), int(c.params[1]),
+                                   c.body.get("ownerId") or 0)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/orgs/(\d+)/archive", auth_required=True)
+def r_orgs_archive(c):
+    res, err = orgs.archive(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/orgs/(\d+)/restore", auth_required=True)
+def r_orgs_restore(c):
+    res, err = orgs.restore(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("DELETE", r"/api/orgs/(\d+)", auth_required=True)
+def r_orgs_delete(c):
+    res, err = orgs.delete(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
 # ============================================================ ADMIN
 def admin_required_stats():
     return {
@@ -1190,6 +1285,9 @@ def admin_required_stats():
         "classrooms": db.one("SELECT COUNT(*) c FROM classrooms")["c"],
         "classMembers": db.one("SELECT COUNT(*) c FROM classroom_members")["c"],
         "classAssignments": db.one("SELECT COUNT(*) c FROM classroom_assignments")["c"],
+        "organizations": db.one("SELECT COUNT(*) c FROM organizations")["c"],
+        "orgTeachers": db.one("""SELECT COUNT(*) c FROM org_members
+                                 WHERE status='active' AND role IN ('owner','teacher')""")["c"],
     }
 
 

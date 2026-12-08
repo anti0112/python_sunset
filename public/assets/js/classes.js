@@ -20,6 +20,7 @@
   let list = { owned: [], joined: [] };
   let detail = null;
   let options = null;
+  let orgs = [];
   let kind = 'course';
   let tab = 'students';
 
@@ -55,7 +56,9 @@
   async function loadList() {
     const root = $('#classes-root');
     try {
-      list = await PQ.get('/api/classrooms');
+      const data = await Promise.all([PQ.get('/api/classrooms'), PQ.get('/api/orgs')]);
+      list = data[0];
+      orgs = (data[1].orgs || []).filter(o => o.canManage);
       renderList();
     } catch (e) {
       root.innerHTML = errorCard(e.message);
@@ -118,6 +121,13 @@
                 <label for="class-name">Название</label>
                 <input class="form-input" id="class-name" maxlength="80" placeholder="Например, 11А · информатика" required>
               </div>
+              ${orgs.length ? `<div class="field">
+                <label for="class-org">Организация</label>
+                <select class="form-select" id="class-org">
+                  ${orgs.map(o => `<option value="${o.id}">${esc(o.name)}${o.isPersonal ? ' · личный' : ''}</option>`).join('')}
+                </select>
+                <p class="tiny muted" style="margin:6px 0 0">Класс будет виден преподавателям организации. <a href="orgs.html">Команда →</a></p>
+              </div>` : ''}
               <div class="field">
                 <label for="class-subject">Предмет</label>
                 <select class="form-select" id="class-subject">
@@ -156,6 +166,7 @@
     const ownerRow = !owner && c.owner
       ? `<div class="tiny muted">Учитель: ${esc(c.owner.avatar || '🧑‍🏫')} ${esc(c.owner.nick || '—')}</div>`
       : '';
+    const orgRow = c.org ? `<div class="tiny muted">🏢 ${esc(c.org.name)}</div>` : '';
     return `<a class="class-card" href="classes.html?id=${c.id}">
       <div class="row between" style="gap:8px;flex-wrap:wrap">
         <span class="tag coral">${esc(c.subjectLabel || SUBJECT[c.subject] || 'Python')}</span>
@@ -163,14 +174,14 @@
       </div>
       <h3>${esc(c.name)}</h3>
       ${c.description ? `<p>${esc(c.description)}</p>` : ''}
-      ${ownerRow}
+      ${ownerRow}${orgRow}
       <div class="mini-progress"><i style="width:${pct}%"></i></div>
       <div class="row between tiny muted">
         <span>${owner ? 'средний прогресс' : `${c.done || 0} из ${c.total || 0} заданий`}</span>
         <b>${pct}%</b>
       </div>
       <div class="row between" style="gap:8px;flex-wrap:wrap;margin-top:2px">
-        ${owner ? `<span class="class-code">${esc(c.code || '')}</span>` : '<span class="tiny muted">📌 заданий: ' + (c.assignments || 0) + '</span>'}
+        ${owner ? (c.role === 'teacher' ? '<span class="tag yellow">класс команды</span>' : `<span class="class-code">${esc(c.code || '')}</span>`) : '<span class="tiny muted">📌 заданий: ' + (c.assignments || 0) + '</span>'}
         <span class="btn btn-sm btn-coral">Открыть →</span>
       </div>
       ${c.overdue ? `<div class="tiny" style="color:var(--coral);font-weight:800">⚠ Просрочено: ${c.overdue}</div>` : ''}
@@ -183,7 +194,8 @@
     const intro = $('#classes-intro');
     if (intro) intro.classList.add('hidden');
     const c = detail.classroom;
-    const isOwner = detail.role === 'owner';
+    const canManage = !!detail.canManage;
+    const isOwner = !!detail.isOwner;
     const hero = `
       <div class="page-head" style="padding-top:22px">
         <a href="classes.html" class="tiny" style="color:var(--coral);font-weight:800">← Все классы</a>
@@ -191,16 +203,18 @@
         <p class="lead">${esc(c.description || 'Класс без описания. Назначай задания и следи за прогрессом.')}</p>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <span class="tag coral">${esc(c.subjectLabel || SUBJECT[c.subject] || 'Python')}</span>
+          ${c.org ? `<a class="tag soft" href="orgs.html?id=${c.org.id}">🏢 ${esc(c.org.name)}</a>` : ''}
           <span class="tag soft">👥 ${fmt(detail.stats.members || 0)}</span>
           <span class="tag soft">📌 ${fmt(detail.stats.assignments || 0)}</span>
-          ${isOwner ? `<span class="tag yellow">Средний прогресс ${detail.stats.avgPct || 0}%</span>` : `<span class="tag mint">Мой прогресс ${detail.stats.myPct || 0}%</span>`}
+          ${canManage ? `<span class="tag yellow">Средний прогресс ${detail.stats.avgPct || 0}%</span>` : `<span class="tag mint">Мой прогресс ${detail.stats.myPct || 0}%</span>`}
           ${detail.stats.overdue ? `<span class="tag coral">⚠ Просрочено: ${detail.stats.overdue}</span>` : ''}
+          ${canManage && !isOwner ? '<span class="tag yellow">класс команды</span>' : ''}
         </div>
       </div>`;
 
     const root = $('#classes-root');
-    root.innerHTML = hero + (isOwner ? detailOwner() : detailStudent());
-    if (isOwner) fillRefOptions();
+    root.innerHTML = hero + (canManage ? detailOwner() : detailStudent());
+    if (canManage) fillRefOptions();
   }
 
   function detailOwner() {
@@ -232,12 +246,13 @@
       ${tab === 'students' ? ownerStudents() : ownerAssignments()}
 
       <section class="card" style="margin-top:18px">
-        <div class="card-head"><h2>⚙️ Управление классом</h2><span class="tag soft">учитель</span></div>
+        <div class="card-head"><h2>⚙️ Управление классом</h2><span class="tag ${detail.isOwner ? 'soft' : 'yellow'}">${detail.isOwner ? 'учитель' : 'команда'}</span></div>
         <div class="row" style="gap:10px;flex-wrap:wrap">
-          <button class="btn btn-red btn-sm" type="button" id="delete-class">🗑 Удалить класс</button>
+          ${detail.canDelete ? '<button class="btn btn-red btn-sm" type="button" id="delete-class">🗑 Удалить класс</button>' : ''}
+          ${detail.classroom.org ? `<a class="btn btn-sm" href="orgs.html?id=${detail.classroom.org.id}">🧑‍🏫 Команда организации</a>` : ''}
           <a class="btn btn-sm btn-ghost" href="classes.html">← К списку классов</a>
         </div>
-        <p class="tiny muted" style="margin:10px 0 0">Удаление убирает задания и список учеников. Прогресс учеников в курсах и тренажёре остаётся.</p>
+        <p class="tiny muted" style="margin:10px 0 0">${detail.canDelete ? 'Удаление убирает задания и список учеников. Прогресс учеников в курсах и тренажёре остаётся.' : 'Класс ведёт команда организации. Удалить его может учитель класса или владелец организации.'}</p>
       </section>`;
   }
 
@@ -396,6 +411,7 @@
               <span class="class-avatar" style="font-size:26px">${esc((detail.classroom.owner || {}).avatar || '🧑‍🏫')}</span>
               <b>${esc((detail.classroom.owner || {}).nick || '—')}</b>
             </div>
+            ${detail.classroom.org ? `<a class="tiny" style="display:inline-block;margin-top:8px;color:var(--coral);font-weight:800" href="orgs.html?id=${detail.classroom.org.id}">🏢 ${esc(detail.classroom.org.name)}</a>` : ''}
             <button class="btn btn-red btn-sm mt" type="button" id="leave-class">Выйти из класса</button>
           </section>
         </aside>
@@ -472,10 +488,12 @@
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
     try {
+      const orgSel = $('#class-org');
       const d = await PQ.post('/api/classrooms', {
         name,
         subject: $('#class-subject').value,
         description: $('#class-desc').value.trim(),
+        orgId: orgSel ? Number(orgSel.value) : null,
       });
       toast('Класс создан 🏫', 'gold');
       location.href = 'classes.html?id=' + d.classroom.id;

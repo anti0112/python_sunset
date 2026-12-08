@@ -244,8 +244,30 @@ CREATE TABLE IF NOT EXISTS reports(
   target_kind TEXT, target_id TEXT,
   reason TEXT, status TEXT DEFAULT 'open', created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS organizations(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT UNIQUE,
+  owner_id INTEGER NOT NULL,
+  plan TEXT DEFAULT 'pilot',
+  is_personal INTEGER DEFAULT 1,
+  status TEXT DEFAULT 'active',
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_organizations_owner ON organizations(owner_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_personal ON organizations(owner_id) WHERE is_personal=1;
+CREATE TABLE IF NOT EXISTS org_members(
+  org_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  role TEXT NOT NULL DEFAULT 'teacher',
+  status TEXT DEFAULT 'active',
+  created_at TEXT,
+  PRIMARY KEY(org_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_org_members_user ON org_members(user_id);
 CREATE TABLE IF NOT EXISTS classrooms(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  org_id INTEGER,
   owner_id INTEGER NOT NULL,
   name TEXT NOT NULL,
   subject TEXT DEFAULT 'python',
@@ -296,6 +318,10 @@ def init():
     cols = {r["name"] for r in q("PRAGMA table_info(users)")}
     if "pet_xp" not in cols:
         ex("ALTER TABLE users ADD COLUMN pet_xp TEXT DEFAULT '{}'")
+    class_cols = {r["name"] for r in q("PRAGMA table_info(classrooms)")}
+    if "org_id" not in class_cols:
+        ex("ALTER TABLE classrooms ADD COLUMN org_id INTEGER")
+    ex("CREATE INDEX IF NOT EXISTS idx_classrooms_org ON classrooms(org_id)")
 
 
 def q(sql, args=()):

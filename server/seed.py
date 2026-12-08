@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(ROOT, "content"))
 
 import db          # noqa: E402
 import auth        # noqa: E402
+import orgs        # noqa: E402
 from catalog import PRODUCTS, ACHIEVEMENTS, QUESTS   # noqa: E402
 from visuals import visual_for                       # noqa: E402
 
@@ -116,6 +117,7 @@ def run(force_content=False):
     n = seed_courses(force=force_content)
     seed_tracks()
     seed_projects()
+    orgs.backfill()
     return n
 
 

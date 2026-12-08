@@ -10,6 +10,7 @@ from datetime import datetime
 
 import db
 import exam
+import orgs
 import tracks
 from community import notify
 
@@ -48,25 +49,44 @@ def _member(cid, uid):
 
 
 def _owner_class(cid, uid):
+    """Класс, которым пользователь вправе управлять: свой или организации."""
     row = _class(cid)
     if not row:
         return None, "Класс не найден"
-    if row["owner_id"] != uid:
+    if not orgs.can_manage_class(uid, row):
         return None, "Это действие доступно только учителю класса"
     return row, None
+
+
+def _class_owner(cid, uid):
+    """Удалять класс может его учитель или владелец организации."""
+    row = _class(cid)
+    if not row:
+        return None, "Класс не найден"
+    if row["owner_id"] == uid:
+        return row, None
+    if row["org_id"] and orgs.role_for(uid, row["org_id"]) == "owner":
+        return row, None
+    return None, "Удалить класс может только его учитель или владелец организации"
 
 
 def _summary(row, uid, owner):
     members = db.one("SELECT COUNT(*) c FROM classroom_members WHERE classroom_id=?", (row["id"],))["c"]
     assignments = db.one("SELECT COUNT(*) c FROM classroom_assignments WHERE classroom_id=?", (row["id"],))["c"]
+    is_owner = row["owner_id"] == uid
+    role = "owner" if is_owner else ("teacher" if owner else "student")
     item = {
         "id": row["id"], "name": row["name"], "subject": row["subject"],
         "subjectLabel": SUBJECTS.get(row["subject"], SUBJECTS["python"]),
         "description": row["description"], "createdAt": row["created_at"],
         "members": int(members), "assignments": int(assignments),
         "code": row["code"] if owner else "",
-        "role": "owner" if owner else "student",
+        "role": role, "canManage": bool(owner), "isOwner": is_owner,
     }
+    if row["org_id"]:
+        org = db.one("SELECT id, name FROM organizations WHERE id=?", (row["org_id"],))
+        if org:
+            item["org"] = {"id": org["id"], "name": org["name"]}
     owner_row = db.one("SELECT id, nick, avatar FROM users WHERE id=?", (row["owner_id"],))
     if owner_row:
         item["owner"] = {"id": owner_row["id"], "nick": owner_row["nick"], "avatar": owner_row["avatar"]}
@@ -83,7 +103,7 @@ def _summary(row, uid, owner):
     return item
 
 
-def create(user, name, subject="python", description=""):
+def create(user, name, subject="python", description="", org_id=None):
     if user["is_guest"]:
         return None, "Классы доступны только зарегистрированным пользователям"
     name = _text(name, 80)
@@ -91,9 +111,20 @@ def create(user, name, subject="python", description=""):
         return None, "Название класса — минимум 3 символа"
     subj = subject if subject in SUBJECTS else "python"
     desc = _text(description, 400)
-    cur = db.ex("""INSERT INTO classrooms(owner_id, name, subject, description, code, archived, created_at)
-                   VALUES(?,?,?,?,?,0,?)""",
-                (user["id"], name, subj, desc, _new_code(), db.now()))
+    if org_id not in (None, "", 0):
+        try:
+            org_id = int(org_id)
+        except (TypeError, ValueError):
+            return None, "Организация не найдена"
+        if orgs.role_for(user["id"], org_id) not in orgs.MANAGER_ROLES:
+            return None, "Нельзя создавать классы в этой организации"
+        if not db.one("SELECT id FROM organizations WHERE id=? AND status='active'", (org_id,)):
+            return None, "Организация в архиве — сначала восстанови её"
+    else:
+        org_id = orgs.ensure_personal(user)["id"]
+    cur = db.ex("""INSERT INTO classrooms(org_id, owner_id, name, subject, description, code, archived, created_at)
+                   VALUES(?,?,?,?,?,?,0,?)""",
+                (org_id, user["id"], name, subj, desc, _new_code(), db.now()))
     return get(user["id"], cur.lastrowid)
 
 
@@ -120,13 +151,19 @@ def join(user, code):
 
 
 def list_for(uid):
-    owned = db.q("""SELECT * FROM classrooms WHERE owner_id=? AND archived=0
-                    ORDER BY id DESC""", (uid,))
-    joined = db.q("""SELECT c.* FROM classroom_members m JOIN classrooms c ON c.id=m.classroom_id
-                     WHERE m.user_id=? AND c.archived=0 ORDER BY c.id DESC""", (uid,))
+    managed_rows = db.q("""SELECT DISTINCT c.* FROM classrooms c
+                           LEFT JOIN org_members om ON om.org_id=c.org_id
+                                AND om.user_id=? AND om.status='active'
+                                AND om.role IN ('owner','teacher')
+                           WHERE c.archived=0 AND (c.owner_id=? OR om.user_id IS NOT NULL)
+                           ORDER BY c.id DESC""", (uid, uid))
+    managed_ids = {r["id"] for r in managed_rows}
+    joined_rows = db.q("""SELECT c.* FROM classroom_members m
+                          JOIN classrooms c ON c.id=m.classroom_id
+                          WHERE m.user_id=? AND c.archived=0 ORDER BY c.id DESC""", (uid,))
     return {
-        "owned": [_summary(r, uid, True) for r in owned],
-        "joined": [_summary(r, uid, False) for r in joined],
+        "owned": [_summary(r, uid, True) for r in managed_rows],
+        "joined": [_summary(r, uid, False) for r in joined_rows if r["id"] not in managed_ids],
     }
 
 
@@ -293,9 +330,11 @@ def get(uid, cid):
     row = _class(cid)
     if not row:
         return None, "Класс не найден"
-    owner = row["owner_id"] == uid
-    if not owner and not _member(row["id"], uid):
+    manage = orgs.can_manage_class(uid, row)
+    if not manage and not _member(row["id"], uid):
         return None, "Нет доступа к этому классу"
+    is_owner = row["owner_id"] == uid
+    org_role = orgs.role_for(uid, row["org_id"]) if row["org_id"] else None
     owner_row = db.one("SELECT id, nick, avatar FROM users WHERE id=?", (row["owner_id"],))
     stats = _class_stats(row)
     base = {
@@ -303,13 +342,21 @@ def get(uid, cid):
         "subjectLabel": SUBJECTS.get(row["subject"], SUBJECTS["python"]),
         "description": row["description"], "createdAt": row["created_at"],
         "archived": bool(row["archived"]),
-        "code": row["code"] if owner else "",
+        "code": row["code"] if manage else "",
+        "role": "owner" if is_owner else ("teacher" if manage else "student"),
+        "canManage": manage, "isOwner": is_owner,
+        "canDelete": is_owner or org_role == "owner",
         "owner": {"id": owner_row["id"], "nick": owner_row["nick"], "avatar": owner_row["avatar"]} if owner_row else None,
         "membersCount": len(stats["members"]), "assignmentsCount": len(stats["assignments"]),
     }
-    if owner:
+    if row["org_id"]:
+        org = db.one("SELECT id, name FROM organizations WHERE id=?", (row["org_id"],))
+        if org:
+            base["org"] = {"id": org["id"], "name": org["name"], "role": org_role}
+    if manage:
         return {
-            "classroom": base, "role": "owner",
+            "classroom": base, "role": base["role"], "canManage": True,
+            "isOwner": is_owner, "canDelete": base["canDelete"],
             "assignments": stats["assignments"], "members": stats["members"],
             "stats": {"members": len(stats["members"]), "assignments": len(stats["assignments"]),
                       "avgPct": stats["avgPct"], "done": stats["done"], "total": stats["total"],
@@ -323,7 +370,7 @@ def get(uid, cid):
                                       "href": "", "icon": "📌", "title": a["title"]})
         assignments.append({**a, "progress": p})
     return {
-        "classroom": base, "role": "student",
+        "classroom": base, "role": "student", "canManage": False, "isOwner": False,
         "assignments": assignments,
         "leaderboard": [{"id": m["id"], "nick": m["nick"], "avatar": m["avatar"],
                          "level": m["level"], "pct": m["pct"]}
@@ -368,7 +415,7 @@ def _delete_class(cid):
 
 
 def delete(uid, cid):
-    row, err = _owner_class(cid, uid)
+    row, err = _class_owner(cid, uid)
     if err:
         return None, err
     _delete_class(row["id"])
@@ -512,9 +559,11 @@ def options():
 
 def admin_list():
     rows = db.q("""SELECT c.*, u.nick AS owner_nick, u.avatar AS owner_avatar,
+                     o.name AS org_name,
                      (SELECT COUNT(*) FROM classroom_members m WHERE m.classroom_id=c.id) AS members,
                      (SELECT COUNT(*) FROM classroom_assignments a WHERE a.classroom_id=c.id) AS assignments
                    FROM classrooms c JOIN users u ON u.id=c.owner_id
+                   LEFT JOIN organizations o ON o.id=c.org_id
                    ORDER BY c.id DESC LIMIT 200""")
     out = []
     for r in rows:
