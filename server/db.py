@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS courses(
   required_level INTEGER DEFAULT 1,
   order_idx INTEGER DEFAULT 0,
   published INTEGER DEFAULT 1,
+  org_id INTEGER,
+  owner_id INTEGER,
+  visibility TEXT DEFAULT 'public',
+  source_course_id INTEGER,
   created_at TEXT,
   updated_at TEXT
 );
@@ -322,6 +326,16 @@ def init():
     if "org_id" not in class_cols:
         ex("ALTER TABLE classrooms ADD COLUMN org_id INTEGER")
     ex("CREATE INDEX IF NOT EXISTS idx_classrooms_org ON classrooms(org_id)")
+    course_cols = {r["name"] for r in q("PRAGMA table_info(courses)")}
+    if "org_id" not in course_cols:
+        ex("ALTER TABLE courses ADD COLUMN org_id INTEGER")
+    if "owner_id" not in course_cols:
+        ex("ALTER TABLE courses ADD COLUMN owner_id INTEGER")
+    if "visibility" not in course_cols:
+        ex("ALTER TABLE courses ADD COLUMN visibility TEXT DEFAULT 'public'")
+    if "source_course_id" not in course_cols:
+        ex("ALTER TABLE courses ADD COLUMN source_course_id INTEGER")
+    ex("CREATE INDEX IF NOT EXISTS idx_courses_org ON courses(org_id)")
 
 
 def q(sql, args=()):

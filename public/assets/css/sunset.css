@@ -1663,3 +1663,63 @@ html{scroll-padding-top:96px}
   .class-hero-stats{grid-template-columns:1fr}
   .org-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ============================ БИБЛИОТЕКА МАТЕРИАЛОВ ============================ */
+.lib-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.lib-card{display:flex;flex-direction:column;gap:12px;padding:18px;border:var(--bw) solid var(--ink);
+  border-radius:16px;background:#fff;box-shadow:var(--sh);color:var(--ink);text-decoration:none;transition:.16s}
+.lib-card:hover{transform:translate(-2px,-2px);box-shadow:var(--sh-lg);color:var(--ink)}
+.lib-card-top{display:flex;align-items:flex-start;gap:12px}
+.lib-card-ico{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;flex:none;
+  border:2.5px solid var(--ink);border-radius:12px;background:var(--bg-soft);font-size:24px;line-height:1}
+.lib-card h3{margin:0;font-size:18px;letter-spacing:-.4px;line-height:1.2}
+.lib-card p{margin:0;color:var(--muted);font-weight:600;font-size:13px;line-height:1.45}
+.lib-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lib-create{display:grid;gap:10px}
+.lib-badge-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* редактор курса */
+.lib-hero{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:20px;
+  border:var(--bw) solid var(--ink);border-radius:16px;background:#fff;box-shadow:var(--sh);margin-bottom:18px}
+.lib-hero-ico{display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;flex:none;
+  border:2.5px solid var(--ink);border-radius:14px;background:var(--yellow);font-size:30px}
+.lib-hero-body{flex:1;min-width:200px}
+.lib-hero-body h1{margin:0 0 4px;font-size:26px;letter-spacing:-.6px}
+.lib-hero-body p{margin:0;color:var(--muted);font-weight:600;font-size:13.5px;line-height:1.45}
+
+/* список уроков */
+.lib-lessons{display:grid;gap:10px;margin-top:12px}
+.lib-lesson{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2.5px solid var(--ink);
+  border-radius:12px;background:#fff;transition:.14s}
+.lib-lesson:hover{background:var(--bg-soft)}
+.lib-lesson-ico{font-size:22px;line-height:1;flex:none;width:28px;text-align:center}
+.lib-lesson-body{flex:1;min-width:0}
+.lib-lesson-body b{display:block;line-height:1.25}
+.lib-lesson-body small{display:block;color:var(--muted);font-weight:700;font-size:11.5px}
+.lib-lesson-tools{display:flex;gap:6px;flex-wrap:wrap}
+
+/* блоки */
+.lib-blocks{display:grid;gap:14px;margin-top:16px}
+.lib-block{border:2.5px solid var(--ink);border-radius:14px;background:#fff;overflow:hidden}
+.lib-block-head{display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--bg-soft);
+  border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.lib-block-type{font-weight:900;font-size:12px;letter-spacing:.02em;text-transform:uppercase}
+.lib-block-idx{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;
+  border:2px solid var(--ink);border-radius:50%;background:var(--yellow);font-size:12px;font-weight:900}
+.lib-block-head .spacer{flex:1}
+.lib-block-tools{display:flex;gap:4px}
+.lib-block-tools .btn{padding:3px 8px;font-size:12px;border-radius:8px;box-shadow:none}
+.lib-block-fields{display:grid;gap:10px;padding:14px}
+.lib-block-fields .field{margin:0}
+.lib-block-fields label{font-size:12px}
+.lib-block-fields textarea.form-input{min-height:80px;resize:vertical;line-height:1.45;font-family:var(--mono,inherit)}
+.lib-block-fields .lib-code{font-family:'JetBrains Mono',monospace;font-size:13px}
+.lib-add-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.lib-empty{border:2.5px dashed var(--ink);border-radius:14px;padding:26px;text-align:center;color:var(--muted);
+  font-weight:700;background:var(--bg-soft)}
+.lib-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.lib-vis-note{font-size:12px;color:var(--muted);font-weight:700}
+@media(max-width:900px){
+  .lib-grid{grid-template-columns:1fr}
+}
+

@@ -10,6 +10,7 @@ from datetime import datetime
 
 import db
 import exam
+import library
 import orgs
 import tracks
 from community import notify
@@ -478,6 +479,8 @@ def add_assignment(uid, cid, data):
         course = db.one("SELECT * FROM courses WHERE id=? AND published=1", (course_id,))
         if not course:
             return None, "Курс не найден"
+        if not library.can_view(uid, course):
+            return None, "Нет доступа к этому курсу"
         title, ref = course["title"], str(course_id)
     elif kind == "track":
         track = tracks.get_track(ref, None)
@@ -538,17 +541,21 @@ def delete_assignment(uid, cid, aid):
 
 
 # ---------------------------------------------------------------- опции и админ
-def options():
-    courses = db.q("""SELECT c.id, c.title, c.icon,
-                             (SELECT COUNT(*) FROM lessons l WHERE l.course_id=c.id AND l.published=1) lessons
-                      FROM courses c WHERE c.published=1 ORDER BY c.order_idx, c.id""")
+def options(user=None):
+    if user:
+        course_rows = library.assignable_courses(user["id"])
+    else:
+        course_rows = library.catalog_courses()
+    courses = [{"id": r["id"], "title": r["title"], "icon": r["icon"],
+                "lessons": db.one("SELECT COUNT(*) c FROM lessons WHERE course_id=? AND published=1",
+                                  (r["id"],))["c"]}
+               for r in course_rows]
     track_rows = db.q("SELECT slug, title, icon FROM tracks WHERE published=1 ORDER BY order_idx, id")
     project_rows = db.q("SELECT slug, title, icon FROM projects WHERE published=1 ORDER BY order_idx, id")
     numbers = [{"ege": n["ege"], "title": n["title"], "real": n["real"], "topic": n["topic"]}
                for n in exam.numbers_payload() if n["real"] or n["generated"]]
     return {
-        "courses": [{"id": r["id"], "title": r["title"], "icon": r["icon"], "lessons": r["lessons"]}
-                    for r in courses],
+        "courses": courses,
         "tracks": [{"slug": r["slug"], "title": r["title"], "icon": r["icon"]} for r in track_rows],
         "projects": [{"slug": r["slug"], "title": r["title"], "icon": r["icon"]} for r in project_rows],
         "exam": numbers,

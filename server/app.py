@@ -28,6 +28,7 @@ import db        # noqa: E402
 import exam      # noqa: E402
 import exam_bank  # noqa: E402
 import game      # noqa: E402
+import library   # noqa: E402
 import orgs      # noqa: E402
 import progression  # noqa: E402
 import projects  # noqa: E402
@@ -172,12 +173,14 @@ def course_payload(row, user=None):
         "pct": round(done / len(lessons) * 100) if lessons else 0,
         "locked": bool(user and lvl < row["required_level"]),
         "createdAt": row["created_at"], "updatedAt": row["updated_at"], "published": bool(row["published"]),
+        "orgId": row["org_id"], "ownerId": row["owner_id"],
+        "visibility": row["visibility"] or "public", "sourceId": row["source_course_id"],
     }
 
 
 @route("GET", r"/api/courses")
 def r_courses(c):
-    rows = db.q("SELECT * FROM courses WHERE published=1 ORDER BY order_idx, id")
+    rows = library.catalog_courses()
     return {"courses": [course_payload(r, c.user) for r in rows]}
 
 
@@ -1082,7 +1085,7 @@ def r_notifications_read(c):
 # ============================================================ КЛАССЫ УЧИТЕЛЯ
 @route("GET", r"/api/classrooms/options", auth_required=True)
 def r_classrooms_options(c):
-    return classrooms.options()
+    return classrooms.options(c.user)
 
 
 @route("GET", r"/api/classrooms", auth_required=True)
@@ -1260,6 +1263,76 @@ def r_orgs_restore(c):
 @route("DELETE", r"/api/orgs/(\d+)", auth_required=True)
 def r_orgs_delete(c):
     res, err = orgs.delete(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+# ============================================================ БИБЛИОТЕКА МАТЕРИАЛОВ
+@route("GET", r"/api/library", auth_required=True)
+def r_library(c):
+    return library.list_library(c.uid())
+
+
+@route("POST", r"/api/library/courses", auth_required=True)
+def r_library_course_add(c):
+    res, err = library.create(c.user, c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("GET", r"/api/library/courses/(\d+)", auth_required=True)
+def r_library_course(c):
+    res, err = library.get(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(404 if "не найден" in err else 403, err)
+    return res
+
+
+@route("PATCH", r"/api/library/courses/(\d+)", auth_required=True)
+def r_library_course_update(c):
+    res, err = library.update(c.uid(), int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("DELETE", r"/api/library/courses/(\d+)", auth_required=True)
+def r_library_course_delete(c):
+    res, err = library.delete(c.uid(), int(c.params[0]))
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/library/courses/(\d+)/duplicate", auth_required=True)
+def r_library_course_duplicate(c):
+    res, err = library.duplicate(c.user, int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("POST", r"/api/library/courses/(\d+)/lessons", auth_required=True)
+def r_library_lesson_add(c):
+    res, err = library.add_lesson(c.uid(), int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("PATCH", r"/api/library/lessons/(\d+)", auth_required=True)
+def r_library_lesson_update(c):
+    res, err = library.update_lesson(c.uid(), int(c.params[0]), c.body)
+    if err:
+        raise HttpError(400, err)
+    return res
+
+
+@route("DELETE", r"/api/library/lessons/(\d+)", auth_required=True)
+def r_library_lesson_delete(c):
+    res, err = library.delete_lesson(c.uid(), int(c.params[0]))
     if err:
         raise HttpError(400, err)
     return res
