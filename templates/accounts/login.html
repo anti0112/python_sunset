@@ -1,0 +1,139 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вход — Python Quest</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/sunset.css' %}">
+<style>
+  .auth-page{display:grid;grid-template-columns:1.05fr .95fr;min-height:calc(100vh - 70px)}
+  .auth-left{padding:48px;display:flex;align-items:center;justify-content:center}
+  .auth-right{background:var(--purple);border-left:3px solid var(--ink);color:#fff;
+    padding:52px 48px;display:flex;flex-direction:column;justify-content:center;gap:24px;
+    position:relative;overflow:hidden}
+  .auth-right::before{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.15);top:-100px;right:-120px}
+  .benefit{display:flex;gap:14px;align-items:flex-start;position:relative}
+  .benefit .n{width:44px;height:44px;border-radius:12px;border:3px solid var(--ink);
+    background:var(--yellow);color:var(--ink);display:grid;place-items:center;
+    font-weight:900;font-size:19px;flex-shrink:0}
+  .benefit b{display:block;font-size:16px;margin-bottom:3px}
+  .benefit p{font-size:14px;font-weight:700;opacity:.85}
+  .field-error{color:#b3261e;font-weight:700;font-size:13px;margin-top:4px}
+  @media(max-width:900px){.auth-page{grid-template-columns:1fr}.auth-right{display:none}.auth-left{padding:28px 18px}}
+</style>
+</head>
+<body>
+
+<header class="site"><nav class="site">
+  <a href="{% url 'home' %}" class="logo"><span class="mark">🐍</span>Python Quest</a>
+  <a href="{% url 'home' %}" class="btn btn-sm">← На главную</a>
+</nav></header>
+
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="snake">🐍</span>
+        <h1>PYTHON QUEST</h1>
+        <p>Учи Python · Решай задачи · Расти</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab {% if tab != 'register' %}active{% endif %}" data-tab="login" type="button">ВХОД</button>
+        <button class="auth-tab {% if tab == 'register' %}active{% endif %}" data-tab="register" type="button">РЕГИСТРАЦИЯ</button>
+      </div>
+
+      {% if messages %}
+      {% for message in messages %}<div class="auth-error show">{{ message }}</div>{% endfor %}
+      {% endif %}
+
+      <form method="post" action="{% url 'login_submit' %}" id="form-login" class="auth-pane {% if tab == 'register' %}hidden{% endif %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="form-group">
+          <label class="form-label" for="id_nick">НИКНЕЙМ</label>
+          {{ form.nick }}
+          {% for e in form.nick.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_password">ПАРОЛЬ</label>
+          {{ form.password }}
+          {% for e in form.password.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+        </div>
+        {% for e in form.non_field_errors %}<div class="auth-error show">{{ e }}</div>{% endfor %}
+        <button class="btn btn-coral btn-wide btn-lg" type="submit">▶ ВОЙТИ</button>
+      </form>
+
+      <form method="post" action="{% url 'register' %}" id="form-register" class="auth-pane {% if tab != 'register' %}hidden{% endif %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="form-group">
+          <label class="form-label" for="id_nick_reg">НИКНЕЙМ</label>
+          <input class="form-input" id="id_nick_reg" name="nick" placeholder="Пифагор" maxlength="20" required autocomplete="username" value="{{ register_form.nick.value|default:'' }}">
+          {% for e in register_form.nick.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_password_reg">ПАРОЛЬ</label>
+          <input class="form-input" id="id_password_reg" name="password" type="password" placeholder="••••••" minlength="4" required autocomplete="new-password">
+          {% for e in register_form.password.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_password2">ПОВТОРИ ПАРОЛЬ</label>
+          <input class="form-input" id="id_password2" name="password2" type="password" placeholder="••••••" minlength="4" required autocomplete="new-password">
+          {% for e in register_form.password2.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">ВЫБЕРИ АВАТАР</label>
+          <div class="avatar-picker">
+            {% for a in avatars %}
+            <button type="button" class="avatar-opt {% if a == '🐍' %}active{% endif %}" data-avatar="{{ a }}">{{ a }}</button>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="avatar" id="avatar-input" value="🐍">
+        </div>
+        {% for e in register_form.non_field_errors %}<div class="auth-error show">{{ e }}</div>{% endfor %}
+        <button class="btn btn-coral btn-wide btn-lg" type="submit">СОЗДАТЬ АККАУНТ</button>
+      </form>
+
+      <div class="auth-divider">◆ ИЛИ ◆</div>
+      <form method="post" action="{% url 'guest' %}">{% csrf_token %}
+        <button class="btn btn-purple btn-wide" type="submit">🐣 ВОЙТИ ГОСТЕМ</button>
+      </form>
+      <p class="auth-note">Демо-аккаунт: <b>demo / demo123</b><br>Администратор: <b>admin / admin123</b></p>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <h2 style="font-size:32px;position:relative;letter-spacing:-1.2px;line-height:1.15">
+      Всё для подготовки<br>в одном месте
+    </h2>
+    <div class="benefit"><div class="n">🎲</div><div><b>Бесконечные задачи</b><p>Каждый раз новые числа — никакого заучивания</p></div></div>
+    <div class="benefit"><div class="n">⚡</div><div><b>Автопроверка</b><p>Ответил — сразу узнал результат и разобрал ошибку</p></div></div>
+    <div class="benefit"><div class="n">🐍</div><div><b>Курс Python</b><p>От print до задач ЕГЭ — в том же кабинете</p></div></div>
+    <div class="benefit"><div class="n">🏆</div><div><b>XP и уровни</b><p>Прогресс виден, а серия дней помогает не бросать</p></div></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const tabs = document.querySelectorAll('.auth-tab');
+  const panes = { login: document.getElementById('form-login'), register: document.getElementById('form-register') };
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.toggle('active', x === t));
+    Object.entries(panes).forEach(([k, el]) => el.classList.toggle('hidden', k !== t.dataset.tab));
+    const nick = document.querySelector(panes[t.dataset.tab].querySelector('input[name=nick]'));
+    if (nick) nick.focus();
+  }));
+  document.querySelectorAll('.avatar-opt').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.avatar-opt').forEach(x => x.classList.toggle('active', x === b));
+    document.getElementById('avatar-input').value = b.dataset.avatar;
+  }));
+})();
+</script>
+</body>
+</html>

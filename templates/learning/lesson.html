@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block content %}
+<div class="crumbs">
+  <a href="{% url 'courses' %}">Курсы</a> ›
+  <a href="{% url 'course' course.id %}">{{ course.title }}</a> ›
+  <span>Урок</span>
+</div>
+
+<div class="lesson-layout">
+  <div id="lesson-root">
+    <div class="lesson-header">
+      <div class="lesson-breadcrumb"><a href="{% url 'course' course.id %}">← {{ course.title }}</a></div>
+      <h1 class="lesson-title" id="lesson-title">{{ lesson.title }}</h1>
+      <div class="lesson-meta" id="lesson-meta">
+        <span class="tag soft">Урок {{ position }} из {{ total }}</span>
+        <span class="tag soft">{{ quiz_count }} заданий</span>
+        <span class="tag soft">{{ practice_count }} практики</span>
+        <span class="tag yellow">+{{ progress.total }} проверок</span>
+      </div>
+      <div class="lesson-progress-row">
+        <div class="lesson-progress">
+          <div class="lesson-progress-fill" id="lesson-progress" style="width:{{ progress.pct }}%"></div>
+        </div>
+        <div class="lesson-progress-text" id="lesson-progress-text">Выполнено {{ progress.done }} из {{ progress.total }}</div>
+      </div>
+    </div>
+
+    <div class="lesson-tip">
+      <span class="lesson-tip-ico">💡</span>
+      <span class="lesson-tip-text" id="step-tip">Прочитай шаг и переходи к следующему.</span>
+    </div>
+
+    <div class="lesson-player" id="lesson-player">
+      <div class="lesson-player-head">
+        <div class="lesson-player-title"><span>Шаг</span><b id="step-counter">1 / 1</b></div>
+        <div class="lesson-player-badges">
+          <span class="badge-pill" id="knowledge-badge">{{ progress.done }} / {{ progress.total }}</span>
+        </div>
+      </div>
+      <div class="lesson-player-body" id="step-body">
+        <div class="loading-box"><span class="ico">⏳</span> Загрузка урока...</div>
+      </div>
+      <div class="lesson-player-nav">
+        <button class="btn btn-sm" id="prev-step" disabled>← Назад</button>
+        <div class="step-dots" id="lesson-steps"></div>
+        <button class="btn btn-coral btn-sm" id="next-step">Далее →</button>
+      </div>
+    </div>
+
+    <div class="card reward-card">
+      <div class="row between" style="gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0">Завершение урока</h2>
+        <span class="tag yellow" id="reward-total">+0 XP</span>
+      </div>
+      <p class="muted" style="font-weight:700;margin-top:6px">Награда начисляется один раз — после выполнения всех заданий.</p>
+      <div class="reward-grid">
+        <div class="reward-item"><div class="ico">🧠</div><div class="label" id="reward-quizzes">+0 XP</div></div>
+        <div class="reward-item"><div class="ico">💰</div><div class="label" id="reward-gold">+0 золота</div></div>
+        <div class="reward-item"><div class="ico">🎯</div><div class="label" id="reward-practice">0 практик</div></div>
+      </div>
+      <button class="btn btn-coral btn-lg btn-block" id="finish-btn" {% if remaining %}disabled{% endif %}>
+        {% if remaining %}Осталось заданий: {{ remaining }}{% else %}Завершить урок{% endif %}
+      </button>
+    </div>
+
+    <div class="lesson-nav" id="lesson-nav"></div>
+  </div>
+
+  <aside>
+    <div class="toc">
+      <div class="tiny muted mb-2">Как проходит урок</div>
+      <div class="col" style="gap:10px;font-size:13.5px;font-weight:800">
+        <div>📖 Читай теорию</div>
+        <div>💡 Разбирай примеры</div>
+        <div>✍️ Выполняй задания</div>
+        <div>💻 Пиши код</div>
+        <div>✅ Заверши урок</div>
+      </div>
+      <hr style="border:none;border-top:2px dashed var(--line);margin:16px 0">
+      <a href="{% url 'course' course.id %}" class="btn btn-block btn-sm">← Весь курс</a>
+    </div>
+  </aside>
+</div>
+
+{{ lesson_payload|json_script:"lesson-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/quizzes.js' %}"></script>
+<script src="{% static 'js/scene.js' %}"></script>
+<script src="{% static 'js/django-lesson.js' %}"></script>
+{% endblock %}

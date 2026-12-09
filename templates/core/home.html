@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Python Quest — Python и ЕГЭ по информатике{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="sticker">🔥 Первые задачи — бесплатно</div>
+      <h1>Прокачай ЕГЭ по информатике и <span class="hl">Python</span> без зубрёжки</h1>
+      <p class="lead">Задачи с новыми числами каждый раз, мгновенная проверка и разбор решения. Учись так, как удобно тебе.</p>
+      <div class="hero-actions">
+        {% if authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-coral btn-lg">В кабинет →</a>
+        <a href="{% url 'courses' %}" class="btn btn-lg">Курсы</a>
+        {% else %}
+        <a href="{% url 'login' %}" class="btn btn-coral btn-lg">Начать бесплатно</a>
+        <a href="{% url 'courses' %}" class="btn btn-lg">Смотреть курсы</a>
+        {% endif %}
+      </div>
+      <div class="pills">
+        <div class="pill">✅ Без карты</div>
+        <div class="pill">⚡ Старт за 30 сек</div>
+        <div class="pill">🎯 <b>20</b> типов заданий ЕГЭ</div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="hcard main">
+        <div class="top"><b>Системы счисления</b><span>+10 XP</span></div>
+        <p class="q">Переведи <code>101101₂</code> в десятичную систему:</p>
+        <div class="opts">
+          <div class="opt">28</div>
+          <div class="opt good">45 ✓</div>
+          <div class="opt">54</div>
+          <div class="opt">63</div>
+        </div>
+      </div>
+      <div class="hcard xp"><b>+10 XP</b><small>Задание дня решено</small></div>
+      <div class="hcard streak"><b>🔥 7 дней</b><small>Серия не прервана</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="background:#fff;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="k">Что внутри</span>
+      <h2>Всё в одном месте</h2>
+      <p>Курсы, тренажёр и песочница — без десятка вкладок и чатов.</p>
+    </div>
+
+    <div class="zig">
+      <div class="zig-vis" style="--tint:var(--yellow)">🎲</div>
+      <div>
+        <div class="zig-n">01 — Конструктор</div>
+        <h3>Задачи без повторов</h3>
+        <p>Генератор каждый раз строит новые числа и проверяет, что задача действительно решается. Никакого заучивания ответов.</p>
+      </div>
+    </div>
+
+    <div class="zig rev">
+      <div class="zig-vis" style="--tint:var(--mint)">⚡</div>
+      <div>
+        <div class="zig-n">02 — Проверка</div>
+        <h3>Результат за секунду</h3>
+        <p>Ответил — сразу узнал результат и увидел пошаговый разбор. Без ожидания преподавателя.</p>
+      </div>
+    </div>
+
+    <div class="zig">
+      <div class="zig-vis" style="--tint:var(--coral);color:#fff">🐍</div>
+      <div>
+        <div class="zig-n">03 — Курс</div>
+        <h3>Python от нуля до ЕГЭ</h3>
+        <p>Код проверяется прямо на сервере. Подсказки ведут к решению, а не выдают готовый ответ.</p>
+      </div>
+    </div>
+
+    <div class="zig rev">
+      <div class="zig-vis" style="--tint:var(--purple);color:#fff">🏆</div>
+      <div>
+        <div class="zig-n">04 — Прогресс</div>
+        <h3>XP, уровни и серии</h3>
+        <p>Каждое решённое задание приближает к новому уровню. Серия дней помогает не бросать подготовку.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap" style="text-align:center;padding:48px 0">
+    <h2>Готов начать?</h2>
+    <p class="lead">Создай аккаунт за полминуты или войди демо-пользователем.</p>
+    <div class="row" style="justify-content:center;gap:12px;margin-top:18px">
+      {% if authenticated %}
+      <a class="btn btn-coral btn-lg" href="{% url 'dashboard' %}">В кабинет →</a>
+      {% else %}
+      <a class="btn btn-coral btn-lg" href="{% url 'login' %}">Начать бесплатно</a>
+      <a class="btn btn-lg" href="{% url 'login' %}?mode=register">Регистрация</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

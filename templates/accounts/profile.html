@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Герой</div>
+  <h1>{{ profile.avatar }} {{ profile.nick }}</h1>
+  <p class="lead">{{ profile.heroClass }} · уровень {{ profile.level }} · {{ profile.xp }} XP</p>
+</div>
+
+<div class="cols-2">
+  <div class="card">
+    <div class="card-head"><h2>Статистика</h2></div>
+    <div class="col" style="gap:12px;font-weight:700">
+      <div class="row between"><span class="muted">Уровень</span><b>{{ profile.level }}</b></div>
+      <div class="row between"><span class="muted">Опыт</span><b>{{ profile.intoLevel }} / {{ profile.needForNext }}</b></div>
+      <div class="progress"><i style="width:{{ profile.pct }}%"></i></div>
+      <div class="row between"><span class="muted">Золото</span><b>💰 {{ profile.gold }}</b></div>
+      <div class="row between"><span class="muted">Гемы</span><b>💎 {{ profile.gems }}</b></div>
+      <div class="row between"><span class="muted">Серия</span><b>🔥 {{ profile.streak }}</b></div>
+      <div class="row between"><span class="muted">Здоровье</span><b>❤️ {{ profile.hp }} / 100</b></div>
+      <div class="row between"><span class="muted">Энергия</span><b>⚡ {{ profile.mp }} / 60</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Настройки героя</h2></div>
+    <form method="post" action="{% url 'profile_save' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Аватар</label>
+        <div class="avatar-picker">
+          {% for a in avatars %}
+          <button type="button" class="avatar-opt {% if a == profile.avatar %}active{% endif %}" data-avatar="{{ a }}">{{ a }}</button>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="avatar" id="avatar-input" value="{{ profile.avatar }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="id_hero_class">Класс героя</label>
+        <input class="form-input" id="id_hero_class" name="hero_class" maxlength="40" value="{{ profile.heroClass }}">
+      </div>
+      <button class="btn btn-coral" type="submit">Сохранить</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>Достижения</h2></div>
+  {% if profile.achievements %}
+  <p class="muted">Открыто достижений: {{ profile.achievements|length }}</p>
+  {% else %}
+  <p class="muted">Пока нет достижений — реши первое задание в уроке.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.avatar-opt').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.avatar-opt').forEach(x => x.classList.toggle('active', x === b));
+  document.getElementById('avatar-input').value = b.dataset.avatar;
+}));
+</script>
+{% endblock %}

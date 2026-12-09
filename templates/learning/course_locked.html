@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="empty-state">
+    <span class="ico">🔒</span>
+    <div class="empty-title">Материал пока закрыт</div>
+    <p>{% if course %}Курс «{{ course.title }}» открывается с {{ course.required_level }} уровня.{% else %}Нет доступа к этому материалу.{% endif %}</p>
+    <a class="btn btn-coral mt" href="{% url 'courses' %}">← Выбрать другой курс</a>
+  </div>
+</div>
+{% endblock %}

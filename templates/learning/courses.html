@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Курсы{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Каталог</div>
+  <h1>Курсы по Python и информатике</h1>
+  <p class="lead">Выбирай по теме и уровню. Все курсы — с автопроверкой кода и заданиями.</p>
+</div>
+
+<form class="search-bar" method="get" action="{% url 'courses' %}">
+  <input class="input" name="q" type="search" value="{{ query }}" placeholder="🔎 Найти курс или тему...">
+  <input type="hidden" name="diff" value="{{ diff }}">
+  <button class="btn btn-coral" type="submit">Найти</button>
+</form>
+
+<div class="filters">
+  <a class="chip {% if diff == 'all' %}active{% endif %}" href="{% url 'courses' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Все курсы</a>
+  <a class="chip {% if diff == 'EASY' %}active{% endif %}" href="{% url 'courses' %}?diff=EASY{% if query %}&q={{ query|urlencode }}{% endif %}">Для новичков</a>
+  <a class="chip {% if diff == 'MEDIUM' %}active{% endif %}" href="{% url 'courses' %}?diff=MEDIUM{% if query %}&q={{ query|urlencode }}{% endif %}">Средний</a>
+  <a class="chip {% if diff == 'HARD' %}active{% endif %}" href="{% url 'courses' %}?diff=HARD{% if query %}&q={{ query|urlencode }}{% endif %}">Сложный</a>
+</div>
+
+<div class="row between mb-2" style="flex-wrap:wrap">
+  <span class="tiny muted">Найдено курсов</span>
+  <span class="tag soft">{{ cards|length }}</span>
+</div>
+
+<div class="courses-grid">
+  {% for card in cards %}
+  <a class="course-card" href="{% if card.locked %}#{% else %}{% url 'course' card.course.id %}{% endif %}" {% if card.locked %}data-locked="1"{% endif %}>
+    <div class="cover">{{ card.course.icon }}{% if card.pct >= 100 %}<span class="done-flag">🏁</span>{% endif %}</div>
+    <div class="body">
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <span class="tag {% if card.course.difficulty == 'EASY' %}mint{% elif card.course.difficulty == 'HARD' %}coral{% else %}yellow{% endif %}">{{ card.diff_label }}</span>
+        <span class="tag soft">Ур. {{ card.course.required_level }}+</span>
+      </div>
+      <h3>{{ card.course.title }}</h3>
+      <p class="muted small" style="font-weight:700">{{ card.course.description|default:"Курс Python Quest" }}</p>
+      <div class="meta">📚 {{ card.total }} уроков · ✅ {{ card.done }}/{{ card.total }}</div>
+      <div class="progress progress-sm {% if card.pct >= 100 %}mint{% endif %}"><i style="width:{{ card.pct }}%"></i></div>
+      <div class="foot">
+        <b style="font-size:15px">{% if card.locked %}🔒 Нужен {{ card.course.required_level }} ур.{% elif card.pct > 0 %}{{ card.pct }}% пройдено{% else %}Бесплатно{% endif %}</b>
+        <span class="btn btn-sm {% if card.locked %}{% else %}btn-coral{% endif %}">{% if card.locked %}Закрыт{% else %}Открыть →{% endif %}</span>
+      </div>
+    </div>
+  </a>
+  {% empty %}
+  <div class="card" style="grid-column:1/-1">
+    <div class="empty">
+      <div class="ico">🔎</div>
+      <h3>Ничего не найдено</h3>
+      <p>Попробуй другой запрос или сбрось фильтры.</p>
+      <a class="btn" href="{% url 'courses' %}">Сбросить фильтры</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-locked]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  if (window.UI) window.UI.toast('Курс откроется на {{ 1 }} уровне', 'error');
+}));
+</script>
+{% endblock %}

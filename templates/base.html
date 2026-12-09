@@ -1,0 +1,156 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ page_title|default:"Python Quest" }} — Python Quest{% endblock %}</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/sunset.css' %}">
+<link rel="stylesheet" href="{% static 'css/app-v2.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body class="app-page">
+
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="rail">
+      <div class="rail-head">
+        <a class="rail-logo" href="{% url 'home' %}">
+          <span class="mark">🐍</span>
+          <span class="rail-logo-text">Python<b>Quest</b></span>
+        </a>
+        <button class="rail-close" id="rail-close" aria-label="Закрыть меню">✕</button>
+      </div>
+
+      <div class="rail-hero" id="rail-hero">
+        {% if pq_profile %}
+        <div class="rail-avatar">{{ pq_profile.avatar }}</div>
+        <div class="rail-hero-copy">
+          <b class="rail-nick">{{ pq_profile.nick }}</b>
+          <span class="rail-sub">Уровень {{ pq_profile.level }} · {{ pq_profile.intoLevel }}/{{ pq_profile.needForNext }} XP</span>
+          <div class="rail-xp"><i style="width:{{ pq_profile.pct }}%"></i></div>
+        </div>
+        <span class="rail-fire" title="Серия дней">🔥 {{ pq_profile.streak }}</span>
+        {% else %}
+        <div class="rail-avatar">👤</div>
+        <div class="rail-hero-copy">
+          <b class="rail-nick">Гость</b>
+          <span class="rail-sub">Войди, чтобы сохранять прогресс</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <nav class="rail-nav" aria-label="Основное меню">
+        <div class="rail-group">
+          <div class="rail-label">Учёба</div>
+          <div class="rail-items">
+            <a class="nav-btn{% if active_nav == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}"><span class="ico">🏠</span><span>Кабинет</span></a>
+            <a class="nav-btn{% if active_nav == 'courses' %} active{% endif %}" href="{% url 'courses' %}"><span class="ico">📚</span><span>Курсы</span></a>
+            <a class="nav-btn{% if active_nav == 'tracks' %} active{% endif %}" href="{% url 'tracks' %}"><span class="ico">🗺️</span><span>Треки</span></a>
+            <a class="nav-btn{% if active_nav == 'classes' %} active{% endif %}" href="{% url 'classes' %}"><span class="ico">🏫</span><span>Классы</span></a>
+            <a class="nav-btn{% if active_nav == 'orgs' %} active{% endif %}" href="{% url 'orgs' %}"><span class="ico">🧑‍🏫</span><span>Команда</span></a>
+            <a class="nav-btn{% if active_nav == 'library' %} active{% endif %}" href="{% url 'library' %}"><span class="ico">🗂️</span><span>Библиотека</span></a>
+            <a class="nav-btn{% if active_nav == 'projects' %} active{% endif %}" href="{% url 'projects' %}"><span class="ico">🧩</span><span>Проекты</span></a>
+            <a class="nav-btn{% if active_nav == 'practice' %} active{% endif %}" href="{% url 'practice' %}"><span class="ico">🧠</span><span>Тренажёр ЕГЭ</span></a>
+            <a class="nav-btn{% if active_nav == 'errors' %} active{% endif %}" href="{% url 'errors' %}"><span class="ico">📕</span><span>Тетрадь ошибок</span></a>
+            <a class="nav-btn{% if active_nav == 'playground' %} active{% endif %}" href="{% url 'playground' %}"><span class="ico">💻</span><span>Песочница</span></a>
+          </div>
+        </div>
+        <div class="rail-group">
+          <div class="rail-label">Герой</div>
+          <div class="rail-items">
+            <a class="nav-btn{% if active_nav == 'quests' %} active{% endif %}" href="{% url 'dashboard' %}#quests"><span class="ico">🎯</span><span>Задания</span></a>
+            <a class="nav-btn{% if active_nav == 'inventory' %} active{% endif %}" href="{% url 'dashboard' %}#inventory"><span class="ico">🎒</span><span>Инвентарь</span></a>
+            <a class="nav-btn{% if active_nav == 'shop' %} active{% endif %}" href="{% url 'dashboard' %}#shop"><span class="ico">🏪</span><span>Магазин</span></a>
+            <a class="nav-btn{% if active_nav == 'leaderboard' %} active{% endif %}" href="{% url 'dashboard' %}#leaderboard"><span class="ico">🏆</span><span>Рейтинг</span></a>
+            <a class="nav-btn{% if active_nav == 'profile' %} active{% endif %}" href="{% url 'profile' %}"><span class="ico">🧙</span><span>Профиль</span></a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="rail-bonus" id="rail-bonus">
+        {% if not pq_user %}
+        <a class="rail-bonus-empty" href="{% url 'login' %}"><span>🔐</span><div>
+          <b>Вход в аккаунт</b><small>XP, серия и награды сохранятся</small>
+        </div></a>
+        {% endif %}
+      </div>
+
+      <div class="rail-foot">
+        {% if pq_user and pq_user.is_admin %}
+        <a class="rail-admin" href="/django-admin/"><span>🛠️</span>Админка</a>
+        {% endif %}
+        <button class="rail-sound" id="sb-sound" title="Звук">🔊</button>
+        {% if pq_user %}
+        <form method="post" action="{% url 'logout' %}" class="rail-logout-form">{% csrf_token %}
+          <button class="rail-logout" type="submit">Выйти</button>
+        </form>
+        {% else %}
+        <a class="rail-logout" href="{% url 'login' %}">Войти</a>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="appbar" id="appbar">
+      <div class="appbar-left">
+        <button class="appbar-burger" id="appbar-burger" aria-label="Меню">☰</button>
+        <div class="appbar-title-wrap">
+          <span class="appbar-eyebrow">{{ page_eyebrow|default:"Python Quest" }}</span>
+          <b id="appbar-title">{{ page_title|default:"Кабинет" }}</b>
+        </div>
+      </div>
+      <div class="appbar-right">
+        {% if pq_profile %}
+        <div class="appbar-hud">
+          <span class="hud-chip gold" title="Золото">💰 <b>{{ pq_profile.gold }}</b></span>
+          <span class="hud-chip gem" title="Гемы">💎 <b>{{ pq_profile.gems }}</b></span>
+          <span class="hud-chip fire" title="Серия">🔥 <b>{{ pq_profile.streak }}</b></span>
+        </div>
+        <a class="appbar-bell" href="{% url 'notifications' %}" title="Уведомления">🔔</a>
+        <a class="appbar-avatar" href="{% url 'profile' %}" title="{{ pq_profile.nick }}">
+          <span class="appbar-avatar-emoji">{{ pq_profile.avatar }}</span>
+          <span class="appbar-avatar-lvl">{{ pq_profile.level }}</span>
+        </a>
+        {% else %}
+        <a class="appbar-cta" href="{% url 'login' %}"><span>👤</span> Войти</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <main>
+      {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+        <div class="alert {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<nav class="tabbar">
+  <a class="tab{% if active_nav == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}"><span>🏠</span>Кабинет</a>
+  <a class="tab{% if active_nav == 'courses' %} active{% endif %}" href="{% url 'courses' %}"><span>📚</span>Курсы</a>
+  <a class="tab" href="{% url 'dashboard' %}#quests"><span>🎯</span>Задания</a>
+  <a class="tab" href="{% url 'dashboard' %}#shop"><span>🏪</span>Магазин</a>
+  <a class="tab{% if active_nav == 'profile' %} active{% endif %}" href="{% url 'profile' %}"><span>🧙</span>Профиль</a>
+</nav>
+<div class="rail-scrim" id="rail-scrim"></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/ui.js' %}"></script>
+<script src="{% static 'js/shell.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

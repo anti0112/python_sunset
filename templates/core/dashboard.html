@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Кабинет{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Обзор дня</div>
+  <h1>Привет, {{ profile.nick }}! {{ profile.avatar }}</h1>
+  <p class="lead">Уровень {{ profile.level }} · {{ profile.intoLevel }} из {{ profile.needForNext }} XP · до следующего {{ next_level }} XP</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-ico">⚡</div><div><b>{{ profile.xp }}</b><span>опыта</span></div></div>
+  <div class="stat-card"><div class="stat-ico">💰</div><div><b>{{ profile.gold }}</b><span>золота</span></div></div>
+  <div class="stat-card"><div class="stat-ico">💎</div><div><b>{{ profile.gems }}</b><span>гемов</span></div></div>
+  <div class="stat-card"><div class="stat-ico">🔥</div><div><b>{{ profile.streak }}</b><span>дней подряд</span></div></div>
+</div>
+
+<div class="card mt-2">
+  <div class="card-head">
+    <h2>Продолжить обучение</h2>
+    <a class="btn btn-sm" href="{% url 'courses' %}">Все курсы →</a>
+  </div>
+  <div class="courses-grid">
+    {% for card in cards %}
+    <a class="course-card" href="{% url 'course' card.course.id %}">
+      <div class="cover">{{ card.course.icon }}</div>
+      <div class="body">
+        <h3>{{ card.course.title }}</h3>
+        <div class="meta">✅ {{ card.done }} / {{ card.total }} уроков</div>
+        <div class="progress progress-sm"><i style="width:{{ card.pct }}%"></i></div>
+        <div class="foot"><b>{{ card.pct }}%</b><span class="btn btn-sm btn-coral">Продолжить →</span></div>
+      </div>
+    </a>
+    {% empty %}
+    <p class="muted">Курсы пока не назначены.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="cols-2 mt-2">
+  <div class="card">
+    <div class="card-head"><h2>Активность</h2></div>
+    {% if days %}
+    <div class="col" style="gap:10px">
+      {% for d in days %}
+      <div class="row between" style="font-weight:700">
+        <span class="muted">{{ d.day }}</span>
+        <span>+{{ d.xp }} XP · {{ d.tasks }} задач</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Пока нет активности. Начни с любого урока.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Быстрые ссылки</h2></div>
+    <div class="col" style="gap:8px">
+      <a class="btn btn-block" href="{% url 'practice' %}">🧠 Тренажёр ЕГЭ</a>
+      <a class="btn btn-block" href="{% url 'library' %}">🗂️ Библиотека материалов</a>
+      <a class="btn btn-block" href="{% url 'classes' %}">🏫 Мои классы</a>
+      <a class="btn btn-block" href="{% url 'playground' %}">💻 Песочница</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

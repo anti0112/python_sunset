@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">{{ page_eyebrow }}</div>
+  <h1>{{ title }}</h1>
+  <p class="lead">Раздел переезжает на Django. Скоро здесь появится полная версия.</p>
+</div>
+<div class="card">
+  <div class="empty-state">
+    <span class="ico">🚧</span>
+    <div class="empty-title">Раздел в разработке</div>
+    <p>Мы переносим его по плану миграции, чтобы ничего не сломать.</p>
+    <a class="btn btn-coral mt" href="{% url 'dashboard' %}">← В кабинет</a>
+  </div>
+</div>
+{% endblock %}
