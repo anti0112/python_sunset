@@ -1,0 +1,113 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ lesson.title }} · Режим урока — Python Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/sunset.css' %}">
+<link rel="stylesheet" href="{% static 'css/teach.css' %}?v=1">
+</head>
+<body class="teach-page">
+
+<header class="teach-bar">
+  <a class="teach-home" href="{% url 'course' course.id %}" title="Вернуться к курсу">←</a>
+  <div class="teach-title">
+    <span class="teach-eyebrow">Режим урока · {{ course.title }}</span>
+    <b>{{ lesson.title }}</b>
+  </div>
+  <div class="teach-tools">
+    <span class="teach-timer" id="teach-timer" title="Таймер урока">00:00</span>
+    <button class="teach-btn teach-btn-sm" type="button" id="teach-timer-btn">Старт</button>
+    <button class="teach-btn teach-btn-sm" type="button" id="teach-timer-reset" title="Сбросить таймер">↺</button>
+    <button class="teach-btn teach-btn-sm" type="button" id="teach-answers">Показать ответы</button>
+    <button class="teach-btn teach-btn-sm" type="button" id="teach-full" title="Во весь экран">⛶</button>
+  </div>
+</header>
+
+<main class="teach-stage" id="teach-stage">
+  {% for page in pages %}
+  <section class="teach-step{% if forloop.first %} active{% endif %}" data-teach-step="{{ forloop.counter0 }}">
+    <div class="teach-step-head">
+      <span class="teach-chapter">{{ page.chapter }}</span>
+      <span class="teach-step-no">{{ forloop.counter }} / {{ pages|length }}</span>
+    </div>
+
+    {% if page.kind == 'text' %}
+      <div class="teach-text">{{ page.data.content|safe }}</div>
+
+    {% elif page.kind == 'code' %}
+      {% if page.title %}<h2 class="teach-h2">{{ page.data.title }}</h2>{% endif %}
+      <pre class="teach-code"><code>{{ page.data.code }}</code></pre>
+      {% if page.data.note %}<p class="teach-note">{{ page.data.note }}</p>{% endif %}
+
+    {% elif page.kind == 'quiz' %}
+      <h2 class="teach-h2">{{ page.data.question|default:"Задание"|safe }}</h2>
+      {% if page.data.code %}<pre class="teach-code"><code>{{ page.data.code }}</code></pre>{% endif %}
+
+      {% if page.type == 'quiz_choice' %}
+        <ol class="teach-options">
+          {% for opt in page.data.options %}
+          <li class="{% if forloop.counter0 == page.data.correctIdx %}teach-right{% endif %}">
+            <span class="teach-opt-no">{{ forloop.counter }}</span>
+            <span class="teach-opt-text">{{ opt|safe }}</span>
+            <span class="teach-opt-mark" aria-hidden="true">✓</span>
+          </li>
+          {% endfor %}
+        </ol>
+      {% elif page.type == 'quiz_multi' %}
+        <ol class="teach-options">
+          {% for opt in page.data.options %}
+          <li class="{% if forloop.counter0 in page.data.correctIdxs %}teach-right{% endif %}">
+            <span class="teach-opt-no">{{ forloop.counter }}</span>
+            <span class="teach-opt-text">{{ opt|safe }}</span>
+            <span class="teach-opt-mark" aria-hidden="true">✓</span>
+          </li>
+          {% endfor %}
+        </ol>
+        <p class="teach-note">Верных вариантов может быть несколько.</p>
+      {% elif page.type == 'quiz_input' %}
+        <div class="teach-answer-box">
+          <span class="teach-answer-label">Ответ</span>
+          <b class="teach-answer-value">{{ page.data.answer }}</b>
+          {% if page.data.accept|length > 1 %}
+          <span class="teach-note">Принимается: {{ page.data.accept|join:", " }}</span>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="teach-note">Интерактивное задание. Открой его у ученика, чтобы пройти вместе с классом.</p>
+        <a class="teach-btn" href="{% url 'lesson' lesson.id %}" target="_blank" rel="noopener">Открыть у ученика →</a>
+      {% endif %}
+      {% if page.data.hint %}<p class="teach-hint">💡 {{ page.data.hint }}</p>{% endif %}
+
+    {% elif page.kind == 'practice' %}
+      <h2 class="teach-h2">{{ page.icon }} {{ page.title }}</h2>
+      <div class="teach-text">{{ page.data.task|default:""|safe }}</div>
+      {% if page.data.starterCode %}
+      <pre class="teach-code"><code>{{ page.data.starterCode }}</code></pre>
+      {% endif %}
+      {% if page.data.solution %}
+      <div class="teach-answer-box">
+        <span class="teach-answer-label">Разбор</span>
+        <pre class="teach-code"><code>{{ page.data.solution }}</code></pre>
+      </div>
+      {% endif %}
+      {% if page.data.hint %}<p class="teach-hint">💡 {{ page.data.hint }}</p>{% endif %}
+    {% endif %}
+  </section>
+  {% endfor %}
+</main>
+
+<footer class="teach-nav">
+  <button class="teach-btn" type="button" id="teach-prev" disabled>← Назад</button>
+  <div class="teach-dots" id="teach-dots">
+    {% for page in pages %}<button class="teach-dot{% if forloop.first %} active{% endif %}" type="button" data-teach-dot="{{ forloop.counter0 }}" aria-label="Шаг {{ forloop.counter }}"></button>{% endfor %}
+  </div>
+  <button class="teach-btn teach-btn-accent" type="button" id="teach-next">Далее →</button>
+</footer>
+
+<script src="{% static 'js/teach.js' %}?v=1"></script>
+</body>
+</html>

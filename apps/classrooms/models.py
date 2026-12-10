@@ -10,6 +10,7 @@ SUBJECTS = {
 }
 KINDS = {
     "course": "Курс",
+    "lesson": "Урок",
     "track": "Трек",
     "project": "Проект",
     "exam": "Номер ЕГЭ",

@@ -9,6 +9,7 @@ urlpatterns = [
     path("courses/", views.courses, name="courses"),
     path("courses/<int:pk>/", views.course_detail, name="course"),
     path("lessons/<int:pk>/", views.lesson_detail, name="lesson"),
+    path("lessons/<int:pk>/teach/", views.lesson_teach, name="lesson_teach"),
     path("api/courses", views.api_courses, name="api_courses"),
     path("api/lessons/<int:pk>/check", api.CheckView.as_view(), name="api_lesson_check"),
     path("api/lessons/<int:pk>/blitz", api.BlitzView.as_view(), name="api_lesson_blitz"),

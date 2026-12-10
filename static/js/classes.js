@@ -6,6 +6,7 @@
   const SUBJECT = { python: 'Python', ege: 'ЕГЭ', sql: 'SQL', mixed: 'Микс' };
   const KIND = {
     course: { ico: '📚', label: 'Курс' },
+    lesson: { ico: '📖', label: 'Урок' },
     track: { ico: '🗺️', label: 'Трек' },
     exam: { ico: '🧠', label: 'Практика ЕГЭ' },
     project: { ico: '🧩', label: 'Проект' },
@@ -377,6 +378,7 @@
         <div class="mini-progress"><i style="width:${pct}%"></i></div>
         <div class="tiny muted"><b>${done}</b> из ${total} учеников закрыли · ${pct}%</div>
       </div>
+      ${a.kind === 'lesson' ? `<a class="btn btn-sm btn-ghost" href="/lessons/${Number(a.ref)}/teach/" target="_blank" rel="noopener" title="Провести урок">▶</a>` : ''}
       <button class="btn btn-sm btn-ghost" type="button" data-del-assign="${a.id}" title="Удалить задание">✕</button>
     </div>`;
   }
@@ -525,6 +527,8 @@
     let items = [];
     if (kind === 'course') {
       items = (options.courses || []).map(c => ({ v: c.id, label: `${c.icon} ${c.title} · ${c.lessons} ур.` }));
+    } else if (kind === 'lesson') {
+      items = (options.lessons || []).map(l => ({ v: l.id, label: `${l.icon} ${l.course} · ${l.title}` }));
     } else if (kind === 'track') {
       items = (options.tracks || []).map(t => ({ v: t.slug, label: `${t.icon} ${t.title}` }));
     } else if (kind === 'project') {

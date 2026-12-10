@@ -11,6 +11,12 @@
     </div>
     <h1>{{ course.icon }} {{ course.title }}</h1>
     <p class="lead" style="max-width:640px;color:var(--ink)">{{ course.description|default:"Курс Python Quest с автопроверкой кода." }}</p>
+    {% if can_teach and teach_lesson %}
+    <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:16px">
+      <a class="btn btn-coral" href="{% url 'lesson_teach' teach_lesson.id %}" target="_blank" rel="noopener">▶ Провести урок</a>
+      <span class="tiny muted" style="align-self:center">режим для проектора: шаги, ответы и таймер</span>
+    </div>
+    {% endif %}
     <div class="hero-meta" style="margin-top:18px">
       <span>📚 {{ lessons|length }} уроков</span>
       <span>✅ {{ done }} пройдено</span>

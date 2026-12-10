@@ -18,7 +18,10 @@ from organizations.services import ensure_personal_org
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LEN = 6
 SUBJECTS = {"python": "Python", "ege": "ЕГЭ", "sql": "SQL", "mixed": "Микс"}
-KINDS = {"course": "Курс", "track": "Трек", "exam": "Практика ЕГЭ", "project": "Проект"}
+KINDS = {
+    "course": "Курс", "lesson": "Урок", "track": "Трек",
+    "exam": "Практика ЕГЭ", "project": "Проект",
+}
 MAX_MEMBERS = 200
 MAX_ASSIGNMENTS = 60
 
@@ -291,6 +294,22 @@ def _progress(assignment, user, cache):
         total = len(ids)
         pct = round(done / total * 100) if total else 0
         complete = bool(total) and done >= total
+    elif kind == "lesson":
+        try:
+            lesson = Lesson.objects.filter(id=int(ref)).first()
+        except (TypeError, ValueError):
+            lesson = None
+        if not lesson:
+            return {"done": 0, "total": 1, "pct": 0, "status": "missing",
+                    "href": "/courses/", "icon": "📖", "title": title}
+        title = title or lesson.title
+        href, icon = f"/lessons/{lesson.id}/", lesson.icon or "📖"
+        done = Progress.objects.filter(
+            user=user, lesson=lesson, completed=True
+        ).exists()
+        total, done = 1, 1 if done else 0
+        pct = 100 if done else 0
+        complete = bool(done)
     elif kind == "track":
         data = get_track(ref, user)
         meta = _track_meta(ref, cache)
@@ -551,6 +570,19 @@ def add_assignment(user, cid, data):
         if not can_view(user, course):
             return None, "Нет доступа к этому курсу"
         title, ref = course.title, str(course_id)
+    elif kind == "lesson":
+        try:
+            lesson_id = int(ref)
+        except ValueError:
+            return None, "Урок не найден"
+        lesson = Lesson.objects.select_related("course").filter(
+            id=lesson_id, published=True, course__published=True,
+        ).first()
+        if not lesson:
+            return None, "Урок не найден"
+        if not can_view(user, lesson.course):
+            return None, "Нет доступа к этому уроку"
+        title, ref = lesson.title, str(lesson.id)
     elif kind == "track":
         track = Track.objects.filter(slug=ref, published=True).first()
         if not track:
@@ -624,12 +656,20 @@ def options(user=None):
          "lessons": row.lessons.filter(published=True).count()}
         for row in course_rows
     ]
+    course_ids = [row["id"] for row in courses]
+    lessons = [
+        {"id": row.id, "title": row.title, "icon": row.icon,
+         "courseId": row.course_id, "course": row.course.title}
+        for row in Lesson.objects.filter(course_id__in=course_ids, published=True)
+        .select_related("course").order_by("course_id", "order_idx", "id")[:500]
+    ]
     numbers = [
         {"ege": n["ege"], "title": n["title"], "real": n.get("count", 0), "topic": n.get("topic", "")}
         for n in exam_catalog()["numbers"]
     ]
     return {
         "courses": courses,
+        "lessons": lessons,
         "tracks": [
             {"slug": row.slug, "title": row.title, "icon": row.icon}
             for row in Track.objects.filter(published=True)

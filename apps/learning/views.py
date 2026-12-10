@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET
 
 from accounts.services import public_user
-from learning.access import can_view_course, visible_courses
+from learning.access import can_teach_lesson, can_view_course, visible_courses
 from learning.models import Course, Lesson, Progress
 from learning.services import (
     check_blitz_item,
@@ -113,10 +113,13 @@ def course_detail(request, pk):
 
         locked = level_info(user.xp)["level"] < course.required_level
     next_lesson = next((l["lesson"] for l in lessons if not l["completed"]), None)
+    teach_lesson = next_lesson or (lessons[0]["lesson"] if lessons else None)
     return render(request, "learning/course.html", {
         "course": course, "lessons": lessons, "pct": stats["pct"],
         "done": stats["done"], "total": stats["total"], "locked": locked,
         "next_lesson": next_lesson, "diff_label": DIFF_LABEL.get(course.difficulty, course.difficulty),
+        "can_teach": can_teach_lesson(request.user, teach_lesson),
+        "teach_lesson": teach_lesson,
         "page_title": course.title, "page_eyebrow": "Курс", "active_nav": "courses",
     })
 
@@ -172,6 +175,7 @@ def lesson_detail(request, pk):
         "active_nav": "courses", "quiz_count": quiz_count,
         "practice_count": practice_count,
         "remaining": max(0, ctx["progress"]["total"] - ctx["progress"]["done"]),
+        "can_teach": can_teach_lesson(request.user, lesson),
         "lesson_payload": {
             "lesson": {
                 "id": lesson.id, "title": lesson.title, "difficulty": lesson.difficulty,
@@ -184,6 +188,64 @@ def lesson_detail(request, pk):
         },
     })
     return render(request, "learning/lesson.html", ctx)
+
+
+def _teach_pages(lesson):
+    """Шаги для режима урока: теория, код, квизы и практика."""
+    pages = []
+    chapter = "ТЕОРИЯ"
+    chapter_title = lesson.title
+    quiz_no = practice_no = 0
+    for block in lesson_blocks(lesson):
+        kind = str(block.get("type") or "")
+        data = dict(block.get("data") or {})
+        if kind == "heading":
+            chapter = data.get("chapter") or "ТЕОРИЯ"
+            chapter_title = data.get("title") or chapter
+            continue
+        if kind == "text":
+            pages.append({"kind": "text", "type": kind, "data": data,
+                          "chapter": chapter, "title": chapter_title, "icon": "📖"})
+        elif kind == "code":
+            pages.append({"kind": "code", "type": kind, "data": data,
+                          "chapter": chapter, "title": data.get("title") or chapter_title,
+                          "icon": "💻"})
+        elif kind in ("monster", "canvas", "maze"):
+            practice_no += 1
+            title = data.get("name") or (
+                "Холст" if kind == "canvas" else "Лабиринт" if kind == "maze"
+                else f"Практика {practice_no}" if practice_no > 1 else "Практика"
+            )
+            pages.append({"kind": "practice", "type": kind, "data": data,
+                          "chapter": chapter, "title": title, "icon": "✍️"})
+        elif kind.startswith("quiz_"):
+            quiz_no += 1
+            pages.append({"kind": "quiz", "type": kind, "data": data,
+                          "chapter": chapter, "title": f"Задание {quiz_no}", "icon": "❓"})
+    if not pages:
+        pages.append({
+            "kind": "text", "type": "text",
+            "data": {"content": "<p>В этом уроке пока нет материалов.</p>"},
+            "chapter": chapter, "title": lesson.title, "icon": "📖",
+        })
+    return pages
+
+
+@require_GET
+def lesson_teach(request, pk):
+    lesson = get_object_or_404(Lesson.objects.select_related("course"), pk=pk)
+    if not request.user.is_authenticated:
+        return redirect(f"/login/?next={request.path}")
+    if not can_view_course(request.user, lesson.course) or not can_teach_lesson(request.user, lesson):
+        return render(request, "learning/course_locked.html", {
+            "course": lesson.course, "page_title": lesson.title,
+            "page_eyebrow": "Режим урока", "active_nav": "courses",
+        }, status=403)
+    return render(request, "learning/teach.html", {
+        "lesson": lesson, "course": lesson.course, "pages": _teach_pages(lesson),
+        "page_title": lesson.title, "page_eyebrow": "Режим урока",
+        "active_nav": "courses",
+    })
 
 
 @require_GET

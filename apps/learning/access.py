@@ -50,3 +50,26 @@ def visible_courses(user):
                 visibility="private",
             )
     return Course.objects.filter(q).distinct()
+
+
+def can_teach_lesson(user, lesson):
+    """Может ли пользователь вести урок: автор, учитель организации или класса."""
+    if not user or not user.is_authenticated or lesson is None:
+        return False
+    if getattr(user, "is_staff", False):
+        return True
+    course = lesson.course
+    if course.owner_id == user.id:
+        return True
+    manager_org_ids = list(
+        OrgMember.objects.filter(
+            user=user, status="active", role__in=("owner", "teacher"),
+        ).values_list("org_id", flat=True)
+    )
+    if course.org_id and course.org_id in manager_org_ids:
+        return True
+    from classrooms.models import Classroom
+
+    return Classroom.objects.filter(
+        Q(owner=user) | Q(org_id__in=manager_org_ids), archived=False,
+    ).exists()

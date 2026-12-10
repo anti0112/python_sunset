@@ -12,6 +12,11 @@
   <div id="lesson-root">
     <div class="lesson-header">
       <div class="lesson-breadcrumb"><a href="{% url 'course' course.id %}">← {{ course.title }}</a></div>
+      {% if can_teach %}
+      <div style="margin-top:10px">
+        <a class="btn btn-sm" href="{% url 'lesson_teach' lesson.id %}" target="_blank" rel="noopener">▶ Режим урока</a>
+      </div>
+      {% endif %}
       <h1 class="lesson-title" id="lesson-title">{{ lesson.title }}</h1>
       <div class="lesson-meta" id="lesson-meta">
         <span class="tag soft">Урок {{ position }} из {{ total }}</span>

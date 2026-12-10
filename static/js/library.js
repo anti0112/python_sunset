@@ -220,6 +220,7 @@
           <small>${counts} ${l.published === false ? ' · скрыт' : ''}</small>
         </div>
         ${canManage ? `<div class="lib-lesson-tools">
+          <a class="btn btn-sm btn-ghost" href="/lessons/${Number(l.id)}/teach/" target="_blank" rel="noopener" title="Провести урок">▶</a>
           <button class="btn btn-sm btn-coral" type="button" data-edit-lesson="${l.id}">Редактировать</button>
           <button class="btn btn-sm btn-red" type="button" data-del-lesson="${l.id}" data-title="${esc(l.title)}">🗑</button>
         </div>` : ''}

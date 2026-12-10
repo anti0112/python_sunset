@@ -1024,3 +1024,104 @@ class TeacherDashboardTests(TestCase):
         self.assertEqual(self.client.get(reverse("teacher")).status_code, 200)
         self.client.force_login(self.teacher)
         self.assertEqual(self.client.get(reverse("teacher")).status_code, 200)
+
+
+class LessonTeachingTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user("teach_teacher", "secret123")
+        self.student = User.objects.create_user("teach_student", "secret123")
+        self.outsider = User.objects.create_user("teach_outsider", "secret123")
+        self.course = Course.objects.create(
+            slug="teach-course", title="Курс для урока", icon="📘", description="",
+            difficulty="EASY", order_idx=1, published=True, visibility="public",
+        )
+        self.lesson = Lesson.objects.create(
+            course=self.course, slug="teach-1", title="Списки и срезы", icon="📖",
+            description="", difficulty="EASY", order_idx=1, published=True,
+            blocks=[
+                {"id": "b1", "type": "heading",
+                 "data": {"chapter": "ШАГ 1", "title": "Списки", "icon": "📌"}},
+                {"id": "b2", "type": "text",
+                 "data": {"content": "<p>Список — изменяемая последовательность.</p>"}},
+                {"id": "b3", "type": "quiz_choice",
+                 "data": {"question": "Сколько элементов?", "options": ["1", "2"],
+                          "correctIdx": 1, "successMsg": "Верно", "errorMsg": "Нет"}},
+                {"id": "b4", "type": "quiz_input",
+                 "data": {"question": "Введи ответ", "answer": "42", "accept": ["42"],
+                          "hint": "Подсказка", "successMsg": "Верно", "errorMsg": "Нет"}},
+            ],
+        )
+        self.classroom = Classroom.objects.create(
+            owner=self.teacher, name="Урок 9Б", subject="python",
+            code="TEACH01", created_at="2026-02-01T10:00:00",
+        )
+        ClassroomMember.objects.create(
+            classroom=self.classroom, user=self.student,
+            joined_at="2026-02-01T10:00:00",
+        )
+
+    def test_lesson_assignment_and_progress(self):
+        self.client.force_login(self.teacher)
+        response = post_json(
+            self.client,
+            reverse("api_classroom_assignment_add", args=[self.classroom.id]),
+            {"kind": "lesson", "ref": self.lesson.id, "dueAt": "2099-01-01"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["title"], "Списки и срезы")
+
+        detail = self.client.get(
+            reverse("api_classroom", args=[self.classroom.id])
+        ).json()
+        assignment = detail["assignments"][0]
+        self.assertEqual(assignment["kind"], "lesson")
+        self.assertEqual(assignment["kindLabel"], "Урок")
+        progress = detail["members"][0]["progress"][0]
+        self.assertEqual(progress["status"], "active")
+        self.assertEqual(progress["total"], 1)
+        self.assertEqual(progress["pct"], 0)
+        self.assertEqual(progress["href"], f"/lessons/{self.lesson.id}/")
+
+        Progress.objects.create(user=self.student, lesson=self.lesson, completed=True)
+        detail = self.client.get(
+            reverse("api_classroom", args=[self.classroom.id])
+        ).json()
+        progress = detail["members"][0]["progress"][0]
+        self.assertEqual(progress["status"], "done")
+        self.assertEqual(progress["pct"], 100)
+
+        options = self.client.get(reverse("api_classrooms_options")).json()
+        self.assertTrue(any(l["id"] == self.lesson.id for l in options["lessons"]))
+
+        duplicate = post_json(
+            self.client,
+            reverse("api_classroom_assignment_add", args=[self.classroom.id]),
+            {"kind": "lesson", "ref": self.lesson.id},
+        )
+        self.assertEqual(duplicate.status_code, 400)
+
+    def test_teach_page_access_and_content(self):
+        url = reverse("lesson_teach", args=[self.lesson.id])
+        guest = self.client.get(url)
+        self.assertEqual(guest.status_code, 302)
+        self.assertIn("/login/", guest["Location"])
+
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+        self.assertIn("Списки и срезы", html)
+        self.assertIn("Сколько элементов?", html)
+        self.assertIn("Показать ответы", html)
+        self.assertIn('class="teach-page"', html)
+
+        self.client.force_login(self.outsider)
+        self.course.owner = self.outsider
+        self.course.save(update_fields=["owner"])
+        self.assertEqual(self.client.get(url).status_code, 200)
