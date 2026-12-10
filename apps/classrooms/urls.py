@@ -6,6 +6,9 @@ from . import api, views
 urlpatterns = [
     path("classes/", views.classes_page, name="classes"),
     path("homework/", views.homework_page, name="homework"),
+    path("teacher/", views.teacher_page, name="teacher"),
+    path("api/teacher", api.teacher_overview, name="api_teacher"),
+    path("api/teacher/export.csv", api.teacher_export, name="api_teacher_export"),
     path("api/classrooms", api.index, name="api_classrooms"),
     path("api/classrooms/options", api.options, name="api_classrooms_options"),
     path("api/classrooms/join", api.join, name="api_classrooms_join"),

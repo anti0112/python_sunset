@@ -17,3 +17,11 @@ def homework_page(request):
         "page_title": "Домашки", "page_eyebrow": "Домашние задания",
         "active_nav": "homework",
     })
+
+
+@require_GET
+def teacher_page(request):
+    return render(request, "classrooms/teacher.html", {
+        "page_title": "Кабинет учителя", "page_eyebrow": "Аналитика классов",
+        "active_nav": "teacher",
+    })

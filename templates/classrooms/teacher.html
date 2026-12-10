@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Кабинет учителя{% endblock %}
+{% block content %}
+<div class="page-head" id="teacher-intro">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Кабинет учителя</div>
+  <h1>Вся картина класса — на одном экране</h1>
+  <p class="lead">Прогресс учеников, проблемные темы и работы на проверке. Данные собираются из классов, заданий и тренажёра автоматически — вручную ничего заполнять не нужно.</p>
+</div>
+<div id="teacher-root">
+  <div class="loading-box"><span class="ico">⏳</span> Собираем аналитику...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/teacher.js' %}?v=1"></script>
+{% endblock %}

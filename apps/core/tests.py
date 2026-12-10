@@ -7,10 +7,13 @@ from django.urls import reverse
 from accounts.models import User
 from billing.models import BillingEvent, Invoice, Subscription
 from career.models import Project, ProjectSubmission
-from classrooms.models import Classroom, ClassroomMember
+from classrooms.models import (
+    Classroom, ClassroomAssignment, ClassroomMember, Homework, HomeworkSubmission,
+)
 from community.models import Comment, Notification, Report
+from exams.models import ExamAttempt
 from gamification.models import Snippet
-from learning.models import Course, Lesson
+from learning.models import Course, Lesson, Progress
 from organizations.models import Organization
 
 
@@ -896,3 +899,128 @@ class AdminPanelTests(TestCase):
         response = self.client.delete(reverse("api_admin_classroom", args=[classroom.id]))
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Classroom.objects.filter(id=classroom.id).exists())
+
+
+class TeacherDashboardTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user("dash_teacher", "secret123")
+        self.student = User.objects.create_user("dash_student", "secret123")
+        self.outsider = User.objects.create_user("dash_outsider", "secret123")
+        course = Course.objects.create(
+            slug="dash-course", title="Курс аналитики", icon="📊", description="",
+            difficulty="EASY", order_idx=1, published=True, visibility="public",
+        )
+        self.lesson1 = Lesson.objects.create(
+            course=course, slug="dash-1", title="Урок 1", icon="📖", description="",
+            difficulty="EASY", order_idx=1, blocks=[], published=True,
+        )
+        self.lesson2 = Lesson.objects.create(
+            course=course, slug="dash-2", title="Урок 2", icon="📖", description="",
+            difficulty="EASY", order_idx=2, blocks=[], published=True,
+        )
+        self.classroom = Classroom.objects.create(
+            owner=self.teacher, name="Аналитика 9А", subject="ege",
+            code="ANAL01", created_at="2026-01-01T00:00:00",
+        )
+        ClassroomMember.objects.create(
+            classroom=self.classroom, user=self.student,
+            joined_at="2026-01-01T00:00:00",
+        )
+        ClassroomAssignment.objects.create(
+            classroom=self.classroom, kind="course", ref=str(course.id),
+            title="Курс аналитики", target=1, created_at="2026-01-01T00:00:00",
+        )
+        ClassroomAssignment.objects.create(
+            classroom=self.classroom, kind="exam", ref="1",
+            title="Задание 1", target=2, created_at="2026-01-01T00:00:00",
+        )
+        Progress.objects.create(user=self.student, lesson=self.lesson1, completed=True)
+        ExamAttempt.objects.create(
+            user=self.student, ege=1, correct=True, created_at="2026-02-01T10:00:00",
+        )
+        ExamAttempt.objects.create(
+            user=self.student, ege=1, correct=False, created_at="2026-02-01T10:05:00",
+        )
+        ExamAttempt.objects.create(
+            user=self.student, ege=2, correct=False, created_at="2026-02-02T10:00:00",
+        )
+        homework = Homework.objects.create(
+            classroom=self.classroom, title="Списки", description="",
+            due_at="2099-01-01", max_score=50, created_by=self.teacher,
+            created_at="2026-02-03T10:00:00",
+        )
+        self.submission = HomeworkSubmission.objects.create(
+            homework=homework, user=self.student, body="print(1)",
+            status="submitted", created_at="2026-02-04T10:00:00",
+        )
+
+    def test_guest_and_non_teacher(self):
+        self.assertEqual(self.client.get(reverse("api_teacher")).status_code, 401)
+        self.client.force_login(self.outsider)
+        data = self.client.get(reverse("api_teacher")).json()
+        self.assertFalse(data["canTeach"])
+        self.assertEqual(data["students"], [])
+        self.client.force_login(self.student)
+        self.assertFalse(self.client.get(reverse("api_teacher")).json()["canTeach"])
+
+    def test_overview_payload(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("api_teacher"))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["canTeach"])
+        self.assertEqual(data["stats"]["classes"], 1)
+        self.assertEqual(data["stats"]["students"], 1)
+        self.assertEqual(data["stats"]["assignments"], 2)
+        self.assertEqual(data["stats"]["done"], 0)
+        self.assertEqual(data["stats"]["total"], 2)
+        self.assertEqual(data["stats"]["avgPct"], 50)
+        self.assertEqual(data["stats"]["toReview"], 1)
+
+        student = data["students"][0]
+        self.assertEqual(student["nick"], "dash_student")
+        self.assertEqual(student["classes"], ["Аналитика 9А"])
+        self.assertEqual(student["pct"], 50)
+        self.assertEqual(student["done"], 0)
+        self.assertEqual(student["total"], 2)
+        self.assertEqual(student["attempts"], 3)
+        self.assertEqual(student["correct"], 1)
+
+        self.assertEqual([t["ege"] for t in data["topics"]], [2, 1])
+        self.assertEqual(data["topics"][0]["pct"], 0)
+        self.assertEqual(data["topics"][1]["attempts"], 2)
+
+        self.assertEqual(len(data["review"]), 1)
+        review = data["review"][0]
+        self.assertEqual(review["user"]["nick"], "dash_student")
+        self.assertEqual(review["homeworkTitle"], "Списки")
+        self.assertIn(f"class={self.classroom.id}", review["url"])
+        self.assertIn(f"sub={self.submission.id}", review["url"])
+
+    def test_csv_export(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("api_teacher_export"), {"kind": "students"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+        self.assertIn("attachment", response["Content-Disposition"])
+        text = response.content.decode("utf-8-sig")
+        self.assertIn("Ученик", text)
+        self.assertIn("dash_student", text)
+        self.assertIn("Аналитика 9А", text)
+
+        response = self.client.get(reverse("api_teacher_export"), {"kind": "topics"})
+        text = response.content.decode("utf-8-sig")
+        self.assertIn("Номер", text)
+        self.assertIn("Задание", text)
+
+    def test_archived_class_hidden(self):
+        self.client.force_login(self.teacher)
+        self.classroom.archived = True
+        self.classroom.save(update_fields=["archived"])
+        data = self.client.get(reverse("api_teacher")).json()
+        self.assertFalse(data["canTeach"])
+
+    def test_page_opens(self):
+        self.assertEqual(self.client.get(reverse("teacher")).status_code, 200)
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.get(reverse("teacher")).status_code, 200)

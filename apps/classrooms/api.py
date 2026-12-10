@@ -1,8 +1,10 @@
 """JSON-эндпоинты классов (виджет)."""
-from django.http import JsonResponse
+import csv
+
+from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from classrooms import services
+from classrooms import services, teacher
 from core.api import api_error, api_login_required, json_body
 
 
@@ -146,3 +148,24 @@ def homework_review(request, hid, sid):
     if err:
         return api_error(err, _status_for(err))
     return JsonResponse(result)
+
+
+# ---------------------------------------------------------------- кабинет учителя
+@api_login_required
+@require_GET
+def teacher_overview(request):
+    return JsonResponse(teacher.overview(request.user))
+
+
+@api_login_required
+@require_GET
+def teacher_export(request):
+    kind = "topics" if request.GET.get("kind") == "topics" else "students"
+    filename, rows = teacher.csv_report(request.user, kind)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";")
+    for row in rows:
+        writer.writerow(row)
+    return response

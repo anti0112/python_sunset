@@ -106,6 +106,26 @@
       </div>
 
       <div class="hw-list">${renderItems()}</div>`;
+
+    openDeepLink(root);
+  }
+
+  function openDeepLink(root) {
+    const params = PQ.params();
+    const hwId = params.get('hw');
+    const subId = params.get('sub');
+    if (!hwId) return;
+    const url = new URL(location.href);
+    url.searchParams.delete('hw');
+    url.searchParams.delete('sub');
+    history.replaceState(null, '', url.pathname + url.search);
+    const card = root.querySelector(`[data-hw-id="${hwId}"]`);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const item = findItem(hwId);
+    const sub = item && subId
+      ? (item.submissions || []).find(s => String(s.id) === String(subId))
+      : null;
+    if (item && sub) setTimeout(() => openReview(item, sub), 250);
   }
 
   function createCard() {
