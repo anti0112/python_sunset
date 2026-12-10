@@ -273,6 +273,121 @@ class ClassroomFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
 
+class HomeworkFlowTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user("hw_teacher", "secret123")
+        self.student = User.objects.create_user("hw_student", "secret123")
+        self.outsider = User.objects.create_user("hw_outsider", "secret123")
+
+    def _class_and_homework(self):
+        self.client.force_login(self.teacher)
+        response = post_json(self.client, reverse("api_classrooms"), {
+            "name": "Класс домашек", "subject": "python",
+        })
+        self.assertEqual(response.status_code, 200)
+        cid = response.json()["classroom"]["id"]
+        code = response.json()["classroom"]["code"]
+        response = post_json(self.client, reverse("api_homework"), {
+            "classroomId": cid, "title": "Циклы и списки",
+            "description": "Реши 5 задач", "dueAt": "2099-01-01", "maxScore": 50,
+        })
+        self.assertEqual(response.status_code, 200, response.content[:300])
+        hid = response.json()["homework"]["id"]
+        self.client.force_login(self.student)
+        post_json(self.client, reverse("api_classrooms_join"), {"code": code})
+        return cid, hid
+
+    def test_student_submit_teacher_review(self):
+        cid, hid = self._class_and_homework()
+
+        response = self.client.get(reverse("api_homework"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["role"], "student")
+        self.assertEqual(response.json()["stats"]["active"], 1)
+
+        response = post_json(self.client, reverse("api_homework_submit", args=[hid]), {})
+        self.assertEqual(response.status_code, 400)
+        response = post_json(self.client, reverse("api_homework_submit", args=[hid]), {
+            "body": "print('ok')", "link": "https://example.com/work",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["submission"]["status"], "submitted")
+
+        response = self.client.get(reverse("api_homework"))
+        item = response.json()["items"][0]
+        self.assertEqual(item["status"], "submitted")
+        self.assertEqual(item["mySubmission"]["body"], "print('ok')")
+
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("api_homework"))
+        item = response.json()["items"][0]
+        self.assertEqual(item["pendingCount"], 1)
+        self.assertEqual(item["submissions"][0]["user"]["nick"], "hw_student")
+
+        sid = item["submissions"][0]["id"]
+        response = post_json(
+            self.client, reverse("api_homework_review", args=[hid, sid]),
+            {"status": "accepted", "score": 45, "feedback": "Хорошо"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["submission"]["score"], 45)
+
+        self.client.force_login(self.student)
+        item = self.client.get(reverse("api_homework")).json()["items"][0]
+        self.assertEqual(item["status"], "accepted")
+        self.assertEqual(item["mySubmission"]["score"], 45)
+        self.assertEqual(item["mySubmission"]["feedback"], "Хорошо")
+
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "Домашки")
+
+    def test_permissions_and_delete(self):
+        cid, hid = self._class_and_homework()
+
+        self.client.force_login(self.student)
+        response = post_json(self.client, reverse("api_homework"), {
+            "classroomId": cid, "title": "Взлом",
+        })
+        self.assertEqual(response.status_code, 403)
+        response = post_json(self.client, reverse("api_homework_submit", args=[hid]), {
+            "body": "ответ",
+        })
+        self.assertEqual(response.status_code, 200)
+        sid = response.json()["submission"]["id"]
+        response = post_json(
+            self.client, reverse("api_homework_review", args=[hid, sid]),
+            {"status": "accepted", "score": 100},
+        )
+        self.assertEqual(response.status_code, 403)
+        response = self.client.delete(reverse("api_homework_detail", args=[hid]))
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(reverse("api_homework")).json()["items"], [])
+        self.assertEqual(self.client.get(reverse("api_homework_detail", args=[hid])).status_code, 403)
+
+        self.client.force_login(self.teacher)
+        response = post_json(self.client, reverse("api_homework_submit", args=[hid]), {"body": "x"})
+        self.assertEqual(response.status_code, 400)
+        response = self.client.patch(
+            reverse("api_homework_detail", args=[hid]),
+            data=json.dumps({"title": "Новое имя", "maxScore": 80}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["homework"]["title"], "Новое имя")
+        self.assertEqual(response.json()["homework"]["maxScore"], 80)
+        response = self.client.delete(reverse("api_homework_detail", args=[hid]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(reverse("api_homework_detail", args=[hid])).status_code, 404)
+
+    def test_homework_page(self):
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.get(reverse("homework")).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("homework")).status_code, 200)
+
+
 class OrganizationFlowTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user("org_owner2", "secret123")

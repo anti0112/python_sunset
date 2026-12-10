@@ -76,3 +76,64 @@ class ClassroomAssignment(models.Model):
     @property
     def kind_label(self):
         return KINDS.get(self.kind, self.kind)
+
+
+class Homework(models.Model):
+    """Домашнее задание класса с ручной сдачей и проверкой."""
+
+    classroom = models.ForeignKey(
+        Classroom, on_delete=models.CASCADE, related_name="homeworks", db_column="classroom_id"
+    )
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True, default="")
+    due_at = models.CharField(max_length=40, blank=True, null=True)
+    max_score = models.IntegerField(default=100)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="created_homeworks", db_column="created_by",
+    )
+    created_at = models.CharField(max_length=40, blank=True, default="")
+
+    class Meta:
+        db_table = "classroom_homeworks"
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["classroom", "id"], name="idx_classroom_homeworks")]
+
+    def __str__(self):
+        return self.title
+
+
+class HomeworkSubmission(models.Model):
+    """Ответ ученика на домашнее задание."""
+
+    STATUSES = {
+        "submitted": "На проверке",
+        "accepted": "Принято",
+        "returned": "На доработку",
+    }
+
+    homework = models.ForeignKey(
+        Homework, on_delete=models.CASCADE, related_name="submissions", db_column="homework_id"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="homework_submissions",
+        db_column="user_id",
+    )
+    body = models.TextField(blank=True, default="")
+    link = models.CharField(max_length=500, blank=True, default="")
+    status = models.CharField(max_length=20, default="submitted")
+    score = models.IntegerField(default=0)
+    feedback = models.TextField(blank=True, default="")
+    created_at = models.CharField(max_length=40, blank=True, default="")
+    updated_at = models.CharField(max_length=40, blank=True, default="")
+
+    class Meta:
+        db_table = "classroom_homework_submissions"
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["homework", "user"], name="uniq_homework_submission"),
+        ]
+
+    @property
+    def status_label(self):
+        return self.STATUSES.get(self.status, self.status)

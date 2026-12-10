@@ -668,3 +668,342 @@ def admin_delete(cid):
     deleted = row.id
     row.delete()
     return {"ok": True, "deleted": deleted}, None
+
+
+# ---------------------------------------------------------------- домашки
+HOMEWORK_MAX = 60
+
+
+def _homework(hid):
+    from classrooms.models import Homework
+
+    try:
+        return (
+            Homework.objects.select_related("classroom", "classroom__owner", "created_by")
+            .filter(id=int(hid))
+            .first()
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+def _homework_access(user, homework):
+    """(can_manage, is_member, error) для домашки и её класса."""
+    if not user or not getattr(user, "is_authenticated", False):
+        return False, False, "Требуется вход"
+    if can_manage_class(user, homework.classroom):
+        return True, True, None
+    if _member(homework.classroom_id, user.id):
+        return False, True, None
+    return False, False, "Нет доступа к этому заданию"
+
+
+def _submission_payload(sub):
+    if not sub:
+        return None
+    return {
+        "id": sub.id,
+        "user": {"id": sub.user_id, "nick": sub.user.nick, "avatar": sub.user.avatar},
+        "body": sub.body, "link": sub.link, "status": sub.status,
+        "statusLabel": sub.status_label, "score": sub.score,
+        "feedback": sub.feedback, "createdAt": sub.created_at,
+        "updatedAt": sub.updated_at,
+    }
+
+
+def _homework_status(homework, submission=None, submissions=None):
+    if submissions is not None:
+        pending = sum(1 for s in submissions if s.status == "submitted")
+        accepted = sum(1 for s in submissions if s.status == "accepted")
+        returned = sum(1 for s in submissions if s.status == "returned")
+        if pending:
+            return "review", "Проверить"
+        if submissions and accepted == len(submissions):
+            return "accepted", "Все сдали"
+        if returned:
+            return "returned", "На доработке"
+        if submissions:
+            return "inwork", "В работе"
+        if homework.due_at and homework.due_at < date.today().isoformat():
+            return "overdue", "Просрочено"
+        return "active", "Активно"
+    if submission:
+        if submission.status == "accepted":
+            return "accepted", "Принято"
+        if submission.status == "returned":
+            return "returned", "На доработку"
+        if submission.status == "submitted":
+            return "submitted", "На проверке"
+    if homework.due_at and homework.due_at < date.today().isoformat():
+        return "overdue", "Просрочено"
+    return "active", "Активно"
+
+
+def _homework_item(homework, user, manage):
+    from classrooms.models import HomeworkSubmission
+
+    submissions = None
+    own = None
+    if manage:
+        submissions = list(
+            HomeworkSubmission.objects.filter(homework=homework).select_related("user").order_by("id")
+        )
+    else:
+        own = HomeworkSubmission.objects.filter(homework=homework, user=user).select_related("user").first()
+    status, status_label = _homework_status(homework, own, submissions)
+    item = {
+        "id": homework.id,
+        "classroomId": homework.classroom_id,
+        "classroomName": homework.classroom.name,
+        "classroomSubject": SUBJECTS.get(homework.classroom.subject, homework.classroom.subject),
+        "title": homework.title,
+        "description": homework.description,
+        "dueAt": homework.due_at or "",
+        "maxScore": homework.max_score,
+        "createdAt": homework.created_at,
+        "author": {
+            "id": homework.created_by_id or 0,
+            "nick": homework.created_by.nick if homework.created_by else "Учитель",
+            "avatar": homework.created_by.avatar if homework.created_by else "🧑‍🏫",
+        },
+        "canManage": bool(manage),
+        "status": status, "statusLabel": status_label,
+        "mySubmission": _submission_payload(own),
+    }
+    if manage:
+        item["submissions"] = [_submission_payload(s) for s in submissions]
+        item["submissionsCount"] = len(submissions)
+        item["pendingCount"] = sum(1 for s in submissions if s.status == "submitted")
+        item["acceptedCount"] = sum(1 for s in submissions if s.status == "accepted")
+        item["returnedCount"] = sum(1 for s in submissions if s.status == "returned")
+    return item
+
+
+def _managed_class_ids(user):
+    from classrooms.models import Classroom
+
+    ids = set(Classroom.objects.filter(owner=user).values_list("id", flat=True))
+    org_ids = OrgMember.objects.filter(
+        user=user, status="active", role__in=MANAGER_ROLES
+    ).values_list("org_id", flat=True)
+    if org_ids:
+        ids |= set(Classroom.objects.filter(org_id__in=list(org_ids)).values_list("id", flat=True))
+    return ids
+
+
+def homework_list(user):
+    from classrooms.models import Classroom, ClassroomMember, Homework
+
+    managed = _managed_class_ids(user)
+    joined = set(
+        ClassroomMember.objects.filter(user=user).values_list("classroom_id", flat=True)
+    )
+    ids = managed | joined
+    empty = {
+        "items": [], "classes": [],
+        "stats": {"total": 0, "active": 0, "overdue": 0, "submitted": 0,
+                  "accepted": 0, "returned": 0, "toReview": 0},
+        "role": "teacher" if managed else "student",
+    }
+    if not ids:
+        return empty
+    rows = (
+        Homework.objects.filter(classroom_id__in=list(ids))
+        .select_related("classroom", "created_by")
+        .order_by("id")
+    )
+    items = [_homework_item(row, user, row.classroom_id in managed) for row in rows]
+    items.sort(key=lambda x: (x["dueAt"] or "9999-99-99", -x["id"]))
+    stats = {
+        "total": len(items),
+        "active": sum(1 for x in items if x["status"] in ("active", "inwork")),
+        "overdue": sum(1 for x in items if x["status"] == "overdue"),
+        "submitted": sum(1 for x in items if x["status"] == "submitted"),
+        "accepted": sum(1 for x in items if x["status"] == "accepted"),
+        "returned": sum(1 for x in items if x["status"] == "returned"),
+        "toReview": sum(x.get("pendingCount", 0) for x in items if x["canManage"]),
+    }
+    classes = [
+        {"id": row.id, "name": row.name, "subject": row.subject,
+         "subjectLabel": SUBJECTS.get(row.subject, row.subject)}
+        for row in Classroom.objects.filter(id__in=list(managed)).order_by("name")
+    ]
+    return {
+        "items": items, "classes": classes, "stats": stats,
+        "role": "teacher" if managed else "student",
+    }
+
+
+def homework_overview(user, limit=3):
+    data = homework_list(user)
+    pending = [
+        x for x in data["items"]
+        if x["canManage"] and x.get("pendingCount")
+    ]
+    own = [
+        x for x in data["items"]
+        if not x["canManage"] and x["status"] in ("active", "overdue", "returned", "submitted")
+    ]
+    return {
+        "stats": data["stats"],
+        "items": own[:limit],
+        "toReview": pending[:limit],
+        "active": data["stats"]["active"] + data["stats"]["overdue"],
+        "toReviewCount": data["stats"]["toReview"],
+    }
+
+
+def homework_get(user, hid):
+    homework = _homework(hid)
+    if not homework:
+        return None, "Домашка не найдена"
+    manage, _member_ok, err = _homework_access(user, homework)
+    if err:
+        return None, err
+    return {"homework": _homework_item(homework, user, manage)}, None
+
+
+def homework_create(user, data):
+    from classrooms.models import Homework, ClassroomMember
+
+    classroom, err = _owner_class(user, data.get("classroomId"))
+    if err:
+        return None, err
+    title = _text(data.get("title"), 160)
+    if len(title) < 3:
+        return None, "Название домашки — минимум 3 символа"
+    description = _text(data.get("description"), 3000)
+    due, err = _due(data.get("dueAt"))
+    if err:
+        return None, err
+    try:
+        max_score = max(1, min(1000, int(data.get("maxScore") or 100)))
+    except (TypeError, ValueError):
+        return None, "Максимальный балл должен быть числом"
+    if Homework.objects.filter(classroom=classroom).count() >= HOMEWORK_MAX:
+        return None, "В классе уже максимум домашних заданий"
+    homework = Homework.objects.create(
+        classroom=classroom, title=title, description=description,
+        due_at=due or None, max_score=max_score, created_by=user,
+        created_at=now_iso(),
+    )
+    for user_id in ClassroomMember.objects.filter(classroom=classroom).values_list("user_id", flat=True):
+        notify(user_id, "class", "Новая домашка",
+               f"«{classroom.name}» · {title}" + (f" · до {due}" if due else ""),
+               "/homework/")
+    return {"ok": True, "homework": _homework_item(homework, user, True)}, None
+
+
+def homework_update(user, hid, data):
+    homework = _homework(hid)
+    if not homework:
+        return None, "Домашка не найдена"
+    manage, _member_ok, err = _homework_access(user, homework)
+    if err:
+        return None, err
+    if not manage:
+        return None, "Менять домашку может только учитель класса"
+    if "title" in data:
+        title = _text(data.get("title"), 160)
+        if len(title) < 3:
+            return None, "Название домашки — минимум 3 символа"
+        homework.title = title
+    if "description" in data:
+        homework.description = _text(data.get("description"), 3000)
+    if "dueAt" in data:
+        due, err = _due(data.get("dueAt"))
+        if err:
+            return None, err
+        homework.due_at = due or None
+    if "maxScore" in data:
+        try:
+            homework.max_score = max(1, min(1000, int(data.get("maxScore") or 100)))
+        except (TypeError, ValueError):
+            return None, "Максимальный балл должен быть числом"
+    homework.save()
+    return {"ok": True, "homework": _homework_item(homework, user, True)}, None
+
+
+def homework_delete(user, hid):
+    homework = _homework(hid)
+    if not homework:
+        return None, "Домашка не найдена"
+    manage, _member_ok, err = _homework_access(user, homework)
+    if err:
+        return None, err
+    if not manage:
+        return None, "Удалить домашку может только учитель класса"
+    deleted = homework.id
+    homework.delete()
+    return {"ok": True, "deleted": deleted}, None
+
+
+def homework_submit(user, hid, data):
+    from classrooms.models import HomeworkSubmission
+
+    homework = _homework(hid)
+    if not homework:
+        return None, "Домашка не найдена"
+    manage, member, err = _homework_access(user, homework)
+    if err:
+        return None, err
+    if manage:
+        return None, "Учитель не сдаёт домашку — её сдают ученики"
+    body = _text(data.get("body"), 4000)
+    link = _text(data.get("link"), 500)
+    if not body and not link:
+        return None, "Добавь ответ или ссылку на работу"
+    stamp = now_iso()
+    submission, created = HomeworkSubmission.objects.update_or_create(
+        homework=homework, user=user,
+        defaults={
+            "body": body, "link": link, "status": "submitted", "score": 0,
+            "feedback": "", "updated_at": stamp,
+        },
+    )
+    if created:
+        submission.created_at = stamp
+        submission.save(update_fields=["created_at"])
+    notify(homework.created_by_id, "class", "Домашка сдана",
+           f"{user.nick} · «{homework.title}»", "/homework/")
+    submission = HomeworkSubmission.objects.select_related("user").get(id=submission.id)
+    return {"ok": True, "submission": _submission_payload(submission)}, None
+
+
+def homework_review(user, hid, sid, data):
+    from classrooms.models import HomeworkSubmission
+
+    homework = _homework(hid)
+    if not homework:
+        return None, "Домашка не найдена"
+    manage, _member_ok, err = _homework_access(user, homework)
+    if err:
+        return None, err
+    if not manage:
+        return None, "Проверять домашку может только учитель класса"
+    try:
+        submission = HomeworkSubmission.objects.select_related("user").filter(
+            id=int(sid), homework=homework
+        ).first()
+    except (TypeError, ValueError):
+        submission = None
+    if not submission:
+        return None, "Работа не найдена"
+    status = str(data.get("status") or submission.status)
+    if status not in HomeworkSubmission.STATUSES:
+        return None, "Неизвестный статус проверки"
+    try:
+        score = max(0, min(homework.max_score, int(data.get("score") or 0)))
+    except (TypeError, ValueError):
+        return None, "Балл должен быть числом"
+    feedback = _text(data.get("feedback"), 3000)
+    submission.status = status
+    submission.score = score
+    submission.feedback = feedback
+    submission.updated_at = now_iso()
+    submission.save(update_fields=["status", "score", "feedback", "updated_at"])
+    title = "Домашка принята" if status == "accepted" else (
+        "Домашка на доработку" if status == "returned" else "Домашка обновлена")
+    notify(submission.user_id, "class", title,
+           f"«{homework.title}» · {score}/{homework.max_score} баллов", "/homework/")
+    return {"ok": True, "submission": _submission_payload(submission)}, None

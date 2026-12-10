@@ -248,6 +248,7 @@
         <div class="card-head"><h2>⚙️ Управление классом</h2><span class="tag ${detail.isOwner ? 'soft' : 'yellow'}">${detail.isOwner ? 'учитель' : 'команда'}</span></div>
         <div class="row" style="gap:10px;flex-wrap:wrap">
           ${detail.canDelete ? '<button class="btn btn-red btn-sm" type="button" id="delete-class">🗑 Удалить класс</button>' : ''}
+          <a class="btn btn-sm" href="/homework/?class=${detail.classroom.id}">📝 Домашки класса</a>
           ${detail.classroom.org ? `<a class="btn btn-sm" href="/orgs/?id=${detail.classroom.org.id}">🧑‍🏫 Команда организации</a>` : ''}
           <a class="btn btn-sm btn-ghost" href="/classes/">← К списку классов</a>
         </div>
@@ -412,6 +413,7 @@
             </div>
             ${detail.classroom.org ? `<a class="tiny" style="display:inline-block;margin-top:8px;color:var(--coral);font-weight:800" href="/orgs/?id=${detail.classroom.org.id}">🏢 ${esc(detail.classroom.org.name)}</a>` : ''}
             <button class="btn btn-red btn-sm mt" type="button" id="leave-class">Выйти из класса</button>
+            <a class="btn btn-ghost btn-sm mt" href="/homework/?class=${detail.classroom.id}">📝 Домашки класса</a>
           </section>
         </aside>
       </div>`;

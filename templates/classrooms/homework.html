@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Домашки{% endblock %}
+{% block content %}
+<div class="page-head" id="homework-intro">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Домашние задания</div>
+  <h1>Сдавай вовремя, проверяй по делу</h1>
+  <p class="lead">Учитель выдаёт домашку классу, ученик присылает ответ или ссылку, а проверка возвращается с баллами и комментарием. Все работы и дедлайны — в одном месте.</p>
+</div>
+<div id="homework-root">
+  <div class="loading-box"><span class="ico">⏳</span> Загрузка домашек...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/homework.js' %}?v=26"></script>
+{% endblock %}

@@ -7,7 +7,7 @@ from core.api import api_error, api_login_required, json_body
 
 
 def _status_for(error):
-    if error == "Класс не найден":
+    if error in ("Класс не найден", "Домашка не найдена", "Работа не найдена"):
         return 404
     if "доступ" in error or "только" in error or "Нельзя" in error:
         return 403
@@ -98,6 +98,51 @@ def add_assignment(request, cid):
 @require_http_methods(["DELETE"])
 def delete_assignment(request, cid, aid):
     result, err = services.delete_assignment(request.user, cid, aid)
+    if err:
+        return api_error(err, _status_for(err))
+    return JsonResponse(result)
+
+
+# ---------------------------------------------------------------- домашки
+@api_login_required
+@require_http_methods(["GET", "POST"])
+def homework_index(request):
+    if request.method == "POST":
+        result, err = services.homework_create(request.user, json_body(request))
+    else:
+        return JsonResponse(services.homework_list(request.user))
+    if err:
+        return api_error(err, _status_for(err))
+    return JsonResponse(result)
+
+
+@api_login_required
+@require_http_methods(["GET", "PATCH", "DELETE"])
+def homework_detail(request, hid):
+    if request.method == "GET":
+        result, err = services.homework_get(request.user, hid)
+    elif request.method == "DELETE":
+        result, err = services.homework_delete(request.user, hid)
+    else:
+        result, err = services.homework_update(request.user, hid, json_body(request))
+    if err:
+        return api_error(err, _status_for(err))
+    return JsonResponse(result)
+
+
+@api_login_required
+@require_POST
+def homework_submit(request, hid):
+    result, err = services.homework_submit(request.user, hid, json_body(request))
+    if err:
+        return api_error(err, _status_for(err))
+    return JsonResponse(result)
+
+
+@api_login_required
+@require_POST
+def homework_review(request, hid, sid):
+    result, err = services.homework_review(request.user, hid, sid, json_body(request))
     if err:
         return api_error(err, _status_for(err))
     return JsonResponse(result)

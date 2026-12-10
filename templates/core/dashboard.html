@@ -14,6 +14,43 @@
   <div class="stat-card"><div class="stat-ico">🔥</div><div><b>{{ profile.streak }}</b><span>дней подряд</span></div></div>
 </div>
 
+{% if homework.stats.total %}
+<section class="card mt-2" id="homework">
+  <div class="card-head">
+    <h2>📝 Домашки</h2>
+    <a class="tiny" style="color:var(--coral);font-weight:800" href="{% url 'homework' %}">Все задания →</a>
+  </div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <span class="tag soft">Всего {{ homework.stats.total }}</span>
+    <span class="tag yellow">Активных {{ homework.active }}</span>
+    {% if homework.stats.overdue %}<span class="tag coral">Просрочено {{ homework.stats.overdue }}</span>{% endif %}
+    {% if homework.toReviewCount %}<span class="tag coral">На проверке {{ homework.toReviewCount }}</span>{% endif %}
+  </div>
+  <div class="col" style="gap:10px">
+    {% for h in homework.items %}
+    <a class="track-item" href="{% url 'homework' %}">
+      <span class="n">📝</span>
+      <div style="flex:1;min-width:0">
+        <b>{{ h.title }}</b>
+        <div class="tiny muted">{{ h.classroomName }}{% if h.dueAt %} · до {{ h.dueAt }}{% endif %}</div>
+      </div>
+      <span class="tag {% if h.status == 'accepted' %}mint{% elif h.status == 'overdue' or h.status == 'returned' %}coral{% elif h.status == 'submitted' %}yellow{% else %}soft{% endif %}">{{ h.statusLabel }}</span>
+    </a>
+    {% endfor %}
+    {% for h in homework.toReview %}
+    <a class="track-item" href="{% url 'homework' %}">
+      <span class="n">🔎</span>
+      <div style="flex:1;min-width:0">
+        <b>{{ h.title }}</b>
+        <div class="tiny muted">{{ h.classroomName }} · сдали {{ h.submissionsCount }}</div>
+      </div>
+      <span class="tag coral">{{ h.pendingCount }} на проверке</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <div class="cols-2 mt-2">
   <div class="card" id="quests">
     <div class="card-head">

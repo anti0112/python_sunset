@@ -7,6 +7,7 @@ from django.views.decorators.http import require_GET
 
 from accounts.services import level_info, public_user
 from analytics.models import Activity
+from classrooms.services import homework_overview
 from gamification import services as game
 from learning.access import visible_courses
 from learning.models import Lesson
@@ -72,6 +73,7 @@ def dashboard(request):
         "inventory_items": game.inventory_items(request.user)["items"][:6],
         "recent_achievements": game.achievements(request.user),
         "leaders": game.leaderboard(request.user, limit=5)["leaders"],
+        "homework": homework_overview(request.user),
     })
 
 
