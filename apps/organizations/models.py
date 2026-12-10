@@ -8,9 +8,9 @@ from core.utils import now_iso
 ROLES = {"owner": "Владелец", "teacher": "Преподаватель", "assistant": "Помощник"}
 MANAGER_ROLES = ("owner", "teacher")
 PLAN_LIMITS = {
-    "pilot": {"label": "Пилот", "teachers": 2, "classes": 3, "students": 30},
-    "pro": {"label": "Pro", "teachers": 6, "classes": 12, "students": 150},
-    "studio": {"label": "Studio", "teachers": 20, "classes": 50, "students": 1000},
+    "pilot": {"label": "Пилот", "teachers": 5, "classes": 10, "students": 200},
+    "pro": {"label": "Pro", "teachers": 15, "classes": 60, "students": 800},
+    "studio": {"label": "Studio", "teachers": 30, "classes": 200, "students": 3000},
 }
 
 

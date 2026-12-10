@@ -1,0 +1,13 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Обзор — админка{% endblock %}
+{% block content %}
+<main style="max-width:1400px">
+  <div id="admin-content">
+    <div class="loading-box"><span class="ico">⏳</span> Загрузка статистики...</div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin/index.js?v=25"></script>
+{% endblock %}

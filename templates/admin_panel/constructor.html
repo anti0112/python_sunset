@@ -1,0 +1,131 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Конструктор уроков — админка{% endblock %}
+{% block content %}
+<div class="lesson-meta-bar">
+  <div class="meta-row meta-row-main">
+    <div class="meta-title"><label>НАЗВАНИЕ УРОКА</label><input class="form-input" id="lesson-title" placeholder="Новый урок"></div>
+    <div class="meta-course"><label>КУРС</label><select class="form-select" id="lesson-course"></select></div>
+    <div class="meta-diff"><label>СЛОЖНОСТЬ</label><select class="form-select" id="lesson-difficulty">
+      <option>EASY</option><option>MEDIUM</option><option>HARD</option></select></div>
+    <div class="meta-icon"><label>ИКОНКА</label><input class="form-input" id="lesson-icon" maxlength="4" value="📖"></div>
+  </div>
+  <div class="meta-row meta-row-sub">
+    <div class="meta-desc"><label>ОПИСАНИЕ</label><input class="form-input" id="lesson-description" placeholder="Коротко о уроке"></div>
+    <label class="form-check meta-published"><input type="checkbox" id="lesson-published" checked> Опубликован</label>
+    <div class="btn-row meta-actions">
+      <button class="btn btn-small" id="btn-save">💾 СОХРАНИТЬ</button>
+      <button class="btn btn-small btn-yellow" id="btn-preview" title="Предпросмотр">👁</button>
+      <button class="btn btn-small btn-blue" id="btn-export" title="Экспорт JSON">⬇</button>
+      <button class="btn btn-small btn-ghost" id="btn-import" title="Импорт JSON">⬆</button>
+      <button class="btn btn-small btn-red" id="btn-new" title="Новый урок">＋</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="file-import" accept="application/json" class="hidden">
+
+<div class="builder-grid">
+
+  <aside class="palette">
+    <div class="palette-section">
+      <div class="palette-title">📖 ТЕОРИЯ</div>
+      <button class="palette-btn" data-add="heading"><span class="pb-ico">🏷️</span><span>Заголовок главы</span></button>
+      <button class="palette-btn" data-add="text"><span class="pb-ico">📄</span><span>Текстовый блок</span></button>
+      <button class="palette-btn" data-add="code"><span class="pb-ico">💻</span><span>Блок кода</span></button>
+    </div>
+
+    <div class="palette-section">
+      <div class="palette-title">🎯 ВЫБОР ОТВЕТА</div>
+      <button class="palette-btn" data-add="quiz_choice"><span class="pb-ico">🎯</span><span>Выбор из 4</span></button>
+      <button class="palette-btn" data-add="quiz_multi"><span class="pb-ico">☑️</span><span>Множественный выбор</span></button>
+      <button class="palette-btn" data-add="quiz_extra"><span class="pb-ico">🗑️</span><span>Найди лишнее</span></button>
+      <button class="palette-btn" data-add="quiz_equivalent"><span class="pb-ico">🎭</span><span>Эквивалентный код</span></button>
+      <button class="palette-btn" data-add="quiz_compare"><span class="pb-ico">⚖️</span><span>Сравни два кода</span></button>
+      <button class="palette-btn" data-add="quiz_whatif"><span class="pb-ico">🔮</span><span>Что если...</span></button>
+      <button class="palette-btn" data-add="quiz_fix"><span class="pb-ico">🐛</span><span>Исправь ошибку</span></button>
+    </div>
+
+    <div class="palette-section">
+      <div class="palette-title">📝 ВВОД ОТВЕТА</div>
+      <button class="palette-btn" data-add="quiz_fill"><span class="pb-ico">📝</span><span>Заполни пропуск</span></button>
+      <button class="palette-btn" data-add="quiz_input"><span class="pb-ico">🔤</span><span>Свободный ввод</span></button>
+    </div>
+
+    <div class="palette-section">
+      <div class="palette-title">🔗 СОПОСТАВЛЕНИЯ</div>
+      <button class="palette-btn" data-add="quiz_match"><span class="pb-ico">🔗</span><span>Установи соответствие</span></button>
+      <button class="palette-btn" data-add="quiz_parsons"><span class="pb-ico">📊</span><span>Упорядочи строки</span></button>
+      <button class="palette-btn" data-add="quiz_assemble"><span class="pb-ico">🧩</span><span>Собери из фрагментов</span></button>
+    </div>
+
+    <div class="palette-section">
+      <div class="palette-title">🌳 ПРОДВИНУТЫЕ</div>
+      <button class="palette-btn" data-add="quiz_trace"><span class="pb-ico">🌳</span><span>Трассировка</span></button>
+      <button class="palette-btn" data-add="quiz_hotspot"><span class="pb-ico">🎨</span><span>Hot Spot</span></button>
+      <button class="palette-btn" data-add="quiz_output"><span class="pb-ico">🖥️</span><span>Собери вывод</span></button>
+      <button class="palette-btn" data-add="quiz_expr"><span class="pb-ico">🧮</span><span>Собери выражение</span></button>
+      <button class="palette-btn" data-add="quiz_bugline"><span class="pb-ico">🐞</span><span>Найди строку с багом</span></button>
+      <button class="palette-btn" data-add="quiz_blitz"><span class="pb-ico">⚡</span><span>Блиц</span></button>
+    </div>
+
+    <div class="palette-section">
+      <div class="palette-title">💻 ПРАКТИКА</div>
+      <button class="palette-btn" data-add="monster"><span class="pb-ico">💻</span><span>Практика</span></button>
+      <button class="palette-btn" data-add="canvas"><span class="pb-ico">🎨</span><span>Холст</span></button>
+      <button class="palette-btn" data-add="maze"><span class="pb-ico">🤖</span><span>Робот-лабиринт</span></button>
+    </div>
+  </aside>
+
+  <section class="canvas">
+    <div class="canvas-header">
+      <h2 class="canvas-title">📋 СТРУКТУРА УРОКА</h2>
+      <div class="canvas-count" id="canvas-count">0 блоков</div>
+    </div>
+    <div class="canvas-list" id="canvas-list">
+      <div class="canvas-empty" id="canvas-empty">
+        <div class="empty-ico">🏗️</div>
+        <div class="empty-title">УРОК ПУСТ</div>
+        <div class="empty-text">Добавь блоки из палитры слева</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="preview-panel">
+    <div class="preview-header">
+      <h2 class="preview-title">👁 ПРЕДПРОСМОТР</h2>
+      <button class="btn btn-small btn-blue" id="btn-refresh-preview">🔄</button>
+    </div>
+    <div class="preview-body" id="preview-body">
+      <div class="preview-empty"><div class="empty-ico">📖</div><div class="empty-text">Добавь блоки</div></div>
+    </div>
+  </aside>
+
+</div>
+
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="edit-modal-title">Редактирование</div>
+      <button class="modal-close" id="edit-modal-close">×</button>
+    </div>
+    <div class="modal-body" id="edit-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-yellow" id="edit-modal-save">💾 СОХРАНИТЬ</button>
+      <button class="btn btn-red" id="edit-modal-cancel">ОТМЕНА</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="full-preview-modal">
+  <div class="modal modal-full">
+    <div class="modal-header">
+      <div class="modal-title">👁 ПОЛНЫЙ ПРЕДПРОСМОТР УРОКА</div>
+      <button class="modal-close" id="full-preview-close">×</button>
+    </div>
+    <div class="modal-body full-preview-body" id="full-preview-body"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin/constructor.js?v=25"></script>
+{% endblock %}

@@ -42,7 +42,7 @@
         <div class="alert info" style="margin:0 0 14px">
           <div class="ico">🔐</div>
           <div><b>Хочешь присоединиться?</b><br>
-            <a href="login.html?next=${encodeURIComponent(location.pathname + location.search)}">Войди</a>,
+            <a href="/login/?next=${encodeURIComponent(location.pathname + location.search)}">Войди</a>,
             чтобы оставить комментарий, голосовать и получать ответы.</div>
         </div>`;
     }

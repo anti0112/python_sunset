@@ -25,12 +25,11 @@
 
   async function init() {
     await PQ.loadUser();
-    window.UI.renderShell('library', {});
     if (!PQ.user) {
       $('#lib-root').innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🔐</div><div class="empty-title">Войди в аккаунт</div>
         <p>Свои курсы и уроки хранятся в профиле преподавателя.</p>
-        <a class="btn btn-coral" href="login.html?next=${encodeURIComponent('library.html')}">Войти</a>
+        <a class="btn btn-coral" href="/login/?next=/library/">Войти</a>
       </div></div>`;
       return;
     }
@@ -67,7 +66,7 @@
       root.innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🚫</div><div class="empty-title">Материал недоступен</div>
         <p>${esc(e.message)}</p>
-        <a class="btn btn-coral" href="library.html">← Все материалы</a>
+        <a class="btn btn-coral" href="/library/">← Все материалы</a>
       </div></div>`;
     }
   }
@@ -159,7 +158,7 @@
   function libCard(c, link) {
     const vis = c.visibility || 'private';
     const tag = link
-      ? `<a class="lib-card" href="library.html?id=${c.id}">`
+      ? `<a class="lib-card" href="/library/?id=${c.id}">`
       : `<div class="lib-card">`;
     const close = link ? '</a>' : '</div>';
     const action = link
@@ -198,7 +197,7 @@
       <div class="lib-hero">
         <span class="lib-hero-ico">${esc(c.icon || '📘')}</span>
         <div class="lib-hero-body">
-          <a href="library.html" class="tiny" style="color:var(--coral);font-weight:800">← Все материалы</a>
+          <a href="/library/" class="tiny" style="color:var(--coral);font-weight:800">← Все материалы</a>
           <h1>${esc(c.title)}</h1>
           <p>${esc(c.description || 'Без описания')}</p>
           <div class="lib-badge-row" style="margin-top:10px">
@@ -592,7 +591,7 @@
         visibility: $('#lib-vis').value,
       });
       toast('Курс создан 📘', 'gold');
-      location.href = 'library.html?id=' + d.course.id;
+      location.href = '/library/?id=' + d.course.id;
     } catch (err) {
       toast(err.message, 'error');
       btn.disabled = false;
@@ -676,7 +675,7 @@
     try {
       await PQ.del('/api/library/courses/' + c.id);
       toast('Курс удалён', 'info');
-      location.href = 'library.html';
+      location.href = '/library/';
     } catch (e) { toast(e.message, 'error'); }
   }
 
@@ -720,7 +719,7 @@
       toast('Копия готова 📄', 'gold');
       const overlayEl = form.closest('.modal-overlay');
       if (overlayEl) overlayEl.remove();
-      location.href = 'library.html?id=' + d.course.id;
+      location.href = '/library/?id=' + d.course.id;
     } catch (err) {
       toast(err.message, 'error');
       btn.disabled = false;

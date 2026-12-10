@@ -1,0 +1,15 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Курсы — админка{% endblock %}
+{% block content %}
+<main style="max-width:1400px">
+  <div class="flex-between mb">
+    <h1 class="page-title" style="margin:0">📚 УПРАВЛЕНИЕ КУРСАМИ</h1>
+    <button class="btn" id="add-course">＋ НОВЫЙ КУРС</button>
+  </div>
+  <div id="courses-content"></div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin/courses.js?v=25"></script>
+{% endblock %}

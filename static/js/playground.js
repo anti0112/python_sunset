@@ -10,7 +10,6 @@
   async function init() {
     const user = await PQ.requireAuth();
     if (!user) return;
-    window.UI.renderShell('playground');
 
     const ta = $('#code');
     const gutter = $('#gutter');

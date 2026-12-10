@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Библиотека{% endblock %}
+{% block content %}
+<div class="page-head" id="lib-intro">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Материалы репетитора</div>
+  <h1>Своя библиотека курсов</h1>
+  <p class="lead">Создавай курсы и уроки под своих учеников, собирай блоки — теорию, код и квизы. Курс можно сделать личным или открыть команде. Системные курсы можно скопировать и переделать под себя.</p>
+</div>
+<div id="lib-root">
+  <div class="loading-box"><span class="ico">⏳</span> Загрузка библиотеки...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/library.js"></script>
+{% endblock %}

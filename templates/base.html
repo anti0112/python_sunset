@@ -113,7 +113,7 @@
           <span class="hud-chip gem" title="Гемы">💎 <b>{{ pq_profile.gems }}</b></span>
           <span class="hud-chip fire" title="Серия">🔥 <b>{{ pq_profile.streak }}</b></span>
         </div>
-        <a class="appbar-bell" href="{% url 'notifications' %}" title="Уведомления">🔔</a>
+        <a class="appbar-bell" href="{% url 'notifications' %}" title="Уведомления" id="appbar-bell">🔔<span id="bell-count" class="hidden"></span></a>
         <a class="appbar-avatar" href="{% url 'profile' %}" title="{{ pq_profile.nick }}">
           <span class="appbar-avatar-emoji">{{ pq_profile.avatar }}</span>
           <span class="appbar-avatar-lvl">{{ pq_profile.level }}</span>

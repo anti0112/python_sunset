@@ -14,12 +14,11 @@
 
   async function init() {
     await PQ.loadUser();
-    window.UI.renderShell('orgs', {});
     if (!PQ.user) {
       $('#orgs-root').innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🔐</div><div class="empty-title">Войди в аккаунт</div>
         <p>Организации, команда и классы хранятся в профиле.</p>
-        <a class="btn btn-coral" href="login.html?next=${encodeURIComponent('orgs.html')}">Войти</a>
+        <a class="btn btn-coral" href="/login/?next=/orgs/">Войти</a>
       </div></div>`;
       return;
     }
@@ -56,7 +55,7 @@
       root.innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🚫</div><div class="empty-title">Организация недоступна</div>
         <p>${esc(e.message)}</p>
-        <a class="btn btn-coral" href="orgs.html">← Все пространства</a>
+        <a class="btn btn-coral" href="/orgs/">← Все пространства</a>
       </div></div>`;
     }
   }
@@ -138,7 +137,7 @@
   }
 
   function orgCard(o) {
-    return `<a class="org-card" href="orgs.html?id=${o.id}">
+    return `<a class="org-card" href="/orgs/?id=${o.id}">
       <div class="row between" style="gap:8px;flex-wrap:wrap">
         <span class="tag ${o.isPersonal ? 'soft' : 'coral'}">${o.isPersonal ? 'личный кабинет' : esc((o.plan || {}).label || 'Команда')}</span>
         <span class="tag yellow">${esc(o.roleLabel || ROLE[o.role] || o.role)}</span>
@@ -168,7 +167,7 @@
     const owner = detail.isOwner;
     const hero = `
       <div class="page-head" style="padding-top:22px">
-        <a href="orgs.html" class="tiny" style="color:var(--coral);font-weight:800">← Все пространства</a>
+        <a href="/orgs/" class="tiny" style="color:var(--coral);font-weight:800">← Все пространства</a>
         <h1>🏢 ${esc(o.name)}</h1>
         <p class="lead">${o.isPersonal
           ? 'Личный кабинет: твои классы, задания и ученики. Пригласи коллег, чтобы вести классы вместе.'
@@ -220,7 +219,7 @@
         </table></div>`
           : `<div class="empty-state"><div class="ico">🏫</div><div class="empty-title">Классов пока нет</div>
              <p>Создай класс на странице «Классы» и выбери эту организацию.</p>
-             <a class="btn btn-coral btn-sm" href="classes.html">Создать класс →</a></div>`}
+             <a class="btn btn-coral btn-sm" href="/classes/">Создать класс →</a></div>`}
       </section>`;
 
     const invite = owner ? `
@@ -284,7 +283,7 @@
           <option value="teacher"${m.role === 'teacher' ? ' selected' : ''}>Преподаватель</option>
           <option value="assistant"${m.role === 'assistant' ? ' selected' : ''}>Помощник</option>
         </select>` : `<span class="tag ${isOwner ? 'coral' : 'soft'}">${esc(ROLE[m.role] || m.role)}</span>`}</td>
-      <td>${m.classes ? `<a class="tag yellow" href="classes.html">${m.classes}</a>` : '<span class="tiny muted">0</span>'}</td>
+      <td>${m.classes ? `<a class="tag yellow" href="/classes/">${m.classes}</a>` : '<span class="tiny muted">0</span>'}</td>
       <td>${actions}</td>
     </tr>`;
   }
@@ -300,14 +299,14 @@
         </div>`
       : '';
     return `<tr>
-      <td><a href="classes.html?id=${c.id}"><b>${esc(c.name)}</b></a>
+      <td><a href="/classes/?id=${c.id}"><b>${esc(c.name)}</b></a>
         <div class="tiny muted">${esc(c.subjectLabel || c.subject || 'Python')}</div></td>
       <td><div class="class-student">
         <span class="class-avatar">${esc((c.owner || {}).avatar || '🧑‍🏫')}</span>
         <b>${esc((c.owner || {}).nick || '—')}</b>
       </div></td>
       <td>${fmt(c.members || 0)}</td>
-      <td>${transfer || `<a class="btn btn-sm" href="classes.html?id=${c.id}">Открыть</a>`}</td>
+      <td>${transfer || `<a class="btn btn-sm" href="/classes/?id=${c.id}">Открыть</a>`}</td>
     </tr>`;
   }
 
@@ -342,7 +341,7 @@
     try {
       const d = await PQ.post('/api/orgs', { name, plan: $('#org-plan').value });
       toast('Организация создана 🏢', 'gold');
-      location.href = 'orgs.html?id=' + d.organization.id;
+      location.href = '/orgs/?id=' + d.organization.id;
     } catch (err) {
       toast(err.message, 'error');
       btn.disabled = false;
@@ -418,7 +417,7 @@
     try {
       await PQ.post(`/api/orgs/${detail.organization.id}/archive`, {});
       toast('Организация в архиве 🗄', 'info');
-      location.href = 'orgs.html';
+      location.href = '/orgs/';
     } catch (e) { toast(e.message, 'error'); }
   }
 
@@ -435,7 +434,7 @@
     try {
       await PQ.del('/api/orgs/' + detail.organization.id);
       toast('Организация удалена', 'info');
-      location.href = 'orgs.html';
+      location.href = '/orgs/';
     } catch (e) { toast(e.message, 'error'); }
   }
 

@@ -187,6 +187,28 @@ def lesson_detail(request, pk):
 
 
 @require_GET
+def library_page(request):
+    if not request.user.is_authenticated:
+        return redirect(f"/login/?next={request.path}")
+    return render(request, "learning/library.html", {
+        "page_title": "Библиотека", "page_eyebrow": "Материалы",
+        "active_nav": "library",
+        "profile": public_user(request.user),
+    })
+
+
+@require_GET
+def playground_page(request):
+    if not request.user.is_authenticated:
+        return redirect(f"/login/?next={request.path}")
+    return render(request, "learning/playground.html", {
+        "page_title": "Песочница", "page_eyebrow": "Python в браузере",
+        "active_nav": "playground",
+        "profile": public_user(request.user),
+    })
+
+
+@require_GET
 def api_courses(request):
     items = [
         {"id": c.id, "title": c.title, "icon": c.icon, "description": c.description,

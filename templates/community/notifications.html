@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Уведомления</div>
+  <h1>Что случилось, пока тебя не было</h1>
+</div>
+<div id="notifications-root"><div class="loading-box"><span class="ico">⏳</span> Загрузка...</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/notifications.js' %}?v=25"></script>
+{% endblock %}

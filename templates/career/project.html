@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ project.title }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -97,4 +98,20 @@
     {% endif %}
   </aside>
 </div>
+
+<section class="card" id="project-comments" style="margin-top:20px"></section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/community.js' %}?v=25"></script>
+<script>
+(function () {
+  if (!window.PQComments || !window.PQ) return;
+  window.PQ.loadUser().then(function () {
+    window.PQComments.mount(document.getElementById('project-comments'), 'project', '{{ project.slug|escapejs }}');
+  }).catch(function () {
+    window.PQComments.mount(document.getElementById('project-comments'), 'project', '{{ project.slug|escapejs }}');
+  });
+})();
+</script>
 {% endblock %}

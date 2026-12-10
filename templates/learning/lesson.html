@@ -85,10 +85,23 @@
 </div>
 
 {{ lesson_payload|json_script:"lesson-data" }}
+
+<section class="card" id="lesson-comments" style="margin-top:20px"></section>
 {% endblock %}
 
 {% block scripts %}
 <script src="{% static 'js/quizzes.js' %}"></script>
 <script src="{% static 'js/scene.js' %}"></script>
+<script src="{% static 'js/community.js' %}?v=25"></script>
 <script src="{% static 'js/django-lesson.js' %}"></script>
+<script>
+(function () {
+  if (!window.PQComments || !window.PQ) return;
+  window.PQ.loadUser().then(function () {
+    window.PQComments.mount(document.getElementById('lesson-comments'), 'lesson', {{ lesson.id }});
+  }).catch(function () {
+    window.PQComments.mount(document.getElementById('lesson-comments'), 'lesson', {{ lesson.id }});
+  });
+})();
+</script>
 {% endblock %}

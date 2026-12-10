@@ -261,3 +261,31 @@ def portfolio(user):
         projectsubmission__user=user, projectsubmission__status="accepted"
     ).distinct()
     return list(projects)
+
+
+def admin_submissions(status=None):
+    rows = ProjectSubmission.objects.select_related("project", "user").order_by("-id")
+    if status:
+        rows = rows.filter(status=status)
+    return [{
+        "id": row.id, "title": row.project.title, "icon": row.project.icon,
+        "slug": row.project.slug, "nick": row.user.nick, "avatar": row.user.avatar,
+        "status": row.status, "score": row.score, "repoUrl": row.repo_url,
+        "code": row.code, "feedback": row.feedback, "checks": row.checks or [],
+        "createdAt": row.created_at,
+    } for row in rows[:100]]
+
+
+def review_submission(sub_id, status, score=None, feedback=""):
+    row = ProjectSubmission.objects.filter(id=sub_id).first()
+    if row is None:
+        return None, "Работа не найдена"
+    if status not in ("accepted", "review", "failed"):
+        return None, "Неизвестный статус"
+    score = int(score if score is not None else (100 if status == "accepted" else 0))
+    row.status = status
+    row.score = max(0, min(100, score))
+    row.feedback = feedback or ""
+    row.updated_at = timezone.now().isoformat(timespec="seconds")
+    row.save(update_fields=["status", "score", "feedback", "updated_at"])
+    return {"ok": True}, None

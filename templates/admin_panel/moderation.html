@@ -1,0 +1,13 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Модерация — админка{% endblock %}
+{% block content %}
+<main style="max-width:1400px">
+  <div id="admin-content">
+    <div class="loading-box"><span class="ico">⏳</span> Загрузка модерации...</div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin/moderation.js?v=25"></script>
+{% endblock %}

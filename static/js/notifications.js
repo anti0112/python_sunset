@@ -8,12 +8,11 @@
 
   async function init() {
     await PQ.loadUser();
-    window.UI.renderShell('notifications', {});
     if (!PQ.user) {
       $('#notifications-root').innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🔐</div><div class="empty-title">Войди в аккаунт</div>
         <p>Уведомления хранятся в профиле.</p>
-        <a class="btn btn-coral" href="login.html?next=${encodeURIComponent('notifications.html')}">Войти</a>
+        <a class="btn btn-coral" href="/login/?next=/notifications/">Войти</a>
       </div></div>`;
       return;
     }

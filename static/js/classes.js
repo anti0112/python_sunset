@@ -28,12 +28,11 @@
 
   async function init() {
     await PQ.loadUser();
-    window.UI.renderShell('classes', {});
     if (!PQ.user) {
       $('#classes-root').innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🔐</div><div class="empty-title">Войди в аккаунт</div>
         <p>Классы, задания учителя и прогресс учеников хранятся в профиле.</p>
-        <a class="btn btn-coral" href="login.html?next=${encodeURIComponent('classes.html')}">Войти</a>
+        <a class="btn btn-coral" href="/login/?next=/classes/">Войти</a>
       </div></div>`;
       return;
     }
@@ -78,7 +77,7 @@
       root.innerHTML = `<div class="card"><div class="empty-state">
         <div class="ico">🚫</div><div class="empty-title">Класс недоступен</div>
         <p>${esc(e.message)}</p>
-        <a class="btn btn-coral" href="classes.html">← Все классы</a>
+        <a class="btn btn-coral" href="/classes/">← Все классы</a>
       </div></div>`;
     }
   }
@@ -126,7 +125,7 @@
                 <select class="form-select" id="class-org">
                   ${orgs.map(o => `<option value="${o.id}">${esc(o.name)}${o.isPersonal ? ' · личный' : ''}</option>`).join('')}
                 </select>
-                <p class="tiny muted" style="margin:6px 0 0">Класс будет виден преподавателям организации. <a href="orgs.html">Команда →</a></p>
+                <p class="tiny muted" style="margin:6px 0 0">Класс будет виден преподавателям организации. <a href="/orgs/">Команда →</a></p>
               </div>` : ''}
               <div class="field">
                 <label for="class-subject">Предмет</label>
@@ -167,7 +166,7 @@
       ? `<div class="tiny muted">Учитель: ${esc(c.owner.avatar || '🧑‍🏫')} ${esc(c.owner.nick || '—')}</div>`
       : '';
     const orgRow = c.org ? `<div class="tiny muted">🏢 ${esc(c.org.name)}</div>` : '';
-    return `<a class="class-card" href="classes.html?id=${c.id}">
+    return `<a class="class-card" href="/classes/?id=${c.id}">
       <div class="row between" style="gap:8px;flex-wrap:wrap">
         <span class="tag coral">${esc(c.subjectLabel || SUBJECT[c.subject] || 'Python')}</span>
         <span class="tag soft">👥 ${fmt(c.members || 0)}</span>
@@ -198,12 +197,12 @@
     const isOwner = !!detail.isOwner;
     const hero = `
       <div class="page-head" style="padding-top:22px">
-        <a href="classes.html" class="tiny" style="color:var(--coral);font-weight:800">← Все классы</a>
+        <a href="/classes/" class="tiny" style="color:var(--coral);font-weight:800">← Все классы</a>
         <h1>🏫 ${esc(c.name)}</h1>
         <p class="lead">${esc(c.description || 'Класс без описания. Назначай задания и следи за прогрессом.')}</p>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <span class="tag coral">${esc(c.subjectLabel || SUBJECT[c.subject] || 'Python')}</span>
-          ${c.org ? `<a class="tag soft" href="orgs.html?id=${c.org.id}">🏢 ${esc(c.org.name)}</a>` : ''}
+          ${c.org ? `<a class="tag soft" href="/orgs/?id=${c.org.id}">🏢 ${esc(c.org.name)}</a>` : ''}
           <span class="tag soft">👥 ${fmt(detail.stats.members || 0)}</span>
           <span class="tag soft">📌 ${fmt(detail.stats.assignments || 0)}</span>
           ${canManage ? `<span class="tag yellow">Средний прогресс ${detail.stats.avgPct || 0}%</span>` : `<span class="tag mint">Мой прогресс ${detail.stats.myPct || 0}%</span>`}
@@ -229,7 +228,7 @@
             <button class="btn btn-sm btn-ghost" type="button" id="rotate-code">↻ Новый код</button>
           </div>
           <p class="tiny muted" style="margin:8px 0 0">Отправь код ученикам или ссылку
-            <b>classes.html?code=${esc(detail.classroom.code)}</b>. Старый код перестанет работать после смены.</p>
+            <b>/classes/?code=${esc(detail.classroom.code)}</b>. Старый код перестанет работать после смены.</p>
         </div>
         <div class="class-hero-stats">
           <div class="stat"><div class="v">${fmt(stats.members || 0)}</div><div class="l">учеников</div></div>
@@ -249,8 +248,8 @@
         <div class="card-head"><h2>⚙️ Управление классом</h2><span class="tag ${detail.isOwner ? 'soft' : 'yellow'}">${detail.isOwner ? 'учитель' : 'команда'}</span></div>
         <div class="row" style="gap:10px;flex-wrap:wrap">
           ${detail.canDelete ? '<button class="btn btn-red btn-sm" type="button" id="delete-class">🗑 Удалить класс</button>' : ''}
-          ${detail.classroom.org ? `<a class="btn btn-sm" href="orgs.html?id=${detail.classroom.org.id}">🧑‍🏫 Команда организации</a>` : ''}
-          <a class="btn btn-sm btn-ghost" href="classes.html">← К списку классов</a>
+          ${detail.classroom.org ? `<a class="btn btn-sm" href="/orgs/?id=${detail.classroom.org.id}">🧑‍🏫 Команда организации</a>` : ''}
+          <a class="btn btn-sm btn-ghost" href="/classes/">← К списку классов</a>
         </div>
         <p class="tiny muted" style="margin:10px 0 0">${detail.canDelete ? 'Удаление убирает задания и список учеников. Прогресс учеников в курсах и тренажёре остаётся.' : 'Класс ведёт команда организации. Удалить его может учитель класса или владелец организации.'}</p>
       </section>`;
@@ -411,7 +410,7 @@
               <span class="class-avatar" style="font-size:26px">${esc((detail.classroom.owner || {}).avatar || '🧑‍🏫')}</span>
               <b>${esc((detail.classroom.owner || {}).nick || '—')}</b>
             </div>
-            ${detail.classroom.org ? `<a class="tiny" style="display:inline-block;margin-top:8px;color:var(--coral);font-weight:800" href="orgs.html?id=${detail.classroom.org.id}">🏢 ${esc(detail.classroom.org.name)}</a>` : ''}
+            ${detail.classroom.org ? `<a class="tiny" style="display:inline-block;margin-top:8px;color:var(--coral);font-weight:800" href="/orgs/?id=${detail.classroom.org.id}">🏢 ${esc(detail.classroom.org.name)}</a>` : ''}
             <button class="btn btn-red btn-sm mt" type="button" id="leave-class">Выйти из класса</button>
           </section>
         </aside>
@@ -496,7 +495,7 @@
         orgId: orgSel ? Number(orgSel.value) : null,
       });
       toast('Класс создан 🏫', 'gold');
-      location.href = 'classes.html?id=' + d.classroom.id;
+      location.href = '/classes/?id=' + d.classroom.id;
     } catch (err) {
       toast(err.message, 'error');
       btn.disabled = false;
@@ -511,7 +510,7 @@
     try {
       const d = await PQ.post('/api/classrooms/join', { code });
       toast('Ты в классе 🎒', 'gold');
-      location.href = 'classes.html?id=' + d.classroom.id;
+      location.href = '/classes/?id=' + d.classroom.id;
     } catch (err) {
       toast(err.message, 'error');
       btn.disabled = false;
@@ -592,7 +591,7 @@
     try {
       await PQ.del('/api/classrooms/' + detail.classroom.id);
       toast('Класс удалён', 'info');
-      location.href = 'classes.html';
+      location.href = '/classes/';
     } catch (e) { toast(e.message, 'error'); }
   }
 
@@ -601,7 +600,7 @@
     try {
       await PQ.post(`/api/classrooms/${detail.classroom.id}/leave`, {});
       toast('Ты вышел из класса', 'info');
-      location.href = 'classes.html';
+      location.href = '/classes/';
     } catch (e) { toast(e.message, 'error'); }
   }
 

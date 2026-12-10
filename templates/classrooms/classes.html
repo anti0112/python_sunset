@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Классы{% endblock %}
+{% block content %}
+<div class="page-head" id="classes-intro">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Класс учителя</div>
+  <h1>Учись вместе, проверяй по делу</h1>
+  <p class="lead">Создай класс, пригласи учеников по коду и назначай курсы, треки, номера ЕГЭ и проекты. Прогресс каждого считается автоматически — без ручных отметок и таблиц.</p>
+</div>
+<div id="classes-root">
+  <div class="loading-box"><span class="ico">⏳</span> Загрузка классов...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/classes.js' %}?v=25"></script>
+{% endblock %}

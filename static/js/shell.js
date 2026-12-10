@@ -25,4 +25,17 @@
     localStorage.setItem('pq_sound', enabled() ? 'off' : 'on');
     paint();
   });
+
+  const bell = document.getElementById('bell-count');
+  if (bell && document.getElementById('appbar-bell')) {
+    fetch('/api/notifications?limit=1', { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (!d) return;
+        const unread = d.unread || 0;
+        bell.textContent = unread > 9 ? '9+' : String(unread);
+        bell.classList.toggle('hidden', !unread);
+      })
+      .catch(() => {});
+  }
 })();

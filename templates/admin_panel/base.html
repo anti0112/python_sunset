@@ -1,0 +1,45 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ page_title|default:"Админка" }} — Python Quest{% endblock %}</title>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/sunset.css' %}">
+<link rel="stylesheet" href="{% static 'css/app-v2.css' %}?v=25">
+{% block head %}{% endblock %}
+</head>
+<body class="admin-page">
+
+<header class="top-bar">
+  <a class="top-logo" href="{% url 'admin_index' %}" style="text-decoration:none">
+    <span class="logo-ico">🐍</span>
+    <div>
+      <div class="logo-title">PYTHON QUEST · АДМИНКА</div>
+      <div class="logo-sub">◆ ПАНЕЛЬ УПРАВЛЕНИЯ ◆</div>
+    </div>
+  </a>
+  <div class="top-actions">
+    <a class="btn btn-small {% if active_admin == 'index' %}btn-yellow{% else %}btn-ghost{% endif %}" href="{% url 'admin_index' %}">📊 ОБЗОР</a>
+    <a class="btn btn-small {% if active_admin == 'courses' %}btn-yellow{% else %}btn-ghost{% endif %}" href="{% url 'admin_courses' %}">📚 КУРСЫ</a>
+    <a class="btn btn-small {% if active_admin == 'lessons' %}btn-yellow{% else %}btn-ghost{% endif %}" href="{% url 'admin_lessons' %}">📖 УРОКИ</a>
+    <a class="btn btn-small {% if active_admin == 'constructor' %}btn-yellow{% else %}btn-ghost{% endif %}" href="{% url 'admin_constructor' %}">🛠️ КОНСТРУКТОР</a>
+    <a class="btn btn-small {% if active_admin == 'moderation' %}btn-yellow{% else %}btn-ghost{% endif %}" href="{% url 'admin_moderation' %}">🛡️ МОДЕРАЦИЯ</a>
+    <a class="btn btn-small btn-blue" href="{% url 'home' %}">🏠 НА САЙТ</a>
+    <button class="btn btn-small btn-red" id="admin-logout">↩ ВЫХОД</button>
+  </div>
+</header>
+
+{% block content %}{% endblock %}
+
+<div class="toast" id="toast"></div>
+
+<script src="{% static 'js/api.js' %}"></script>
+<script src="{% static 'js/ui.js' %}"></script>
+<script src="{% static 'js/admin/common.js' %}?v=25"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

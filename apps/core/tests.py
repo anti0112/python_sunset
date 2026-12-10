@@ -1,0 +1,579 @@
+"""Интеграционные тесты Django-страниц и JSON-виджетов."""
+import json
+
+from django.test import TestCase
+from django.urls import reverse
+
+from accounts.models import User
+from career.models import Project, ProjectSubmission
+from classrooms.models import Classroom, ClassroomMember
+from community.models import Comment, Notification, Report
+from gamification.models import Snippet
+from learning.models import Course, Lesson
+
+
+def post_json(client, url, payload):
+    return client.post(url, data=json.dumps(payload), content_type="application/json")
+
+
+class PageAccessTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("tester", "secret123")
+
+    def test_private_pages_redirect_anonymous(self):
+        for name in ("library", "notifications", "playground"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("/login/", response["Location"])
+
+    def test_shell_pages_open_for_anonymous(self):
+        for name in ("classes", "orgs"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+
+    def test_private_pages_open_for_user(self):
+        self.client.force_login(self.user)
+        for name in ("library", "notifications", "playground", "classes", "orgs"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+
+    def test_public_pages_open(self):
+        for name in ("home", "courses", "projects", "tracks", "practice"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+        self.assertEqual(self.client.get(reverse("errors")).status_code, 302)
+
+
+class LibraryApiTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("teacher", "secret123")
+        self.client.force_login(self.user)
+
+    def test_create_course_and_lesson(self):
+        response = post_json(self.client, reverse("api_library_course_create"), {
+            "title": "Мой курс", "description": "Для теста", "visibility": "private",
+        })
+        self.assertEqual(response.status_code, 200)
+        course_id = response.json()["course"]["id"]
+        self.assertTrue(Course.objects.filter(id=course_id, owner=self.user).exists())
+
+        response = post_json(self.client, reverse("api_library_lesson_create", args=[course_id]), {
+            "title": "Урок 1", "icon": "📖",
+        })
+        self.assertEqual(response.status_code, 200)
+        lesson_id = response.json()["id"]
+
+        response = self.client.patch(
+            reverse("api_library_lesson", args=[lesson_id]),
+            data=json.dumps({"blocks": [{"type": "text", "data": {"content": "<p>Привет</p><script>alert(1)</script>"}}]}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        lesson = Lesson.objects.get(id=lesson_id)
+        self.assertNotIn("<script", lesson.blocks[0]["data"]["content"])
+        self.assertIn("Привет", lesson.blocks[0]["data"]["content"])
+
+    def test_duplicate_system_course(self):
+        source = Course.objects.create(
+            slug="system-course", title="Системный", icon="🐍", description="",
+            difficulty="EASY", order_idx=1, published=True, org=None, visibility="public",
+        )
+        Lesson.objects.create(
+            course=source, slug="system-lesson", title="Урок", icon="📖", description="",
+            difficulty="EASY", order_idx=1, blocks=[], published=True,
+        )
+        response = post_json(self.client, reverse("api_library_course_duplicate", args=[source.id]), {})
+        self.assertEqual(response.status_code, 200)
+        copy = Course.objects.get(id=response.json()["course"]["id"])
+        self.assertEqual(copy.source_course_id, source.id)
+        self.assertEqual(copy.lessons.count(), 1)
+
+
+class ClassroomApiTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user("teacher", "secret123")
+        self.student = User.objects.create_user("student", "secret123")
+
+    def test_create_join_and_assignment(self):
+        self.client.force_login(self.teacher)
+        response = post_json(self.client, reverse("api_classrooms"), {"name": "Класс 9А"})
+        self.assertEqual(response.status_code, 200)
+        classroom_id = response.json()["classroom"]["id"]
+        code = Classroom.objects.get(id=classroom_id).code
+
+        self.client.force_login(self.student)
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": code})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(ClassroomMember.objects.filter(classroom_id=classroom_id, user=self.student).exists())
+
+        course = Course.objects.create(
+            slug="assigned", title="Курс для класса", icon="📚", description="",
+            difficulty="EASY", order_idx=1, published=True, org=None, visibility="public",
+        )
+        self.client.force_login(self.teacher)
+        response = post_json(
+            self.client, reverse("api_classroom_assignment_add", args=[classroom_id]),
+            {"kind": "course", "ref": str(course.id), "dueAt": "2026-12-31"},
+        )
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(reverse("api_classroom", args=[classroom_id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["assignments"]), 1)
+
+
+class OrganizationApiTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("owner", "secret123")
+        self.client.force_login(self.user)
+
+    def test_personal_org_and_create_team(self):
+        response = self.client.get(reverse("api_orgs"))
+        self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(len(response.json()["orgs"]), 1)
+
+        response = post_json(self.client, reverse("api_orgs"), {"name": "Школа", "plan": "pro"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["organization"]["plan"]["key"], "pro")
+
+
+class CommunityApiTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("speaker", "secret123")
+        self.client.force_login(self.user)
+
+    def test_comment_vote_and_notifications(self):
+        response = post_json(self.client, reverse("api_comments"), {
+            "targetKind": "lesson", "targetId": "1", "body": "Полезный урок",
+        })
+        self.assertEqual(response.status_code, 200)
+        comment_id = response.json()["comment"]["id"]
+
+        response = self.client.get(reverse("api_comments"), {"targetKind": "lesson", "targetId": "1"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["comments"][0]["body"], "Полезный урок")
+
+        Notification.objects.create(
+            user=self.user, kind="reply", title="Ответ", body="", link="", read=False,
+            created_at="2026-01-01T00:00:00",
+        )
+        response = self.client.get(reverse("api_notifications"))
+        self.assertEqual(response.json()["unread"], 1)
+        response = post_json(self.client, reverse("api_notifications_read"), {})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Comment.objects.count(), 1)
+
+
+class ClassroomFlowTests(TestCase):
+    def setUp(self):
+        self.teacher = User.objects.create_user("flow_teacher", "secret123")
+        self.student = User.objects.create_user("flow_student", "secret123")
+        self.other = User.objects.create_user("flow_other", "secret123")
+
+    def _class(self):
+        self.client.force_login(self.teacher)
+        response = post_json(self.client, reverse("api_classrooms"), {
+            "name": "Поток 9А", "subject": "ege", "description": "тест",
+        })
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def test_join_rotate_remove_and_archive(self):
+        detail = self._class()
+        cid = detail["classroom"]["id"]
+        code = detail["classroom"]["code"]
+
+        self.client.force_login(self.student)
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": "ZZZZZZ"})
+        self.assertEqual(response.status_code, 400)
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": code.lower()})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["role"], "student")
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": code})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["classroom"]["membersCount"], 1)
+
+        response = self.client.get(reverse("api_classroom", args=[cid]))
+        self.assertEqual(response.json()["classroom"]["code"], "")
+
+        self.client.force_login(self.teacher)
+        response = post_json(self.client, reverse("api_classroom_rotate", args=[cid]), {})
+        self.assertEqual(response.status_code, 200)
+        new_code = response.json()["code"]
+        self.assertNotEqual(new_code, code)
+
+        self.client.force_login(self.other)
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": code})
+        self.assertEqual(response.status_code, 400)
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": new_code})
+        self.assertEqual(response.status_code, 200)
+
+        self.client.force_login(self.teacher)
+        response = post_json(
+            self.client, reverse("api_classroom_remove_member", args=[cid, self.other.id]), {}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(reverse("api_classroom", args=[cid])).status_code, 403)
+
+        self.client.force_login(self.student)
+        response = post_json(self.client, reverse("api_classroom_leave", args=[cid]), {})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(reverse("api_classroom", args=[cid])).status_code, 403)
+
+        self.client.force_login(self.teacher)
+        response = self.client.patch(
+            reverse("api_classroom", args=[cid]),
+            data=json.dumps({"archived": True}), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.client.force_login(self.other)
+        response = post_json(self.client, reverse("api_classrooms_join"), {"code": new_code})
+        self.assertEqual(response.status_code, 400)
+
+    def test_student_cannot_manage(self):
+        detail = self._class()
+        cid = detail["classroom"]["id"]
+        self.client.force_login(self.student)
+        response = self.client.patch(
+            reverse("api_classroom", args=[cid]),
+            data=json.dumps({"name": "Взлом"}), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
+        response = post_json(self.client, reverse("api_classroom_rotate", args=[cid]), {})
+        self.assertEqual(response.status_code, 403)
+        response = post_json(self.client, reverse("api_classroom_assignment_add", args=[cid]), {
+            "kind": "course", "ref": "1",
+        })
+        self.assertEqual(response.status_code, 403)
+        response = self.client.delete(reverse("api_classroom", args=[cid]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_assignment_validation_and_duplicates(self):
+        detail = self._class()
+        cid = detail["classroom"]["id"]
+        response = post_json(self.client, reverse("api_classroom_assignment_add", args=[cid]), {
+            "kind": "unknown", "ref": "1",
+        })
+        self.assertEqual(response.status_code, 400)
+        response = post_json(self.client, reverse("api_classroom_assignment_add", args=[cid]), {
+            "kind": "exam", "ref": "99",
+        })
+        self.assertEqual(response.status_code, 400)
+        response = post_json(self.client, reverse("api_classroom_assignment_add", args=[cid]), {
+            "kind": "exam", "ref": "5", "target": 2,
+        })
+        self.assertEqual(response.status_code, 200)
+        assignment_id = response.json()["id"]
+        response = post_json(self.client, reverse("api_classroom_assignment_add", args=[cid]), {
+            "kind": "exam", "ref": "5", "target": 2,
+        })
+        self.assertEqual(response.status_code, 400)
+        response = self.client.delete(reverse("api_classroom_assignment", args=[cid, assignment_id]))
+        self.assertEqual(response.status_code, 200)
+
+
+class OrganizationFlowTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("org_owner2", "secret123")
+        self.teacher = User.objects.create_user("org_teacher2", "secret123")
+        self.outsider = User.objects.create_user("org_outsider2", "secret123")
+
+    def _org(self):
+        self.client.force_login(self.owner)
+        response = post_json(self.client, reverse("api_orgs"), {"name": "Школа потока", "plan": "pro"})
+        self.assertEqual(response.status_code, 200)
+        return response.json()["organization"]["id"]
+
+    def test_team_roles_and_class_transfer(self):
+        oid = self._org()
+
+        self.client.force_login(self.teacher)
+        response = post_json(self.client, reverse("api_org_member_add", args=[oid]), {
+            "nick": "org_outsider2", "role": "teacher",
+        })
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_login(self.owner)
+        response = post_json(self.client, reverse("api_org_member_add", args=[oid]), {
+            "nick": "org_teacher2", "role": "teacher",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["members"]), 2)
+        self.assertTrue(Notification.objects.filter(
+            user=self.teacher, title="Приглашение в организацию"
+        ).exists())
+
+        response = post_json(self.client, reverse("api_org_member_add", args=[oid]), {
+            "nick": "org_teacher2", "role": "teacher",
+        })
+        self.assertEqual(response.status_code, 400)
+
+        response = self.client.patch(
+            reverse("api_org_member", args=[oid, self.teacher.id]),
+            data=json.dumps({"role": "assistant"}), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            next(m for m in response.json()["members"] if m["id"] == self.teacher.id)["role"],
+            "assistant",
+        )
+
+        response = self.client.patch(
+            reverse("api_org_member", args=[oid, self.owner.id]),
+            data=json.dumps({"role": "teacher"}), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+        # возвращаем преподавателя и создаём класс в организации
+        self.client.patch(
+            reverse("api_org_member", args=[oid, self.teacher.id]),
+            data=json.dumps({"role": "teacher"}), content_type="application/json",
+        )
+        response = post_json(self.client, reverse("api_classrooms"), {
+            "name": "Класс команды", "subject": "python", "orgId": oid,
+        })
+        self.assertEqual(response.status_code, 200)
+        cid = response.json()["classroom"]["id"]
+        self.assertEqual(response.json()["classroom"]["org"]["id"], oid)
+
+        response = post_json(self.client, reverse("api_org_class_transfer", args=[oid, cid]), {
+            "ownerId": self.teacher.id,
+        })
+        self.assertEqual(response.status_code, 200, response.content[:400])
+        self.assertEqual(Classroom.objects.get(id=cid).owner_id, self.teacher.id)
+
+        response = post_json(self.client, reverse("api_org_member_remove", args=[oid, self.teacher.id]), {})
+        self.assertEqual(response.status_code, 400)
+
+        post_json(self.client, reverse("api_org_class_transfer", args=[oid, cid]), {
+            "ownerId": self.owner.id,
+        })
+        Classroom.objects.filter(id=cid).delete()
+        response = post_json(self.client, reverse("api_org_member_remove", args=[oid, self.teacher.id]), {})
+        self.assertEqual(response.status_code, 200)
+
+        response = post_json(self.client, reverse("api_org_archive", args=[oid]), {})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(reverse("api_orgs"))
+        self.assertFalse(any(o["id"] == oid for o in response.json()["orgs"]))
+        self.assertTrue(any(o["id"] == oid for o in response.json()["archived"]))
+        response = post_json(self.client, reverse("api_org_restore", args=[oid]), {})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(reverse("api_orgs"))
+        self.assertTrue(any(o["id"] == oid for o in response.json()["orgs"]))
+
+    def test_guest_cannot_create_org(self):
+        guest = User.objects.create_user("org_guest2", "secret123", is_guest=True)
+        self.client.force_login(guest)
+        response = post_json(self.client, reverse("api_orgs"), {"name": "Гостевая школа"})
+        self.assertEqual(response.status_code, 403)
+
+
+class PlaygroundApiTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("coder", "secret123")
+        self.client.force_login(self.user)
+
+    def test_snippets_roundtrip(self):
+        response = self.client.get(reverse("api_examples"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["examples"])
+
+        response = post_json(self.client, reverse("api_snippets"), {"title": "Тест", "code": "print(1)"})
+        self.assertEqual(response.status_code, 200)
+        snippet_id = response.json()["id"]
+        self.assertTrue(Snippet.objects.filter(id=snippet_id, user=self.user).exists())
+
+        response = self.client.get(reverse("api_snippets"))
+        self.assertEqual(len(response.json()["snippets"]), 1)
+
+        response = self.client.delete(reverse("api_snippet", args=[snippet_id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Snippet.objects.filter(id=snippet_id).exists())
+
+
+class AdminPanelTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", "secret123")
+        self.admin.is_staff = True
+        self.admin.save(update_fields=["is_staff"])
+        self.plain = User.objects.create_user("pupil", "secret123")
+
+    def test_pages_require_admin(self):
+        self.assertEqual(self.client.get(reverse("admin_index")).status_code, 302)
+        self.client.force_login(self.plain)
+        response = self.client.get(reverse("admin_index"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/dashboard/", response["Location"])
+        self.client.force_login(self.admin)
+        for name in ("admin_index", "admin_courses", "admin_lessons", "admin_constructor", "admin_moderation"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+
+    def test_api_requires_admin(self):
+        self.assertEqual(self.client.get(reverse("api_admin_stats")).status_code, 401)
+        self.client.force_login(self.plain)
+        self.assertEqual(self.client.get(reverse("api_admin_stats")).status_code, 403)
+
+    def test_dashboard_and_users(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("api_admin_stats"))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        for key in ("stats", "popular", "hardBlocks", "recentUsers", "raid"):
+            self.assertIn(key, data)
+
+        response = self.client.get(reverse("api_admin_users"))
+        self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(len(response.json()["users"]), 2)
+
+        response = self.client.patch(
+            reverse("api_admin_user", args=[self.plain.id]),
+            data=json.dumps({"xp": 77, "gold": 5, "isAdmin": True}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.plain.refresh_from_db()
+        self.assertEqual(self.plain.xp, 77)
+        self.assertEqual(self.plain.gold, 5)
+        self.assertTrue(self.plain.is_admin)
+
+    def test_course_and_lesson_crud(self):
+        self.client.force_login(self.admin)
+        response = post_json(self.client, reverse("api_admin_courses"), {
+            "title": "Админ-курс", "icon": "🧪", "description": "тест",
+            "difficulty": "MEDIUM", "requiredLevel": 2, "published": 1,
+        })
+        self.assertEqual(response.status_code, 200)
+        course_id = response.json()["id"]
+        self.assertTrue(Course.objects.filter(id=course_id, title="Админ-курс").exists())
+
+        response = self.client.patch(
+            reverse("api_admin_course", args=[course_id]),
+            data=json.dumps({"title": "Админ-курс 2", "published": 0}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        course = Course.objects.get(id=course_id)
+        self.assertEqual(course.title, "Админ-курс 2")
+        self.assertFalse(course.published)
+
+        response = post_json(self.client, reverse("api_admin_lessons"), {
+            "title": "Урок админа", "courseId": course_id,
+            "blocks": [{"type": "text", "data": {"content": "Привет"}}],
+        })
+        self.assertEqual(response.status_code, 200)
+        lesson_id = response.json()["id"]
+        lesson = Lesson.objects.get(id=lesson_id)
+        self.assertEqual(lesson.blocks[0]["id"], "b1")
+
+        response = self.client.get(reverse("api_admin_lesson", args=[lesson_id]))
+        self.assertEqual(response.json()["lesson"]["title"], "Урок админа")
+
+        response = self.client.patch(
+            reverse("api_admin_lesson", args=[lesson_id]),
+            data=json.dumps({"blocks": [{"type": "quiz_choice", "data": {"question": "2+2?"}}], "published": 0}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.blocks[0]["type"], "quiz_choice")
+        self.assertFalse(lesson.published)
+
+        response = post_json(self.client, reverse("api_admin_lesson_duplicate", args=[lesson_id]), {})
+        self.assertEqual(response.status_code, 200)
+        copy_id = response.json()["id"]
+        copy = Lesson.objects.get(id=copy_id)
+        self.assertIn("копия", copy.title)
+        self.assertFalse(copy.published)
+
+        response = self.client.get(reverse("api_admin_lessons"), {"courseId": course_id})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["lessons"]), 2)
+
+        response = self.client.delete(reverse("api_admin_lesson", args=[copy_id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Lesson.objects.filter(id=copy_id).exists())
+
+        response = self.client.delete(reverse("api_admin_course", args=[course_id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["deletedLessons"], 1)
+        self.assertFalse(Course.objects.filter(id=course_id).exists())
+
+    def test_export_import(self):
+        self.client.force_login(self.admin)
+        course = Course.objects.create(
+            slug="export-course", title="Экспорт", icon="📦", description="",
+            difficulty="EASY", order_idx=1, published=True, visibility="public",
+        )
+        Lesson.objects.create(
+            course=course, slug="export-lesson", title="Урок экспорта", icon="📖",
+            description="", difficulty="EASY", order_idx=1,
+            blocks=[{"id": "b1", "type": "text", "data": {"content": "hi"}}], published=True,
+        )
+        response = self.client.get(reverse("api_admin_export"))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(any(c["id"] == course.id for c in data["courses"]))
+        self.assertTrue(any(l["course_id"] == course.id for l in data["lessons"]))
+
+        response = post_json(self.client, reverse("api_admin_import"), {
+            "course": {"id": course.id},
+            "lessons": [{"title": "Импорт-урок", "blocks": [{"type": "text", "data": {"content": "ok"}}]}],
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["courseId"], course.id)
+        self.assertEqual(len(response.json()["lessonIds"]), 1)
+        self.assertTrue(Lesson.objects.filter(course=course, title="Импорт-урок").exists())
+
+    def test_moderation_and_classrooms(self):
+        self.client.force_login(self.admin)
+        comment = Comment.objects.create(
+            user=self.plain, target_kind="lesson", target_id="1", body="спам",
+            created_at="2026-01-01T00:00:00",
+        )
+        report = Report.objects.create(
+            user=self.plain, target_kind="comment", target_id=str(comment.id),
+            reason="спам", status="open", created_at="2026-01-01T00:00:00",
+        )
+        response = self.client.get(reverse("api_admin_reports"))
+        self.assertEqual(len(response.json()["reports"]), 1)
+
+        response = post_json(self.client, reverse("api_admin_moderate", args=[report.id]), {"action": "hide"})
+        self.assertEqual(response.status_code, 200)
+        report.refresh_from_db()
+        comment.refresh_from_db()
+        self.assertEqual(report.status, "hidden")
+        self.assertTrue(comment.hidden)
+
+        project = Project.objects.create(
+            slug="admin-project", title="Проект", icon="🧩", level="EASY",
+            description="", order_idx=1, published=True,
+        )
+        submission = ProjectSubmission.objects.create(
+            user=self.plain, project=project, code="print(1)", status="review",
+            score=0, feedback="", checks=[], created_at="2026-01-01T00:00:00",
+            updated_at="2026-01-01T00:00:00",
+        )
+        response = self.client.get(reverse("api_admin_submissions"))
+        self.assertEqual(len(response.json()["submissions"]), 1)
+        response = self.client.patch(
+            reverse("api_admin_submission", args=[submission.id]),
+            data=json.dumps({"status": "accepted", "score": 100, "feedback": "ок"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        submission.refresh_from_db()
+        self.assertEqual(submission.status, "accepted")
+        self.assertEqual(submission.score, 100)
+        self.assertEqual(submission.feedback, "ок")
+
+        classroom = Classroom.objects.create(
+            owner=self.admin, name="Класс админа", subject="python",
+            code="ADMIN1", created_at="2026-01-01T00:00:00",
+        )
+        response = self.client.get(reverse("api_admin_classrooms"))
+        self.assertEqual(len(response.json()["classrooms"]), 1)
+        response = self.client.delete(reverse("api_admin_classroom", args=[classroom.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Classroom.objects.filter(id=classroom.id).exists())

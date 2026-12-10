@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Команда{% endblock %}
+{% block content %}
+<div class="page-head" id="orgs-intro">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Команда репетитора</div>
+  <h1>Веди классы вместе</h1>
+  <p class="lead">Организация — это общее пространство преподавателей. Пригласи коллегу или помощника, передавай классы и следи за лимитами тарифа. Данные каждой организации изолированы.</p>
+</div>
+<div id="orgs-root">
+  <div class="loading-box"><span class="ico">⏳</span> Загрузка команды...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/orgs.js' %}?v=25"></script>
+{% endblock %}
