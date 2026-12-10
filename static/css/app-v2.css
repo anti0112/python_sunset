@@ -763,3 +763,53 @@ body.app-page{background-attachment:scroll;
 .profile-hero .btn-blue:hover{background:var(--sun-cream);color:var(--ink)}
 .stat-card:nth-child(3){background:var(--sun-beige);color:var(--ink)}
 .heat-4{background:var(--sun-burnt)}
+
+/* Dashboard widgets */
+.quest-row{border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.day-dot{flex:1;min-width:34px;border:2px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;background:#fff;display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:800}
+.day-dot span{color:var(--muted,#8a7f74)}
+.day-dot b{font-size:14px}
+.day-dot.on{border-color:var(--ink);background:var(--sun-beige)}
+.day-dot.today{box-shadow:0 0 0 3px rgba(255,92,57,.22)}
+.raid-card{background:linear-gradient(135deg,#fff6e8,#ffe9d2)}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.shop-item{border:2px solid var(--line);border-radius:14px;background:#fff;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.shop-item b{font-size:13.5px;line-height:1.25}
+.shop-ico{font-size:30px;line-height:1;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;background:var(--sun-cream)}
+.tag.gold{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+.progress.coral>i{background:var(--coral)}
+
+/* Practice */
+.task-type-form{display:contents}
+.task-type-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;cursor:pointer}
+.task-type-btn b{font-size:14px}
+.task-type-btn span{font-size:10.5px;font-weight:800;line-height:1.2}
+.task-type-btn small{font-size:9px;font-weight:800;color:var(--muted,#8a7f74)}
+.exam-prompt{border:2px solid var(--line);border-radius:12px;background:#fff;padding:18px 20px;font-weight:650;line-height:1.6;overflow-x:auto}
+.exam-prompt table{border-collapse:collapse;margin:8px 0}
+.exam-prompt td,.exam-prompt th{border:2px solid var(--line);padding:5px 9px;text-align:center}
+.exam-prompt pre{background:var(--cream);border:2px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto}
+.exam-explanation{border-left:5px solid var(--sun-orange);background:#fff8ed;border-radius:8px;padding:12px 16px;font-weight:650}
+.exam-explanation table{border-collapse:collapse}
+.exam-explanation td,.exam-explanation th{border:2px solid var(--line);padding:4px 8px}
+.exam-answer-form{display:flex;gap:10px;flex-wrap:wrap}
+.exam-answer-form .input{flex:1;min-width:180px}
+
+/* Error notebook */
+.error-item{padding:0;overflow:hidden}
+.error-item summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;flex-wrap:wrap}
+.error-item summary::-webkit-details-marker{display:none}
+.error-item[open] summary{border-bottom:2px dashed var(--line)}
+.error-body{padding:16px}
+
+/* Tracks & projects */
+.track-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg-soft,#fdf6ee);border:2px solid var(--line,#e9dccd);border-radius:12px}
+.track-item.done{background:#eefaf0;border-color:#bfe5c6}
+.track-item .n{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid var(--ink);font-weight:900;flex:none}
+.track-item.done .n{background:var(--mint);color:#fff;border-color:var(--mint)}
+a.track-item{color:inherit;text-decoration:none}
+a.track-item:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.stage-list{margin:0;padding-left:22px;font-weight:650;font-size:14px;line-height:1.65}
+.stage-list li{margin-bottom:8px}
+.check-row{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg-soft,#fdf6ee);border:2px solid var(--line,#e9dccd);border-radius:10px;font-weight:700;font-size:13.5px}
+.check-row.ok{background:#eefaf0;border-color:#bfe5c6}

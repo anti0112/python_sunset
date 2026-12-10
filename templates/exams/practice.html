@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+{% endblock %}
+{% block title %}Тренажёр ЕГЭ{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Практика</div>
+  <h1>Тренажёр ЕГЭ</h1>
+  <p class="lead">Банк реальных заданий и генератор с автопроверкой. Ошибки попадают в тетрадь повторения.</p>
+</div>
+
+{% if session %}
+<div class="card exam-card">
+  <div class="row between mb-2" style="gap:10px;flex-wrap:wrap">
+    <div>
+      <span class="tag yellow">Задание {{ number }} из {{ total }}</span>
+      <span class="tag soft">№{{ task_number }} · {{ task.title }}</span>
+      <span class="tag soft">{{ task.difficulty }}</span>
+    </div>
+    <div class="tiny muted">Верно: <b>{{ correct_count }}</b> / {{ answered_count }}</div>
+  </div>
+  <div class="progress mb-2"><i style="width:{{ progress_pct }}%"></i></div>
+
+  <div class="exam-prompt">{{ task.prompt|safe }}</div>
+
+  {% if result %}
+    {% if result.correct %}
+    <div class="alert ok mt-2"><div class="ico">✅</div><div><b>Верно!</b><br>Ответ: {{ result.answer }}</div></div>
+    {% else %}
+    <div class="alert warn mt-2"><div class="ico">❌</div><div><b>Неверно.</b> Правильный ответ: <b>{{ result.answer }}</b></div></div>
+    {% endif %}
+    <div class="exam-explanation mt-2">{{ result.explanation|safe }}</div>
+    <div class="row between mt-2" style="gap:10px;flex-wrap:wrap">
+      <form method="post" action="{% url 'practice_finish' %}">{% csrf_token %}
+        <button class="btn" type="submit">Завершить тренировку</button>
+      </form>
+      {% if not finished %}
+      <form method="post" action="{% url 'practice_next' %}">{% csrf_token %}
+        <button class="btn btn-coral" type="submit">Следующее задание →</button>
+      </form>
+      {% else %}
+      <form method="post" action="{% url 'practice_finish' %}">{% csrf_token %}
+        <button class="btn btn-coral" type="submit">Показать итоги</button>
+      </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <form method="post" action="{% url 'practice_answer' %}" class="exam-answer-form mt-2" id="answer-form">
+      {% csrf_token %}
+      <input type="hidden" name="index" value="{{ index }}">
+      <input type="hidden" name="seconds" id="seconds" value="0">
+      <input class="input" name="answer" placeholder="Введи ответ" autocomplete="off" autofocus required>
+      <button class="btn btn-coral" type="submit">Проверить</button>
+    </form>
+    <p class="tiny muted mt-1">Ответ можно вводить числом или строкой — проверка не различает регистр.</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="cols-2">
+  <div class="card exam-mode-card">
+    <div class="card-head"><h2>Новая тренировка</h2><span class="tag mint">Банк: {{ catalog.total }} заданий</span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <form method="post" action="{% url 'practice_start' %}">{% csrf_token %}
+        <input type="hidden" name="mode" value="single">
+        <input type="hidden" name="source" value="real">
+        <button class="btn btn-coral" type="submit">🎲 Случайное задание</button>
+      </form>
+      <form method="post" action="{% url 'practice_start' %}">{% csrf_token %}
+        <input type="hidden" name="mode" value="variant">
+        <input type="hidden" name="count" value="5">
+        <input type="hidden" name="source" value="real">
+        <button class="btn" type="submit">📝 Мини-вариант из 5</button>
+      </form>
+      {% if review and review.due %}
+      <form method="post" action="{% url 'practice_start' %}">{% csrf_token %}
+        <input type="hidden" name="review" value="1">
+        <button class="btn" type="submit">📕 Повторить ошибки ({{ review.due }})</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="tiny muted mb-1">Или выбери номер задания:</div>
+    <div class="task-type-grid">
+      {% for row in catalog.numbers %}
+      <form method="post" action="{% url 'practice_start' %}" class="task-type-form">
+        {% csrf_token %}
+        <input type="hidden" name="mode" value="drill">
+        <input type="hidden" name="source" value="mixed">
+        <input type="hidden" name="count" value="3">
+        <input type="hidden" name="number" value="{{ row.ege }}">
+        <button class="task-type-btn" type="submit">
+          <b>№{{ row.ege }}</b><span>{{ row.title|truncatechars:34 }}</span>
+          <small>{{ row.count }} заданий</small>
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <div class="card-head"><h2>Повторение</h2><a class="btn btn-sm" href="{% url 'errors' %}">Тетрадь →</a></div>
+      {% if review %}
+      <div class="col" style="gap:10px;font-weight:700">
+        <div class="row between"><span class="muted">К повторению</span><b>{{ review.due }}</b></div>
+        <div class="row between"><span class="muted">Скоро</span><b>{{ review.soon }}</b></div>
+        <div class="row between"><span class="muted">Закреплено</span><b>{{ review.learned }}</b></div>
+        <div class="row between"><span class="muted">Всего в очереди</span><b>{{ review.total }}</b></div>
+      </div>
+      {% else %}
+      <p class="muted">Войди, чтобы сохранять ошибки и повторять их.</p>
+      {% endif %}
+    </div>
+    <div class="card mt-2">
+      <div class="card-head"><h2>Как это работает</h2></div>
+      <div class="col" style="gap:10px;font-size:13.5px;font-weight:700">
+        <div>🎲 Новые числа каждый раз</div>
+        <div>⚡ Мгновенная проверка</div>
+        <div>📕 Ошибки — в повторение</div>
+        <div>📈 Прогресс по темам</div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    window.renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '\\(', right: '\\)', display: false},
+        {left: '\\[', right: '\\]', display: true}
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+{% if session and not result %}
+<script>
+(function () {
+  const started = Date.now();
+  const out = document.getElementById('seconds');
+  setInterval(() => { if (out) out.value = Math.round((Date.now() - started) / 1000); }, 1000);
+})();
+</script>
+{% endif %}
+{% endblock %}

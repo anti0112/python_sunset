@@ -45,12 +45,35 @@
 </div>
 
 <div class="card mt-2">
-  <div class="card-head"><h2>Достижения</h2></div>
-  {% if profile.achievements %}
-  <p class="muted">Открыто достижений: {{ profile.achievements|length }}</p>
-  {% else %}
+  <div class="card-head">
+    <h2>Достижения</h2>
+    <a class="btn btn-sm" href="{% url 'achievements' %}">Все награды →</a>
+  </div>
+  <div class="shop-grid">
+    {% for a in achievements %}
+      {% if a.unlocked %}
+      <div class="shop-item">
+        <div class="shop-ico">{{ a.achievement.icon }}</div>
+        <b>{{ a.achievement.name }}</b>
+        <span class="tag mint">+{{ a.achievement.reward_xp }} XP</span>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if not profile.achievements %}
   <p class="muted">Пока нет достижений — реши первое задание в уроке.</p>
   {% endif %}
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>Карта активности</h2><span class="tag soft">12 недель</span></div>
+  <div class="heatmap">
+    {% for cell in heatmap %}
+    <span class="heat-cell {% if cell.xp >= 200 %}heat-4{% elif cell.xp >= 80 %}heat-3{% elif cell.xp > 0 %}heat-1{% endif %}"
+          title="{{ cell.day }} · {{ cell.xp }} XP · {{ cell.tasks }} задач"></span>
+    {% endfor %}
+  </div>
+  <div class="tiny muted mt-1">Наведи на клетку, чтобы увидеть день.</div>
 </div>
 {% endblock %}
 

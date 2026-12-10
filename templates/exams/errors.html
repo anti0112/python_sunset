@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+{% endblock %}
+{% block title %}Тетрадь ошибок{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Повторение</div>
+  <h1>Тетрадь ошибок</h1>
+  <p class="lead">Задания, где были ошибки. Интервальное повторение возвращает их, когда пора закрепить.</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-ico">📕</div><div><b>{{ stats.due }}</b><span>к повторению</span></div></div>
+  <div class="stat-card"><div class="stat-ico">⏳</div><div><b>{{ stats.soon }}</b><span>на этой неделе</span></div></div>
+  <div class="stat-card"><div class="stat-ico">✅</div><div><b>{{ stats.learned }}</b><span>закреплено</span></div></div>
+  <div class="stat-card"><div class="stat-ico">🗂️</div><div><b>{{ stats.total }}</b><span>всего в очереди</span></div></div>
+</div>
+
+<div class="row between mt-2 mb-2" style="gap:10px;flex-wrap:wrap">
+  <div class="filters">
+    <a class="chip {% if not include_future %}active{% endif %}" href="{% url 'errors' %}">К повторению</a>
+    <a class="chip {% if include_future %}active{% endif %}" href="{% url 'errors' %}?all=1">Все задания</a>
+  </div>
+  {% if stats.due %}
+  <form method="post" action="{% url 'practice_start' %}">{% csrf_token %}
+    <input type="hidden" name="review" value="1">
+    <button class="btn btn-coral" type="submit">Повторить сейчас →</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if items %}
+<div class="col" style="gap:12px">
+  {% for item in items %}
+  <details class="card error-item">
+    <summary>
+      <span class="tag soft">№{{ item.task.ege }}</span>
+      <b style="flex:1">{{ item.task.title|default:"Задание" }}</b>
+      <span class="tag {% if item.row.reps >= 3 %}mint{% else %}yellow{% endif %}">
+        {% if item.row.reps >= 3 %}Закреплено{% else %}Повторить{% endif %}
+      </span>
+      <span class="tiny muted">до {{ item.row.due_at }}</span>
+    </summary>
+    <div class="error-body">
+      <div class="exam-prompt">{{ item.task.prompt|safe }}</div>
+      <div class="row between mt-2" style="gap:12px;flex-wrap:wrap">
+        <span>Правильный ответ: <b class="tag mint">{{ item.task.answer }}</b></span>
+        <span class="tiny muted">Ошибок: {{ item.row.lapses }} · повторов: {{ item.row.reps }}</span>
+      </div>
+      {% if item.task.explanation %}
+      <div class="exam-explanation mt-2">{{ item.task.explanation|safe }}</div>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <span class="ico">🎉</span>
+    <div class="empty-title">{% if include_future %}Тетрадь пуста{% else %}Нет заданий к повторению{% endif %}</div>
+    <p>{% if include_future %}Ошибок пока не было — так держать.{% else %}Загляни позже или открой все задания.{% endif %}</p>
+    <a class="btn btn-coral mt" href="{% url 'practice' %}">В тренажёр ЕГЭ</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.renderMathInElement) {
+    window.renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '\\(', right: '\\)', display: false},
+        {left: '\\[', right: '\\]', display: true}
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+{% endblock %}

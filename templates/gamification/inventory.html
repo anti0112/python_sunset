@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Инвентарь{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Коллекция героя</div>
+  <h1>Инвентарь</h1>
+  <p class="lead">Экипируй оружие и броню, активируй бустеры и используй расходники.</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-ico">⚔️</div><div><b>{{ bonuses.power }}</b><span>силы</span></div></div>
+  <div class="stat-card"><div class="stat-ico">🛡️</div><div><b>{{ bonuses.defense }}</b><span>защиты</span></div></div>
+  <div class="stat-card"><div class="stat-ico">⚡</div><div><b>{% widthratio bonuses.xpBonus 1 100 %}%</b><span>бонус XP</span></div></div>
+  <div class="stat-card"><div class="stat-ico">💰</div><div><b>{% widthratio bonuses.goldBonus 1 100 %}%</b><span>бонус золота</span></div></div>
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>Предметы</h2><a class="btn btn-sm" href="{% url 'shop' %}">В магазин →</a></div>
+  {% if items %}
+  <div class="shop-grid">
+    {% for item in items %}
+    <div class="shop-item">
+      <div class="shop-ico">{{ item.product.icon }}</div>
+      <b>{{ item.product.name }}</b>
+      <span class="tag soft">×{{ item.row.qty }} · {{ item.product.category }}</span>
+      {% if item.equipped %}<span class="tag mint">Экипировано</span>{% endif %}
+      {% if item.pet_info %}
+      <span class="tiny muted">{{ item.pet_info.name }} · ур. {{ item.pet_info.level }}</span>
+      {% endif %}
+      <span class="tiny muted">{{ item.product.description|truncatechars:60 }}</span>
+      <form method="post" action="{% url 'inventory_use' %}" style="width:100%;margin-top:auto">{% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ item.product.id }}">
+        <button class="btn btn-sm btn-coral btn-block" type="submit">
+          {% if item.equipped %}Снять{% elif item.product.category == 'consumable' or item.product.category == 'booster' %}Активировать{% else %}Использовать{% endif %}
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="ico">🎒</span>
+    <div class="empty-title">Пока пусто</div>
+    <p>Купи первый предмет в магазине или сдай квест.</p>
+    <a class="btn btn-coral mt" href="{% url 'shop' %}">Открыть магазин</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>Достижения</h2></div>
+  <div class="shop-grid">
+    {% for a in achievements %}
+    {% if a.unlocked %}
+    <div class="shop-item" style="opacity:1">
+      <div class="shop-ico">{{ a.achievement.icon }}</div>
+      <b>{{ a.achievement.name }}</b>
+      <span class="tag mint">Открыто</span>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

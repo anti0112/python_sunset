@@ -144,17 +144,27 @@ def bump(user, key, amount=1):
 
 
 def touch_activity(user, xp=0, tasks=0, minutes=0, lessons=0):
+    from datetime import timedelta
+
     from django.utils import timezone
 
     from analytics.models import Activity
 
-    day = timezone.localdate().isoformat()
+    today = timezone.localdate()
+    day = today.isoformat()
     row, _ = Activity.objects.get_or_create(user=user, day=day)
     row.xp += max(0, xp)
     row.tasks += max(0, tasks)
     row.minutes += max(0, minutes)
     row.lessons += max(0, lessons)
     row.save(update_fields=["xp", "tasks", "minutes", "lessons"])
+
+    if user.last_active != day:
+        yesterday = (today - timedelta(days=1)).isoformat()
+        user.streak = user.streak + 1 if user.last_active == yesterday else 1
+        user.last_active = day
+        user.mp = 60
+        user.save(update_fields=["streak", "last_active", "mp"])
 
 
 def check_achievements(user):

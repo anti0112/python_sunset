@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Портфолио{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Портфолио</div>
+  <h1>Портфолио {{ target.nick }}</h1>
+  <p class="lead">Принятые проекты и история сдач. Портфолио можно показать работодателю.</p>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-head"><h2>Профиль</h2></div>
+    <div class="row between"><span class="muted">Уровень</span><b>{{ profile.level }}</b></div>
+    <div class="row between mt-1"><span class="muted">XP</span><b>{{ profile.xp }}</b></div>
+    <div class="row between mt-1"><span class="muted">Проектов</span><b>{{ projects|length }}</b></div>
+  </div>
+  <div class="card" style="grid-column:span 2">
+    <div class="card-head"><h2>Принятые проекты</h2><a class="btn btn-sm" href="{% url 'projects' %}">Все проекты →</a></div>
+    {% if projects %}
+    <div class="col" style="gap:10px">
+      {% for p in projects %}
+      <a class="track-item done" href="{% url 'project' p.slug %}">
+        <div class="n">{{ p.icon }}</div>
+        <div style="flex:1;min-width:0"><b>{{ p.title }}</b><small class="muted" style="display:block">{{ p.level }}</small></div>
+        <span class="tag mint">✓</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Пока нет принятых проектов. Начни с первого — он попадёт сюда.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if submissions %}
+<div class="card mt-2">
+  <div class="card-head"><h2>История сдач</h2></div>
+  <div class="col" style="gap:8px">
+    {% for row in submissions %}
+    <div class="check-row {% if row.submission.status == 'accepted' %}ok{% endif %}">
+      <span>{% if row.submission.status == 'accepted' %}✅{% else %}❌{% endif %}</span>
+      <b>{{ row.project.title }}</b>
+      <span class="muted small" style="flex:1">{{ row.submission.updated_at|default:row.submission.created_at }}</span>
+      <span class="tag {% if row.submission.status == 'accepted' %}mint{% else %}soft{% endif %}">{{ row.submission.status }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

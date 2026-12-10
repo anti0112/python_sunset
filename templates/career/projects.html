@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Проекты{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Портфолио</div>
+  <h1>Проекты</h1>
+  <p class="lead">Реальные задачи с автотестами. Сдай решение — получи XP, золото и проект в портфолио.</p>
+</div>
+
+{% if projects %}
+<div class="grid-2">
+  {% for row in projects %}
+  <div class="card hover" style="display:flex;flex-direction:column;gap:12px">
+    <div class="row between">
+      <span style="font-size:32px">{{ row.project.icon }}</span>
+      <span class="tag {% if row.project.level == 'EASY' %}mint{% elif row.project.level == 'HARD' %}coral{% else %}yellow{% endif %}">{{ row.project.level }}</span>
+    </div>
+    <div>
+      <h2 style="margin:0 0 6px;padding:0;border:none;font-size:21px">{{ row.project.title }}</h2>
+      <p class="muted" style="font-weight:650;font-size:13.5px;line-height:1.5">{{ row.project.description|truncatechars:180 }}</p>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <span class="tag soft">🧪 {{ row.tests_count }} тестов</span>
+      <span class="tag soft">+{{ row.reward.xp }} XP</span>
+      <span class="tag soft">+{{ row.reward.gold }} 💰</span>
+      {% if row.accepted %}<span class="tag mint">Принят</span>{% elif row.submission %}<span class="tag yellow">{{ row.submission.status }}</span>{% endif %}
+    </div>
+    <a class="btn btn-coral btn-block" href="{% url 'project' row.project.slug %}">Открыть проект →</a>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <span class="ico">🧩</span>
+    <div class="empty-title">Проекты скоро появятся</div>
+    <p>Пока можно закрепить базу на курсах и практике.</p>
+    <a class="btn btn-coral mt" href="{% url 'courses' %}">К курсам</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

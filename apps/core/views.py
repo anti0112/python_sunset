@@ -7,6 +7,7 @@ from django.views.decorators.http import require_GET
 
 from accounts.services import level_info, public_user
 from analytics.models import Activity
+from gamification import services as game
 from learning.access import visible_courses
 from learning.models import Lesson
 from learning.services import progress_dict
@@ -52,11 +53,25 @@ def dashboard(request):
     days = []
     for row in Activity.objects.filter(user=request.user).order_by("-day")[:7]:
         days.append({"day": row.day, "xp": row.xp, "tasks": row.tasks})
+    today = Activity.objects.filter(user=request.user, day=timezone.localdate().isoformat()).first()
+    shop_data = game.shop_items(request.user)
     return render(request, "core/dashboard.html", {
         "page_title": "Кабинет", "page_eyebrow": "Обзор дня",
         "active_nav": "dashboard", "profile": profile, "cards": cards,
         "days": days,
+        "today": {"xp": today.xp if today else 0, "tasks": today.tasks if today else 0},
         "next_level": level_info(request.user.xp)["toNext"],
+        "dailies": game.daily_quests(request.user),
+        "daily_chest": game.daily_chest(request.user),
+        "campaign": game.campaign_quests(request.user),
+        "week_plan": game.week_plan(request.user),
+        "streak_days": game.streak_calendar(request.user),
+        "raid": game.raid_payload(request.user),
+        "shop_items": shop_data["items"][:4],
+        "shop_next": shop_data["next_unlock"],
+        "inventory_items": game.inventory_items(request.user)["items"][:6],
+        "recent_achievements": game.achievements(request.user),
+        "leaders": game.leaderboard(request.user, limit=5)["leaders"],
     })
 
 

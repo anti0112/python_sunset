@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Магазин{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Снаряжение героя</div>
+  <h1>Магазин</h1>
+  <p class="lead">Золото тратится на снаряжение, питомцев и бустеры. Часть товаров открывается по мере пройденных уроков.</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-ico">💰</div><div><b>{{ pq_profile.gold }}</b><span>золота</span></div></div>
+  <div class="stat-card"><div class="stat-ico">⚔️</div><div><b>{{ bonuses.power }}</b><span>силы</span></div></div>
+  <div class="stat-card"><div class="stat-ico">📚</div><div><b>{{ lessons_done }}</b><span>уроков пройдено</span></div></div>
+  <div class="stat-card"><div class="stat-ico">🔓</div><div><b>{% if next_unlock %}{{ next_unlock.unlock_left }}{% else %}0{% endif %}</b><span>до открытия</span></div></div>
+</div>
+
+{% if next_unlock %}
+<div class="alert warn mt-2">
+  <div class="ico">🔒</div>
+  <div>Следующий товар откроется через <b>{{ next_unlock.unlock_left }}</b> урок(ов): {{ next_unlock.product.icon }} {{ next_unlock.product.name }}.</div>
+</div>
+{% endif %}
+
+<div class="shop-grid mt-2">
+  {% for item in items %}
+  <div class="shop-item">
+    <div class="shop-ico">{{ item.product.icon }}</div>
+    <b>{{ item.product.name }}</b>
+    <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:center">
+      <span class="tag soft">{{ item.product.category }}</span>
+      <span class="tag {% if item.product.rarity == 'legendary' %}gold{% elif item.product.rarity == 'rare' %}yellow{% else %}soft{% endif %}">{{ item.product.rarity }}</span>
+    </div>
+    <span class="tiny muted">{{ item.product.description }}</span>
+    {% if item.equipped %}<span class="tag mint">Надето</span>{% endif %}
+    <div class="row between" style="width:100%;gap:8px;margin-top:auto">
+      <span class="tag gold">💰 {{ item.product.price }}</span>
+      {% if item.can_buy %}
+      <form method="post" action="{% url 'shop_buy' %}">{% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ item.product.id }}">
+        <button class="btn btn-sm btn-coral" type="submit">Купить</button>
+      </form>
+      {% elif item.locked %}
+      <span class="tag soft" title="Откроется после {{ item.unlock_lessons }} уроков">🔒 {{ item.unlock_lessons }}</span>
+      {% elif item.unique and item.owned %}
+      <span class="tag mint">В коллекции</span>
+      {% else %}
+      <span class="tag soft">Мало золота</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

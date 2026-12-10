@@ -65,9 +65,9 @@
           <div class="rail-label">Герой</div>
           <div class="rail-items">
             <a class="nav-btn{% if active_nav == 'quests' %} active{% endif %}" href="{% url 'dashboard' %}#quests"><span class="ico">🎯</span><span>Задания</span></a>
-            <a class="nav-btn{% if active_nav == 'inventory' %} active{% endif %}" href="{% url 'dashboard' %}#inventory"><span class="ico">🎒</span><span>Инвентарь</span></a>
-            <a class="nav-btn{% if active_nav == 'shop' %} active{% endif %}" href="{% url 'dashboard' %}#shop"><span class="ico">🏪</span><span>Магазин</span></a>
-            <a class="nav-btn{% if active_nav == 'leaderboard' %} active{% endif %}" href="{% url 'dashboard' %}#leaderboard"><span class="ico">🏆</span><span>Рейтинг</span></a>
+            <a class="nav-btn{% if active_nav == 'inventory' %} active{% endif %}" href="{% url 'inventory' %}"><span class="ico">🎒</span><span>Инвентарь</span></a>
+            <a class="nav-btn{% if active_nav == 'shop' %} active{% endif %}" href="{% url 'shop' %}"><span class="ico">🏪</span><span>Магазин</span></a>
+            <a class="nav-btn{% if active_nav == 'leaderboard' %} active{% endif %}" href="{% url 'leaderboard' %}"><span class="ico">🏆</span><span>Рейтинг</span></a>
             <a class="nav-btn{% if active_nav == 'profile' %} active{% endif %}" href="{% url 'profile' %}"><span class="ico">🧙</span><span>Профиль</span></a>
           </div>
         </div>
@@ -141,7 +141,7 @@
   <a class="tab{% if active_nav == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}"><span>🏠</span>Кабинет</a>
   <a class="tab{% if active_nav == 'courses' %} active{% endif %}" href="{% url 'courses' %}"><span>📚</span>Курсы</a>
   <a class="tab" href="{% url 'dashboard' %}#quests"><span>🎯</span>Задания</a>
-  <a class="tab" href="{% url 'dashboard' %}#shop"><span>🏪</span>Магазин</a>
+  <a class="tab{% if active_nav == 'shop' %} active{% endif %}" href="{% url 'shop' %}"><span>🏪</span>Магазин</a>
   <a class="tab{% if active_nav == 'profile' %} active{% endif %}" href="{% url 'profile' %}"><span>🧙</span>Профиль</a>
 </nav>
 <div class="rail-scrim" id="rail-scrim"></div>

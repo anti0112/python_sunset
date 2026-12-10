@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.forms import AVATARS, LoginForm, ProfileForm, RegisterForm
 from accounts.services import public_user
+from gamification import services as game
 from organizations.services import ensure_personal_org
 
 
@@ -111,6 +112,9 @@ def profile(request):
         "form": ProfileForm(initial={"avatar": request.user.avatar, "hero_class": request.user.hero_class}),
         "avatars": AVATARS, "page_title": "Профиль", "page_eyebrow": "Твой герой",
         "active_nav": "profile", "profile": public_user(request.user),
+        "achievements": game.achievements(request.user),
+        "heatmap": game.heatmap(request.user),
+        "counters": request.user.counters or {},
     })
 
 

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="crumbs mb-2"><a href="{% url 'projects' %}">Проекты</a> › <span>{{ project.title }}</span></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <span class="tag {% if project.level == 'EASY' %}mint{% elif project.level == 'HARD' %}coral{% else %}yellow{% endif %}">{{ project.level }}</span>
+    <span class="tag soft">🧪 {{ tests_count }} тестов</span>
+    <span class="tag soft">+{{ reward.xp }} XP</span>
+    <span class="tag soft">+{{ reward.gold }} 💰</span>
+    {% if submission %}
+    <span class="tag {% if submission.status == 'accepted' %}mint{% else %}yellow{% endif %}">
+      {% if submission.status == 'accepted' %}Принят{% elif submission.status == 'review' %}На проверке{% else %}Не принят{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  <h1>{{ project.icon }} {{ project.title }}</h1>
+  <p class="lead">{{ project.description }}</p>
+</div>
+
+<div class="cols-2">
+  <div>
+    <div class="card mb-2">
+      <div class="card-head"><h2>Этапы</h2><span class="tag soft">{{ project.stages|length }}</span></div>
+      <ol class="stage-list">
+        {% for stage in project.stages %}<li>{{ stage }}</li>{% empty %}<li class="muted">Этапы не заданы.</li>{% endfor %}
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Сдача решения</h2></div>
+      {% if not user.is_authenticated %}
+      <div class="alert warn" style="margin-top:0"><div class="ico">🔒</div><div>Войди, чтобы отправить проект на проверку.</div></div>
+      <a class="btn btn-coral btn-block mt-2" href="{% url 'login' %}">Войти</a>
+      {% else %}
+      <form method="post" action="{% url 'project_submit' project.slug %}">
+        {% csrf_token %}
+        <label class="tiny muted" style="font-weight:800">Код решения</label>
+        <textarea class="input" name="code" rows="14" required spellcheck="false" style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5">{% if submission %}{{ submission.code|default:project.starter_code }}{% else %}{{ project.starter_code }}{% endif %}</textarea>
+        <label class="tiny muted mt-1" style="font-weight:800">Ссылка на репозиторий (необязательно)</label>
+        <input class="input" name="repo_url" placeholder="https://github.com/..." value="{{ submission.repo_url|default:'' }}">
+        <button class="btn btn-coral btn-block mt-2" type="submit">Отправить на проверку</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if submit_result %}
+    <div class="card mt-2">
+      <div class="card-head"><h2>Отчёт проверки</h2>
+        <span class="tag {% if submit_result.passed %}mint{% else %}coral{% endif %}">{% if submit_result.passed %}Пройдено{% else %}Ошибки{% endif %}</span>
+      </div>
+      {% if submit_result.passed %}
+      <div class="alert ok" style="margin-top:0"><div class="ico">✅</div><div>Все тесты пройдены{% if submit_result.rewards.xp %} · +{{ submit_result.rewards.xp }} XP, +{{ submit_result.rewards.gold }} золота{% endif %}</div></div>
+      {% else %}
+      <div class="alert warn" style="margin-top:0"><div class="ico">❌</div><div>{{ submit_result.feedback|safe }}</div></div>
+      {% endif %}
+      <div class="col mt-2" style="gap:8px">
+        {% for check in submit_result.checks %}
+        <div class="check-row {% if check.ok %}ok{% endif %}">
+          <span>{% if check.ok %}✅{% else %}❌{% endif %}</span>
+          <b>{{ check.name }}</b>
+          <span class="muted small" style="flex:1">{{ check.message }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside>
+    <div class="card">
+      <div class="card-head"><h2>Навыки</h2></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        {% for skill in project.skills %}<span class="tag soft">{{ skill }}</span>{% empty %}<span class="muted">—</span>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card mt-2">
+      <div class="card-head"><h2>Критерии</h2></div>
+      <div class="col" style="gap:8px;font-weight:650;font-size:13.5px">
+        {% for crit in project.rubric %}<div class="row" style="gap:8px;align-items:flex-start"><span>☑️</span><span>{{ crit }}</span></div>{% empty %}<span class="muted">—</span>{% endfor %}
+      </div>
+    </div>
+
+    {% if submission %}
+    <div class="card mt-2">
+      <div class="card-head"><h2>Последняя сдача</h2></div>
+      <div class="col" style="gap:8px;font-size:13.5px;font-weight:700">
+        <div class="row between"><span class="muted">Статус</span><b>{{ submission.status }}</b></div>
+        <div class="row between"><span class="muted">Баллы</span><b>{{ submission.score }}</b></div>
+        <div class="row between"><span class="muted">Когда</span><b>{{ submission.updated_at|default:submission.created_at }}</b></div>
+      </div>
+      {% if submission.feedback %}
+      <div class="exam-explanation mt-2">{{ submission.feedback|safe }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

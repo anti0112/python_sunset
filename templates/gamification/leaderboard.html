@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Рейтинг{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Герои Python Quest</div>
+  <h1>Рейтинг по опыту</h1>
+  <p class="lead">Всего в рейтинге: {{ total }} героев. Опыт начисляется за задания, уроки и практику.</p>
+</div>
+
+<div class="card">
+  <div class="col" style="gap:8px">
+    {% for row in leaders %}
+    <div class="leader-row {% if row.me %}me{% endif %}">
+      <span class="leader-rank">#{{ row.rank }}</span>
+      <span class="leader-ava">{{ row.user.avatar }}</span>
+      <div style="flex:1">
+        <b>{{ row.user.nick }}{% if row.me %} <span class="tag yellow">ты</span>{% endif %}</b>
+        <div class="tiny muted">{{ row.user.hero_class }} · уровень {{ row.level }} · 🔥 {{ row.user.streak }}</div>
+      </div>
+      <b>{{ row.user.xp }} XP</b>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if me %}
+<div class="card mt-2">
+  <div class="row between">
+    <span>Твоя позиция</span>
+    <b class="tag yellow">#{{ me.rank }} · {{ pq_profile.xp }} XP · ур. {{ me.level }}</b>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

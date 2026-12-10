@@ -14,6 +14,97 @@
   <div class="stat-card"><div class="stat-ico">🔥</div><div><b>{{ profile.streak }}</b><span>дней подряд</span></div></div>
 </div>
 
+<div class="cols-2 mt-2">
+  <div class="card" id="quests">
+    <div class="card-head">
+      <h2>Задания дня</h2>
+      <span class="tag yellow">{{ daily_chest.claimed }} / {{ daily_chest.total }}</span>
+    </div>
+    <div class="col" style="gap:14px">
+      {% for q in dailies %}
+      <div class="quest-row">
+        <div class="row between" style="gap:10px;align-items:flex-start">
+          <div>
+            <b>{{ q.title }}</b>
+            <div class="tiny muted">{{ q.progress }} / {{ q.target }} · +{{ q.reward.xp }} XP · +{{ q.reward.gold }} золота</div>
+          </div>
+          {% if q.claimed %}
+          <span class="tag mint">Получено</span>
+          {% elif q.done %}
+          <form method="post" action="{% url 'quest_claim' %}">{% csrf_token %}
+            <input type="hidden" name="code" value="{{ q.code }}">
+            <button class="btn btn-sm btn-coral" type="submit">Забрать</button>
+          </form>
+          {% else %}
+          <span class="tag soft">В процессе</span>
+          {% endif %}
+        </div>
+        <div class="progress progress-sm {% if q.done %}mint{% endif %}"><i style="width:{% widthratio q.progress q.target 100 %}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="row between mt-2" style="gap:12px;flex-wrap:wrap">
+      <div>
+        <b>🎁 Сундук дня</b>
+        <div class="tiny muted">+{{ daily_chest.reward.xp }} XP · +{{ daily_chest.reward.gold }} золота · +{{ daily_chest.reward.gems }} гема</div>
+      </div>
+      {% if daily_chest.claimed_today %}
+      <span class="tag mint">Открыт</span>
+      {% elif daily_chest.ready %}
+      <form method="post" action="{% url 'quest_chest' %}">{% csrf_token %}
+        <button class="btn btn-sm btn-coral" type="submit">Открыть сундук</button>
+      </form>
+      {% else %}
+      <span class="tag soft">Собери все награды</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>План недели</h2>
+      <span class="tag soft">7 дней</span>
+    </div>
+    <div class="col" style="gap:12px">
+      {% for p in week_plan %}
+      <div>
+        <div class="row between"><b>{{ p.title }}</b><span class="tiny muted">{{ p.progress }} / {{ p.target }}</span></div>
+        <div class="progress progress-sm {% if p.done %}mint{% endif %}"><i style="width:{{ p.pct }}%"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+    <hr style="border:none;border-top:2px dashed var(--line);margin:16px 0">
+    <div class="row between" style="gap:6px">
+      {% for d in streak_days %}
+      <div class="day-dot {% if d.active %}on{% endif %} {% if d.today %}today{% endif %}" title="{{ d.day }} · {{ d.xp }} XP">
+        <span>{{ d.label }}</span><b>{% if d.active %}✓{% else %}·{% endif %}</b>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if raid %}
+<div class="card mt-2 raid-card">
+  <div class="row between" style="gap:12px;flex-wrap:wrap">
+    <div>
+      <div class="tiny muted">Рейд-босс · поколение {{ raid.generation }}</div>
+      <h2 style="margin:4px 0">{{ raid.icon }} {{ raid.name }}</h2>
+    </div>
+    <div class="tiny muted">Твой урон: <b>{{ raid.my_damage }}</b></div>
+  </div>
+  <div class="progress coral mt-1"><i style="width:{{ raid.pct }}%"></i></div>
+  <div class="row between tiny muted mt-1"><span>{{ raid.hp }} HP</span><span>{{ raid.hp_max }} HP</span></div>
+  {% if raid.top %}
+  <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:12px">
+    {% for hit in raid.top %}
+    <span class="tag soft">{{ hit.avatar }} {{ hit.nick }} · {{ hit.damage }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="card mt-2">
   <div class="card-head">
     <h2>Продолжить обучение</h2>
@@ -37,6 +128,94 @@
 </div>
 
 <div class="cols-2 mt-2">
+  <div class="card" id="campaign">
+    <div class="card-head"><h2>Кампания</h2><span class="tag soft">Квесты</span></div>
+    <div class="col" style="gap:12px">
+      {% for item in campaign %}
+      <div class="row between" style="gap:10px;align-items:flex-start">
+        <div>
+          <b>{{ item.quest.icon }} {{ item.quest.title }}</b>
+          <div class="tiny muted">{{ item.progress }} / {{ item.quest.target }} · +{{ item.quest.reward_xp }} XP</div>
+          <div class="progress progress-sm" style="max-width:220px"><i style="width:{% widthratio item.progress item.quest.target 100 %}%"></i></div>
+        </div>
+        {% if item.claimed %}
+        <span class="tag mint">Сдан</span>
+        {% elif item.done %}
+        <form method="post" action="{% url 'campaign_claim' %}">{% csrf_token %}
+          <input type="hidden" name="code" value="{{ item.quest.code }}">
+          <button class="btn btn-sm btn-coral" type="submit">Забрать</button>
+        </form>
+        {% else %}
+        <span class="tag soft">В процессе</span>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="muted">Квесты скоро появятся.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" id="leaderboard">
+    <div class="card-head"><h2>Рейтинг</h2><a class="btn btn-sm" href="{% url 'leaderboard' %}">Весь список →</a></div>
+    <div class="col" style="gap:10px">
+      {% for row in leaders %}
+      <a class="row between" style="gap:10px;text-decoration:none;color:inherit" href="{% url 'profile' %}">
+        <span><b>#{{ row.rank }}</b> {{ row.user.avatar }} {{ row.user.nick }}{% if row.me %} <span class="tag yellow">ты</span>{% endif %}</span>
+        <b>{{ row.user.xp }} XP</b>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="cols-2 mt-2">
+  <div class="card" id="shop">
+    <div class="card-head"><h2>Магазин</h2><a class="btn btn-sm" href="{% url 'shop' %}">Все товары →</a></div>
+    <div class="shop-grid">
+      {% for item in shop_items %}
+      <div class="shop-item">
+        <div class="shop-ico">{{ item.product.icon }}</div>
+        <b>{{ item.product.name }}</b>
+        <span class="tiny muted">{{ item.product.description|truncatechars:54 }}</span>
+        <div class="row between" style="gap:6px;width:100%">
+          <span class="tag gold">💰 {{ item.product.price }}</span>
+          {% if item.equipped %}<span class="tag mint">Надето</span>
+          {% elif item.can_buy %}
+          <form method="post" action="{% url 'shop_buy' %}">{% csrf_token %}
+            <input type="hidden" name="product_id" value="{{ item.product.id }}">
+            <button class="btn btn-sm btn-coral" type="submit">Купить</button>
+          </form>
+          {% elif item.locked %}<span class="tag soft">🔒 {{ item.unlock_lessons }} ур.</span>
+          {% else %}<span class="tag soft">Мало золота</span>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" id="inventory">
+    <div class="card-head"><h2>Инвентарь</h2><a class="btn btn-sm" href="{% url 'inventory' %}">Вся коллекция →</a></div>
+    {% if inventory_items %}
+    <div class="shop-grid">
+      {% for item in inventory_items %}
+      <div class="shop-item">
+        <div class="shop-ico">{{ item.product.icon }}</div>
+        <b>{{ item.product.name }}</b>
+        <span class="tiny muted">×{{ item.row.qty }} · {{ item.product.category }}</span>
+        <form method="post" action="{% url 'inventory_use' %}" style="width:100%">{% csrf_token %}
+          <input type="hidden" name="product_id" value="{{ item.product.id }}">
+          <button class="btn btn-sm btn-block" type="submit">{% if item.equipped %}Снять{% else %}Использовать{% endif %}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Инвентарь пуст. Загляни в магазин.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cols-2 mt-2">
   <div class="card">
     <div class="card-head"><h2>Активность</h2></div>
     {% if days %}
@@ -53,12 +232,15 @@
     {% endif %}
   </div>
   <div class="card">
-    <div class="card-head"><h2>Быстрые ссылки</h2></div>
-    <div class="col" style="gap:8px">
-      <a class="btn btn-block" href="{% url 'practice' %}">🧠 Тренажёр ЕГЭ</a>
-      <a class="btn btn-block" href="{% url 'library' %}">🗂️ Библиотека материалов</a>
-      <a class="btn btn-block" href="{% url 'classes' %}">🏫 Мои классы</a>
-      <a class="btn btn-block" href="{% url 'playground' %}">💻 Песочница</a>
+    <div class="card-head"><h2>Достижения</h2><a class="btn btn-sm" href="{% url 'achievements' %}">Все →</a></div>
+    <div class="col" style="gap:10px">
+      {% for a in recent_achievements %}
+        {% if a.unlocked %}
+        <div class="row between"><span>{{ a.achievement.icon }} {{ a.achievement.name }}</span><span class="tag mint">+{{ a.achievement.reward_xp }} XP</span></div>
+        {% endif %}
+      {% empty %}
+      <p class="muted">Пока нет достижений.</p>
+      {% endfor %}
     </div>
   </div>
 </div>

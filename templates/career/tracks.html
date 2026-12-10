@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Карьерные треки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Цель и путь</div>
+  <h1>Карьерные треки</h1>
+  <p class="lead">Готовые маршруты из курсов, практики и проектов. Выбери цель — система покажет следующий шаг.</p>
+</div>
+
+{% if tracks %}
+<div class="grid-3">
+  {% for row in tracks %}
+  <div class="card hover" style="display:flex;flex-direction:column;gap:12px">
+    <div class="row between">
+      <span style="font-size:34px">{{ row.track.icon }}</span>
+      <span class="tag {% if row.track.level == 'EASY' %}mint{% elif row.track.level == 'HARD' %}coral{% else %}yellow{% endif %}">{{ row.track.level }}</span>
+    </div>
+    <div>
+      <h2 style="margin:0 0 6px;padding:0;border:none;font-size:21px">{{ row.track.title }}</h2>
+      <p class="muted" style="font-weight:650;font-size:13.5px;line-height:1.5">{{ row.track.goal }}</p>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <span class="tag soft">⏱ {{ row.track.hours }} ч</span>
+      <span class="tag soft">📦 {{ row.total }} шагов</span>
+      {% if row.enrolled %}<span class="tag mint">В плане</span>{% endif %}
+    </div>
+    <div>
+      <div class="row between tiny muted mb-1" style="font-weight:800"><span>Прогресс</span><span>{{ row.pct }}%</span></div>
+      <div class="progress"><i style="width:{{ row.pct }}%"></i></div>
+    </div>
+    <a class="btn btn-coral btn-block" href="{% url 'track' row.track.slug %}">Открыть трек →</a>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <span class="ico">🗺️</span>
+    <div class="empty-title">Треки скоро появятся</div>
+    <p>Сейчас контент готовится. Загляни в курсы и проекты.</p>
+    <a class="btn btn-coral mt" href="{% url 'courses' %}">К курсам</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

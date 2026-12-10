@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Достижения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Коллекция наград</div>
+  <h1>Достижения</h1>
+  <p class="lead">Открыто {{ profile.achievements|length }} наград. Каждое достижение даёт опыт.</p>
+</div>
+
+<div class="shop-grid">
+  {% for a in achievements %}
+  <div class="shop-item" style="{% if not a.unlocked %}opacity:.55{% endif %}">
+    <div class="shop-ico">{% if a.unlocked %}{{ a.achievement.icon }}{% else %}🔒{% endif %}</div>
+    <b>{{ a.achievement.name }}</b>
+    <span class="tiny muted">{{ a.achievement.description }}</span>
+    <span class="tag {% if a.unlocked %}mint{% else %}soft{% endif %}">
+      {% if a.unlocked %}Открыто · +{{ a.achievement.reward_xp }} XP{% else %}Цель: {{ a.achievement.target }}{% endif %}
+    </span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
