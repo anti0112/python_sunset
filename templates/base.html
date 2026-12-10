@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/sunset.css' %}">
-<link rel="stylesheet" href="{% static 'css/app-v2.css' %}?v=26">
+<link rel="stylesheet" href="{% static 'css/app-v2.css' %}?v=27">
 {% block head %}{% endblock %}
 </head>
 <body class="app-page">
@@ -54,7 +54,8 @@
             <a class="nav-btn{% if active_nav == 'tracks' %} active{% endif %}" href="{% url 'tracks' %}"><span class="ico">🗺️</span><span>Треки</span></a>
             <a class="nav-btn{% if active_nav == 'classes' %} active{% endif %}" href="{% url 'classes' %}"><span class="ico">🏫</span><span>Классы</span></a>
             <a class="nav-btn{% if active_nav == 'homework' %} active{% endif %}" href="{% url 'homework' %}"><span class="ico">📝</span><span>Домашки</span></a>
-            <a class="nav-btn{% if active_nav == 'orgs' %} active{% endif %}" href="{% url 'orgs' %}"><span class="ico">🧑‍🏫</span><span>Команда</span></a>
+            <a class="nav-btn{% if active_nav == 'orgs' %} active{% endif %}" href="{% url 'orgs' %}"><span class="ico">👥</span><span>Команда</span></a>
+            <a class="nav-btn{% if active_nav == 'tariffs' %} active{% endif %}" href="{% url 'tariffs' %}"><span class="ico">💳</span><span>Тарифы</span></a>
             <a class="nav-btn{% if active_nav == 'library' %} active{% endif %}" href="{% url 'library' %}"><span class="ico">🗂️</span><span>Библиотека</span></a>
             <a class="nav-btn{% if active_nav == 'projects' %} active{% endif %}" href="{% url 'projects' %}"><span class="ico">🧩</span><span>Проекты</span></a>
             <a class="nav-btn{% if active_nav == 'practice' %} active{% endif %}" href="{% url 'practice' %}"><span class="ico">🧠</span><span>Тренажёр ЕГЭ</span></a>

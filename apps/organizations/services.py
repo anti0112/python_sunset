@@ -131,6 +131,11 @@ def _counts(oid):
     return {"classes": classes, "teachers": teachers, "students": students}
 
 
+def usage(oid):
+    """Публичный счётчик использования лимитов тарифа."""
+    return _counts(oid)
+
+
 def _summary(org, user):
     role = role_for(user, org.id)
     counts = _counts(org.id)
@@ -246,8 +251,11 @@ def update(user, oid, data):
         if len(name) < 3:
             return None, "Название организации — минимум 3 символа"
         org.name = name
-    if "plan" in data and data.get("plan") in PLAN_LIMITS:
-        org.plan = data["plan"]
+    new_plan = data.get("plan")
+    if new_plan in PLAN_LIMITS and new_plan != org.plan:
+        from billing.services import sync_plan
+
+        sync_plan(user, org, new_plan, action="org_plan_changed")
     org.save()
     return get(user, org.id)
 

@@ -189,6 +189,7 @@
           ${limitRow('Классы', counts.classes, plan.classes, over.classes)}
           ${limitRow('Ученики', counts.students, plan.students, over.students)}
         </div>
+        <a class="btn btn-sm btn-ghost" style="margin-top:12px" href="/tariffs/?org=${o.id}">💳 Тарифы и подписка</a>
         ${owner && !o.isPersonal ? `<form id="org-setting-form" class="org-setting">
           <div class="field"><label for="org-title">Название</label>
             <input class="form-input" id="org-title" maxlength="80" value="${esc(o.name)}" required></div>

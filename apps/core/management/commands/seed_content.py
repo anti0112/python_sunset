@@ -36,6 +36,7 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             self.seed_catalog()
+            self.seed_plans()
             self.seed_users()
             courses = self.seed_courses(force=options["force"])
             tracks = self.seed_tracks()
@@ -50,6 +51,11 @@ class Command(BaseCommand):
         )
 
     # ---------------------------------------------------------------- catalog
+    def seed_plans(self):
+        from billing.services import ensure_plans
+
+        ensure_plans()
+
     def seed_catalog(self):
         from catalog import PRODUCTS, ACHIEVEMENTS, QUESTS
 

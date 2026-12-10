@@ -18,5 +18,6 @@ urlpatterns = [
     path("", include("career.urls")),
     path("", include("classrooms.urls")),
     path("", include("organizations.urls")),
+    path("", include("billing.urls")),
     path("", include("community.urls")),
 ]

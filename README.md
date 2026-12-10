@@ -1,8 +1,8 @@
 # Python Quest (Django)
 
 Учебная платформа по Python: курсы и уроки, тренажёр ЕГЭ, геймификация,
-классы и организации, домашки с проверкой, библиотека преподавателя, проекты,
-песочница и админка.
+классы и организации, домашки с проверкой, тарифы и подписки, библиотека
+преподавателя, проекты, песочница и админка.
 
 Проект полностью переведён на Django 5. Старый кастомный сервер (`server/`) и
 статический сайт (`public/`) удалены после переключения; при необходимости их
@@ -41,7 +41,8 @@ C:\python3-12\python.exe manage.py test
 
 - `python_quest/` — настройки и корневые URL.
 - `apps/` — Django-приложения: `accounts`, `learning`, `gamification`, `exams`,
-  `analytics`, `career`, `community`, `classrooms`, `organizations`, `core`.
+  `analytics`, `career`, `community`, `classrooms`, `organizations`, `billing`,
+  `core`.
 - `templates/` — Django-шаблоны страниц и оболочек.
 - `static/` — CSS/JS (Sunset Pop, оболочка V2).
 - `docs/DJANGO_MIGRATION.md` — план и журнал миграции.

@@ -5,11 +5,13 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
+from billing.models import BillingEvent, Subscription
 from career.models import Project, ProjectSubmission
 from classrooms.models import Classroom, ClassroomMember
 from community.models import Comment, Notification, Report
 from gamification.models import Snippet
 from learning.models import Course, Lesson
+from organizations.models import Organization
 
 
 def post_json(client, url, payload):
@@ -483,6 +485,117 @@ class OrganizationFlowTests(TestCase):
         self.client.force_login(guest)
         response = post_json(self.client, reverse("api_orgs"), {"name": "Гостевая школа"})
         self.assertEqual(response.status_code, 403)
+
+
+class BillingFlowTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("bill_owner", "secret123")
+        self.teacher = User.objects.create_user("bill_teacher", "secret123")
+        self.outsider = User.objects.create_user("bill_outsider", "secret123")
+        self.client.force_login(self.owner)
+        response = post_json(self.client, reverse("api_orgs"), {
+            "name": "Школа тарифов", "plan": "pilot",
+        })
+        self.assertEqual(response.status_code, 200, response.content[:300])
+        self.oid = response.json()["organization"]["id"]
+        response = post_json(self.client, reverse("api_org_member_add", args=[self.oid]), {
+            "nick": "bill_teacher", "role": "teacher",
+        })
+        self.assertEqual(response.status_code, 200, response.content[:300])
+
+    def test_page_and_overview(self):
+        self.assertEqual(self.client.get(reverse("tariffs")).status_code, 200)
+        response = self.client.get(reverse("api_billing"), {"org": self.oid})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["org"]["id"], self.oid)
+        self.assertEqual(data["org"]["canManage"], True)
+        self.assertEqual(data["subscription"]["planCode"], "pilot")
+        self.assertEqual([p["code"] for p in data["plans"]], ["pilot", "pro", "studio"])
+        current = [p for p in data["plans"] if p["current"]]
+        self.assertEqual([p["code"] for p in current], ["pilot"])
+        self.assertEqual(data["usage"]["teachers"], 2)
+        self.assertFalse(any(data["overLimit"].values()))
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("tariffs")).status_code, 302)
+
+    def test_owner_changes_plan(self):
+        response = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pro",
+        })
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["org"]["planCode"], "pro")
+        self.assertEqual(data["subscription"]["planCode"], "pro")
+        self.assertEqual(data["subscription"]["planLabel"], "Pro")
+        self.assertEqual(Organization.objects.get(id=self.oid).plan, "pro")
+        self.assertEqual(Subscription.objects.get(org_id=self.oid).plan_code, "pro")
+        self.assertEqual(
+            BillingEvent.objects.filter(org_id=self.oid, to_plan="pro").count(), 1
+        )
+        response = self.client.get(reverse("api_billing"), {"org": self.oid})
+        current = [p for p in response.json()["plans"] if p["current"]]
+        self.assertEqual([p["code"] for p in current], ["pro"])
+
+    def test_org_update_syncs_subscription(self):
+        post_json(self.client, reverse("api_billing_change"), {"orgId": self.oid, "plan": "pro"})
+        response = self.client.patch(
+            reverse("api_org", args=[self.oid]),
+            data=json.dumps({"plan": "studio"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Organization.objects.get(id=self.oid).plan, "studio")
+        self.assertEqual(Subscription.objects.get(org_id=self.oid).plan_code, "studio")
+
+    def test_permissions_and_validation(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse("api_billing"), {"org": self.oid})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["canManage"])
+        response = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pro",
+        })
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_login(self.outsider)
+        response = self.client.get(reverse("api_billing"), {"org": self.oid})
+        self.assertEqual(response.status_code, 403, response.content[:300])
+        self.assertEqual(
+            post_json(self.client, reverse("api_billing_change"), {
+                "orgId": self.oid, "plan": "pro",
+            }).status_code,
+            403,
+        )
+
+        self.client.force_login(self.owner)
+        self.assertEqual(
+            post_json(self.client, reverse("api_billing_change"), {
+                "orgId": self.oid, "plan": "nope",
+            }).status_code,
+            400,
+        )
+        self.assertEqual(
+            post_json(self.client, reverse("api_billing_change"), {
+                "orgId": 999999, "plan": "pro",
+            }).status_code,
+            403,
+        )
+        self.assertEqual(
+            post_json(self.client, reverse("api_billing_change"), {
+                "orgId": self.oid, "plan": "pro",
+            }).status_code,
+            200,
+        )
+
+    def test_personal_org_is_free(self):
+        self.client.get(reverse("api_orgs"))
+        personal = Organization.objects.get(owner=self.owner, is_personal=True)
+        response = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": personal.id, "plan": "pro",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Organization.objects.get(id=personal.id).plan, "pilot")
 
 
 class PlaygroundApiTests(TestCase):

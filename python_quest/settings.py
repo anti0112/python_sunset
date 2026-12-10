@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "community",
     "classrooms",
     "organizations",
+    "billing",
     "core",
 ]
 
