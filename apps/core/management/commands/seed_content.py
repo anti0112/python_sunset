@@ -30,7 +30,7 @@ class Command(BaseCommand):
         parser.add_argument("--force", action="store_true", help="Перезаписать уроки системных курсов")
 
     def handle(self, *args, **options):
-        for path in (settings.BASE_DIR / "content", settings.BASE_DIR / "server"):
+        for path in (settings.BASE_DIR / "content",):
             if str(path) not in sys.path:
                 sys.path.insert(0, str(path))
 

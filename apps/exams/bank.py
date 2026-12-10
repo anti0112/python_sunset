@@ -7,6 +7,7 @@ import html
 import json
 import os
 import random
+import re
 import threading
 
 from django.conf import settings
@@ -104,6 +105,19 @@ def sample(number=None, limit=10, rng=None, exclude=None):
     return rng.sample(pool, limit)
 
 
+_MISSING_IMAGE = re.compile(r'<img\b[^>]*src="([^"]*kege/[^"]+)"[^>]*>', re.IGNORECASE)
+
+
+def _clean_prompt(text):
+    """Убирает рисунки, файлов которых нет в static/kege, чтобы не показывать битые картинки."""
+    def keep(match):
+        name = match.group(1).split("kege/", 1)[1]
+        path = os.path.join(str(settings.BASE_DIR), "static", "kege", name)
+        return match.group(0) if os.path.exists(path) else ""
+
+    return _MISSING_IMAGE.sub(keep, text or "")
+
+
 def to_exam_task(item):
     """Превращает запись банка в задачу формата exam.generate_verified."""
     answer = str(item["answer"])
@@ -112,7 +126,7 @@ def to_exam_task(item):
         "Полный разбор доступен в источнике задания."
     )
     return {
-        "prompt": item["text"],
+        "prompt": _clean_prompt(item["text"]),
         "answer": answer,
         "explanation": explanation,
         "params": {},

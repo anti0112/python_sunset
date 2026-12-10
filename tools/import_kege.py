@@ -2,7 +2,7 @@
 
 Скрипт скачивает случайные варианты через публичный API сайта, оставляет
 самодостаточные задания (без прикреплённых файлов и подзадач), очищает HTML,
-скачивает картинки в public/assets/kege и сохраняет банк в
+скачивает картинки в static/kege и сохраняет банк в
 content/exam_bank.json.
 
 Запуск:
@@ -25,7 +25,7 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BANK_PATH = os.path.join(ROOT, "content", "exam_bank.json")
-IMG_DIR = os.path.join(ROOT, "public", "assets", "kege")
+IMG_DIR = os.path.join(ROOT, "static", "kege")
 API = "https://kompege.ru/api/v1/variant/random?difficult={d}"
 SITE = "https://kompege.ru"
 
@@ -228,7 +228,7 @@ def main():
             with open(path, "wb") as f:
                 f.write(data)
             counters["images"] += 1
-            rel = f"assets/kege/{name}"
+            rel = f"/static/kege/{name}"
             image_cache[full] = rel
             return rel
         except Exception as e:  # noqa: BLE001
