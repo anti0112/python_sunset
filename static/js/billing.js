@@ -51,6 +51,7 @@
     root.innerHTML = [
       head(data),
       currentCard(data),
+      invoicesBlock(data),
       plansGrid(data),
     ].join('');
   }
@@ -96,7 +97,7 @@
         ${sub.daysLeft != null ? `<span class="tag soft">${sub.daysLeft} дн.</span>` : ''}
         ${org.isPersonal ? '<span class="tag soft">бесплатно навсегда</span>' : ''}
       </div>
-      <p class="billing-note">🛈 Демо-режим: платежи ещё не подключены. Смена тарифа действует сразу и бесплатно.</p>
+      <p class="billing-note">🛈 Демо-режим: реальные платежи не проводятся. Платные тарифы оформляются через счёт, оплата подтверждается на странице счёта.</p>
       <div class="usage-list">
         ${usageRow('Преподаватели', usage.teachers, plan.teachers, over.teachers)}
         ${usageRow('Классы', usage.classes, plan.classes, over.classes)}
@@ -118,6 +119,35 @@
     </div>`;
   }
 
+  function invoicesBlock(data) {
+    const rows = data.invoices || [];
+    if (!rows.length) return '';
+    return `<section class="card billing-invoices">
+      <div class="card-head"><h2>🧾 История счетов</h2><span class="tag soft">${rows.length}</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Счёт</th><th>Тариф</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
+        <tbody>${rows.map(invoiceRow).join('')}</tbody>
+      </table></div>
+    </section>`;
+  }
+
+  function invoiceRow(inv) {
+    const tone = inv.status === 'paid' ? 'mint' : inv.status === 'open' ? 'yellow' : 'soft';
+    const action = inv.status === 'open'
+      ? `<a class="btn btn-sm btn-coral" href="${esc(inv.url)}">Оплатить</a>`
+      : inv.status === 'paid'
+        ? `<span class="tiny muted">${esc((inv.paidAt || '').slice(0, 10))}</span>`
+        : '';
+    return `<tr>
+      <td><b>${esc(inv.number || '—')}</b>
+        <div class="tiny muted">${esc((inv.createdAt || '').slice(0, 10))}</div></td>
+      <td>${esc(inv.planLabel || inv.planCode)}</td>
+      <td>${fmt(inv.amount)} ${esc(inv.currency || 'RUB')}</td>
+      <td><span class="tag ${tone}">${esc(inv.statusLabel)}</span></td>
+      <td style="text-align:right">${action}</td>
+    </tr>`;
+  }
+
   function plansGrid(data) {
     const plans = data.plans || [];
     if (!plans.length) return '';
@@ -131,14 +161,20 @@
     const current = !!plan.current;
     const canManage = !!(data.org && data.canManage);
     const personal = !!(data.org && data.isPersonal);
+    const price = Number(plan.priceMonthly || 0);
+    const openInvoice = (data.invoices || []).find(
+      inv => inv.status === 'open' && inv.planCode === plan.code
+    );
     let label = 'Перейти на этот тариф';
     let disabled = false;
     if (current) { label = 'Текущий тариф'; disabled = true; }
     else if (!data.org) { label = 'Нужна организация'; disabled = true; }
     else if (personal) { label = 'Личный кабинет бесплатный'; disabled = true; }
     else if (!canManage) { label = 'Меняет владелец'; disabled = true; }
+    else if (openInvoice) { label = 'Перейти к счёту'; }
+    else if (price > 0) { label = 'Оформить подписку'; }
+    else { label = 'Перейти на бесплатный'; }
 
-    const price = Number(plan.priceMonthly || 0);
     const priceBlock = price > 0
       ? `<div class="tariff-price"><b>${fmt(price)} ₽</b><span>в месяц</span></div>`
       : `<div class="tariff-price"><b>0 ₽</b><span>бесплатно</span></div>`;
@@ -183,15 +219,31 @@
     if (busy || !data || !data.org) return;
     const plan = (data.plans || []).find(p => p.code === code);
     if (!plan) return;
+    const openInvoice = (data.invoices || []).find(
+      inv => inv.status === 'open' && inv.planCode === code
+    );
+    if (openInvoice) {
+      location.href = openInvoice.url;
+      return;
+    }
+    const price = Number(plan.priceMonthly || 0);
+    const paid = price > 0;
     const ok = await confirm(
-      `Перейти на «${plan.label}»?`,
-      'В демо-режиме смена тарифа бесплатна и действует сразу. Лимиты команды обновятся.',
-      'Перейти'
+      paid ? `Оформить «${plan.label}»?` : `Перейти на «${plan.label}»?`,
+      paid
+        ? `Создадим счёт на ${fmt(price)} ₽ за 30 дней. В демо-режиме оплата подтверждается на следующем шаге.`
+        : 'Тариф бесплатный, лимиты команды обновятся сразу.',
+      paid ? 'Оформить' : 'Перейти'
     );
     if (!ok) return;
     busy = true;
     try {
-      data = await PQ.post('/api/billing/change', { orgId: data.org.id, plan: code });
+      const result = await PQ.post('/api/billing/change', { orgId: data.org.id, plan: code });
+      if (result && result.redirect) {
+        location.href = result.redirect;
+        return;
+      }
+      data = result;
       if (data.org) currentOrg = data.org.id;
       render();
       toast(`Тариф обновлён: ${plan.label} ✨`, 'gold');

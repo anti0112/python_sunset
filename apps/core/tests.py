@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
-from billing.models import BillingEvent, Subscription
+from billing.models import BillingEvent, Invoice, Subscription
 from career.models import Project, ProjectSubmission
 from classrooms.models import Classroom, ClassroomMember
 from community.models import Comment, Notification, Report
@@ -525,20 +525,111 @@ class BillingFlowTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertEqual(data["org"]["planCode"], "pro")
-        self.assertEqual(data["subscription"]["planCode"], "pro")
-        self.assertEqual(data["subscription"]["planLabel"], "Pro")
+        self.assertIn("redirect", data)
+        self.assertIn("/tariffs/checkout/", data["redirect"])
+        invoice = Invoice.objects.get(org_id=self.oid, plan_code="pro", status="open")
+        self.assertIn(str(invoice.id), data["redirect"])
+        self.assertEqual(invoice.amount, 2490)
+        self.assertTrue(invoice.number.startswith("PQ-"))
+        self.assertEqual(Organization.objects.get(id=self.oid).plan, "pilot")
+        self.assertEqual(
+            BillingEvent.objects.filter(org_id=self.oid, action="invoice_created").count(), 1
+        )
+
+        self.assertEqual(
+            self.client.get(reverse("billing_checkout", args=[invoice.id])).status_code, 200
+        )
+        response = self.client.post(reverse("billing_checkout_pay", args=[invoice.id]))
+        self.assertEqual(response.status_code, 302)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "paid")
+        self.assertTrue(invoice.paid_at)
         self.assertEqual(Organization.objects.get(id=self.oid).plan, "pro")
         self.assertEqual(Subscription.objects.get(org_id=self.oid).plan_code, "pro")
         self.assertEqual(
-            BillingEvent.objects.filter(org_id=self.oid, to_plan="pro").count(), 1
+            BillingEvent.objects.filter(org_id=self.oid, action="payment").count(), 1
         )
-        response = self.client.get(reverse("api_billing"), {"org": self.oid})
-        current = [p for p in response.json()["plans"] if p["current"]]
-        self.assertEqual([p["code"] for p in current], ["pro"])
+        self.assertTrue(
+            Notification.objects.filter(user=self.owner, kind="billing").exists()
+        )
+
+        data = self.client.get(reverse("api_billing"), {"org": self.oid}).json()
+        self.assertEqual([row["status"] for row in data["invoices"]], ["paid"])
+        current = [p["code"] for p in data["plans"] if p["current"]]
+        self.assertEqual(current, ["pro"])
+
+        response = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pilot",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["org"]["planCode"], "pilot")
+        self.assertEqual(Organization.objects.get(id=self.oid).plan, "pilot")
+
+    def test_invoice_reuse_and_cancel(self):
+        first = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pro",
+        }).json()
+        second = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pro",
+        }).json()
+        self.assertEqual(first["redirect"], second["redirect"])
+        self.assertEqual(
+            Invoice.objects.filter(org_id=self.oid, status="open").count(), 1
+        )
+        invoice = Invoice.objects.get(org_id=self.oid, status="open")
+
+        response = self.client.post(
+            reverse("billing_checkout_cancel", args=[invoice.id]), follow=True
+        )
+        self.assertEqual(response.status_code, 200)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "canceled")
+        self.assertEqual(Organization.objects.get(id=self.oid).plan, "pilot")
+
+        response = self.client.post(
+            reverse("billing_checkout_pay", args=[invoice.id]), follow=True
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Счёт отменён")
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "canceled")
+        self.assertEqual(Organization.objects.get(id=self.oid).plan, "pilot")
+
+        response = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pro",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            Invoice.objects.filter(org_id=self.oid, status="open").count(), 1
+        )
+
+    def test_checkout_access(self):
+        invoice = Invoice.objects.create(
+            org=Organization.objects.get(id=self.oid),
+            number="PQ-TEST-0001",
+            plan_code="pro",
+            amount=2490,
+            created_at="2026-12-10T00:00:00",
+        )
+        url = reverse("billing_checkout", args=[invoice.id])
+        for nick in ("bill_teacher", "bill_outsider"):
+            self.client.force_login(User.objects.get(nick=nick))
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response["Location"], reverse("tariffs"))
+            response = self.client.post(
+                reverse("billing_checkout_pay", args=[invoice.id])
+            )
+            self.assertEqual(response.status_code, 302)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "open")
+
+        self.client.logout()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response["Location"])
 
     def test_org_update_syncs_subscription(self):
-        post_json(self.client, reverse("api_billing_change"), {"orgId": self.oid, "plan": "pro"})
         response = self.client.patch(
             reverse("api_org", args=[self.oid]),
             data=json.dumps({"plan": "studio"}),
@@ -581,12 +672,11 @@ class BillingFlowTests(TestCase):
             }).status_code,
             403,
         )
-        self.assertEqual(
-            post_json(self.client, reverse("api_billing_change"), {
-                "orgId": self.oid, "plan": "pro",
-            }).status_code,
-            200,
-        )
+        response = post_json(self.client, reverse("api_billing_change"), {
+            "orgId": self.oid, "plan": "pro",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("redirect", response.json())
 
     def test_personal_org_is_free(self):
         self.client.get(reverse("api_orgs"))
@@ -596,6 +686,7 @@ class BillingFlowTests(TestCase):
         })
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Organization.objects.get(id=personal.id).plan, "pilot")
+        self.assertFalse(Invoice.objects.filter(org=personal).exists())
 
 
 class PlaygroundApiTests(TestCase):

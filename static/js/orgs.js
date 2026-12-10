@@ -111,15 +111,9 @@
                 <label for="org-name">Название</label>
                 <input class="form-input" id="org-name" maxlength="80" placeholder="Например, Школа Python" required>
               </div>
-              <div class="field">
-                <label for="org-plan">Тариф</label>
-                <select class="form-select" id="org-plan">
-                  ${(options.plans || []).map(p => `<option value="${esc(p.key)}">${esc(p.label)} · ${p.teachers} учит. / ${p.classes} кл.</option>`).join('')}
-                </select>
-              </div>
               <button class="btn btn-coral btn-block" type="submit">Создать</button>
             </form>
-            <p class="tiny muted" style="margin:10px 0 0">Ты станешь владельцем. Личный кабинет останется отдельно.</p>
+            <p class="tiny muted" style="margin:10px 0 0">Ты станешь владельцем. Организация начнёт на бесплатном тарифе «Пилот», платный можно оформить в разделе тарифов.</p>
           </section>
 
           <section class="card">
@@ -193,10 +187,7 @@
         ${owner && !o.isPersonal ? `<form id="org-setting-form" class="org-setting">
           <div class="field"><label for="org-title">Название</label>
             <input class="form-input" id="org-title" maxlength="80" value="${esc(o.name)}" required></div>
-          <div class="field"><label for="org-plan-select">Тариф</label>
-            <select class="form-select" id="org-plan-select">
-              ${(options.plans || []).map(p => `<option value="${esc(p.key)}"${p.key === (plan.key || 'pilot') ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}
-            </select></div>
+          <p class="tiny muted" style="margin:0">Тариф меняется на странице <a href="/tariffs/?org=${o.id}">тарифов</a> — через счёт на оплату.</p>
           <button class="btn btn-sm btn-coral" type="submit">Сохранить</button>
         </form>` : ''}
       </section>`;
@@ -340,7 +331,7 @@
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
     try {
-      const d = await PQ.post('/api/orgs', { name, plan: $('#org-plan').value });
+      const d = await PQ.post('/api/orgs', { name });
       toast('Организация создана 🏢', 'gold');
       location.href = '/orgs/?id=' + d.organization.id;
     } catch (err) {
@@ -370,7 +361,6 @@
     try {
       await PQ.patch('/api/orgs/' + detail.organization.id, {
         name: $('#org-title').value.trim(),
-        plan: $('#org-plan-select').value,
       });
       toast('Настройки сохранены', 'gold');
       await loadDetail(detail.organization.id);

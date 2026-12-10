@@ -1,9 +1,13 @@
-"""Логика тарифов и подписок организаций (демо-режим без оплаты)."""
+"""Логика тарифов, счетов и подписок организаций.
+
+Оплата пока демонстрационная: счёт создаётся и оплачивается нажатием кнопки,
+провайдер подключается позже через поле `provider` у счёта.
+"""
 from datetime import date, timedelta
 
 from django.db import transaction
 
-from billing.models import BillingEvent, Plan, Subscription
+from billing.models import BillingEvent, Invoice, Plan, Subscription
 from billing.plans import DEFAULT_PLANS
 from core.utils import now_iso
 from organizations.models import PLAN_LIMITS, ROLES
@@ -70,7 +74,7 @@ def ensure_subscription(org):
     return sub
 
 
-def sync_plan(user, org, code, action="plan_changed", note=""):
+def sync_plan(user, org, code, action="plan_changed", note="", period_days=30):
     """Переводит организацию и подписку на тариф `code`."""
     plans = plan_map()
     if code not in plans:
@@ -78,6 +82,7 @@ def sync_plan(user, org, code, action="plan_changed", note=""):
     sub = ensure_subscription(org)
     old = sub.plan_code or org.plan or "pilot"
     today = _today()
+    period_days = max(1, int(period_days or 30))
     with transaction.atomic():
         if org.plan != code:
             org.plan = code
@@ -85,8 +90,9 @@ def sync_plan(user, org, code, action="plan_changed", note=""):
         sub.plan_code = code
         sub.status = "active"
         sub.canceled_at = ""
+        sub.trial_ends_at = None
         sub.current_period_start = today
-        sub.current_period_end = today + timedelta(days=30)
+        sub.current_period_end = today + timedelta(days=period_days)
         if note:
             sub.note = note[:200]
         sub.updated_at = now_iso()
@@ -122,6 +128,24 @@ def _subscription_payload(sub, plan):
     }
 
 
+def invoice_payload(invoice, plan=None):
+    return {
+        "id": invoice.id,
+        "number": invoice.number,
+        "planCode": invoice.plan_code,
+        "planLabel": plan.label if plan else invoice.plan_code,
+        "amount": invoice.amount,
+        "currency": invoice.currency,
+        "periodDays": invoice.period_days,
+        "status": invoice.status,
+        "statusLabel": invoice.status_label,
+        "provider": invoice.provider,
+        "createdAt": invoice.created_at,
+        "paidAt": invoice.paid_at,
+        "url": f"/tariffs/checkout/{invoice.id}/",
+    }
+
+
 def _org_brief(member, plans):
     org = member.org
     plan = plans.get(org.plan)
@@ -144,6 +168,7 @@ def _empty_overview(user, plans):
         "org": None,
         "subscription": None,
         "plans": [{**plan_payload(plan), "current": False} for plan in plans.values()],
+        "invoices": [],
         "usage": {"teachers": 0, "classes": 0, "students": 0},
         "limits": dict(PLAN_LIMITS["pilot"]),
         "overLimit": {"teachers": False, "classes": False, "students": False},
@@ -153,6 +178,12 @@ def _empty_overview(user, plans):
         "roleLabel": "",
         "demoMode": True,
     }
+
+
+def invoices_for(org_id, limit=12):
+    rows = Invoice.objects.filter(org_id=org_id).select_related("org")[:limit]
+    plans = plan_map()
+    return [invoice_payload(row, plans.get(row.plan_code)) for row in rows]
 
 
 def overview(user, org_id=None):
@@ -205,6 +236,7 @@ def overview(user, org_id=None):
             {**plan_payload(item), "current": item.code == plan_key}
             for item in plans_by_code.values()
         ],
+        "invoices": invoices_for(org.id),
         "usage": counts,
         "limits": limits,
         "overLimit": over,
@@ -216,8 +248,7 @@ def overview(user, org_id=None):
     }, None
 
 
-def change_plan(user, org_id, code):
-    """Смена тарифа владельцем организации. Платежи пока не проводятся."""
+def _owner_member(user, org_id):
     try:
         oid = int(org_id)
     except (TypeError, ValueError):
@@ -229,8 +260,169 @@ def change_plan(user, org_id, code):
         return None, "Менять тариф может только владелец организации"
     if member.org.is_personal:
         return None, "Личный кабинет всегда на бесплатном тарифе"
-    if code not in plan_map():
+    return member, None
+
+
+def _number(invoice):
+    if not invoice.number:
+        invoice.number = f"PQ-{invoice.created_at[:4] or _today().year}-{invoice.id:04d}"
+        invoice.save(update_fields=["number"])
+    return invoice
+
+
+def create_invoice(user, org_id, code):
+    """Создаёт (или возвращает уже открытый) счёт на оплату тарифа."""
+    member, err = _owner_member(user, org_id)
+    if err:
+        return None, err
+    plan = plan_map().get(code)
+    if plan is None:
         return None, "Неизвестный тариф"
+    if plan.price_monthly <= 0:
+        return None, "Бесплатный тариф не требует оплаты"
+
+    org = member.org
+    existing = Invoice.objects.filter(
+        org=org, plan_code=code, status="open"
+    ).order_by("-id").first()
+    if existing:
+        return _number(existing), None
+
+    with transaction.atomic():
+        invoice = Invoice.objects.create(
+            org=org,
+            plan_code=code,
+            amount=plan.price_monthly,
+            currency=plan.currency,
+            period_days=30,
+            status="open",
+            provider="demo",
+            created_by=user if getattr(user, "is_authenticated", False) else None,
+            created_at=now_iso(),
+        )
+        _number(invoice)
+        BillingEvent.objects.create(
+            org=org,
+            user=invoice.created_by,
+            action="invoice_created",
+            from_plan=org.plan or "pilot",
+            to_plan=code,
+            payload={"invoice": invoice.id, "number": invoice.number, "amount": invoice.amount},
+            created_at=now_iso(),
+        )
+    return invoice, None
+
+
+def invoice_for(user, invoice_id):
+    """Счёт, доступный владельцу организации."""
+    try:
+        invoice = Invoice.objects.select_related("org").filter(id=int(invoice_id)).first()
+    except (TypeError, ValueError):
+        invoice = None
+    if invoice is None:
+        return None, "Счёт не найден"
+    role = memberships(user).filter(org_id=invoice.org_id).values_list("role", flat=True).first()
+    if role != "owner" or invoice.org.is_personal:
+        return None, "Нет доступа к счёту"
+    return invoice, None
+
+
+def pay_invoice(user, invoice_id):
+    """Демо-оплата счёта: активирует тариф и продлевает подписку."""
+    invoice, err = invoice_for(user, invoice_id)
+    if err:
+        return None, err
+    if invoice.status == "paid":
+        return None, "Счёт уже оплачен"
+    if invoice.status != "open":
+        return None, "Счёт отменён"
+
+    org = invoice.org
+    if org.status != "active":
+        return None, "Организация архивная"
+    plans = plan_map()
+    plan = plans.get(invoice.plan_code)
+    if plan is None:
+        return None, "Тариф больше недоступен"
+
+    note = f"Оплачен счёт {invoice.number}"
+    old_plan = org.plan or "pilot"
+    with transaction.atomic():
+        sub, err = sync_plan(
+            user, org, invoice.plan_code,
+            action="plan_changed", note=note, period_days=invoice.period_days,
+        )
+        if err:
+            return None, err
+
+        invoice.status = "paid"
+        invoice.paid_at = now_iso()
+        invoice.save(update_fields=["status", "paid_at"])
+        BillingEvent.objects.create(
+            org=org,
+            user=user if getattr(user, "is_authenticated", False) else None,
+            action="payment",
+            from_plan=old_plan,
+            to_plan=invoice.plan_code,
+            payload={
+                "invoice": invoice.id,
+                "number": invoice.number,
+                "amount": invoice.amount,
+                "provider": invoice.provider,
+            },
+            created_at=now_iso(),
+        )
+
+    from community.services import notify
+
+    notify(
+        org.owner_id,
+        "billing",
+        "Подписка оплачена",
+        f"Тариф «{plan.label}» активен до {_iso(sub.current_period_end)}.",
+        "/tariffs/",
+    )
+    return invoice, None
+
+
+def cancel_invoice(user, invoice_id):
+    invoice, err = invoice_for(user, invoice_id)
+    if err:
+        return None, err
+    if invoice.status == "paid":
+        return None, "Оплаченный счёт нельзя отменить"
+    if invoice.status != "open":
+        return None, "Счёт уже отменён"
+    invoice.status = "canceled"
+    invoice.save(update_fields=["status"])
+    BillingEvent.objects.create(
+        org=invoice.org,
+        user=user if getattr(user, "is_authenticated", False) else None,
+        action="invoice_canceled",
+        from_plan=invoice.org.plan or "pilot",
+        to_plan=invoice.plan_code,
+        payload={"invoice": invoice.id, "number": invoice.number},
+        created_at=now_iso(),
+    )
+    return invoice, None
+
+
+def change_plan(user, org_id, code):
+    """Смена тарифа: бесплатный — сразу, платный — через счёт на оплату."""
+    member, err = _owner_member(user, org_id)
+    if err:
+        return None, err
+    plans = plan_map()
+    plan = plans.get(code)
+    if plan is None:
+        return None, "Неизвестный тариф"
+
+    if plan.price_monthly > 0:
+        invoice, err = create_invoice(user, member.org_id, code)
+        if err:
+            return None, err
+        return {"redirect": f"/tariffs/checkout/{invoice.id}/"}, None
+
     sub, err = sync_plan(user, member.org, code)
     if err:
         return None, err

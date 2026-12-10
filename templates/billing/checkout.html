@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Оплата подписки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="tiny" style="color:var(--coral);margin-bottom:10px">Тарифы и подписка</div>
+  <h1>Оплата подписки</h1>
+  <p class="lead">Счёт для организации «{{ org.name }}». В демо-режиме деньги не списываются: оплата подтверждает смену тарифа.</p>
+</div>
+
+<section class="card invoice-card">
+  <div class="card-head">
+    <h2>🧾 Счёт {{ invoice.number }}</h2>
+    <span class="tag {% if invoice.status == 'paid' %}mint{% elif invoice.status == 'open' %}yellow{% else %}soft{% endif %}">{{ invoice.status_label }}</span>
+  </div>
+
+  <div class="invoice-grid">
+    <div class="invoice-cell">
+      <span>Организация</span>
+      <b>{{ org.name }}</b>
+    </div>
+    <div class="invoice-cell">
+      <span>Тариф</span>
+      <b>{% if plan %}{{ plan.label }}{% else %}{{ invoice.plan_code }}{% endif %}</b>
+    </div>
+    <div class="invoice-cell">
+      <span>Период</span>
+      <b>{{ invoice.period_days }} дней</b>
+    </div>
+    <div class="invoice-cell">
+      <span>Создан</span>
+      <b>{{ invoice.created_at|slice:":10" }}</b>
+    </div>
+  </div>
+
+  <div class="invoice-total">
+    <span>К оплате</span>
+    <b>{{ invoice.amount }} {{ invoice.currency }}</b>
+  </div>
+
+  {% if invoice.status == 'open' %}
+  <p class="billing-note">🛈 Демо-режим: платёж не проводится. Кнопка «Оплатить» помечает счёт оплаченным и активирует тариф на {{ invoice.period_days }} дней.</p>
+  <form method="post" action="{% url 'billing_checkout_pay' invoice.id %}" class="invoice-actions">
+    {% csrf_token %}
+    <button class="btn btn-coral" type="submit">Оплатить {{ invoice.amount }} {{ invoice.currency }}</button>
+    <button class="btn btn-ghost" type="submit" formaction="{% url 'billing_checkout_cancel' invoice.id %}">Отменить счёт</button>
+  </form>
+  {% elif invoice.status == 'paid' %}
+  <div class="hw-result mint">
+    <b>Счёт оплачен.</b>
+    <p>Тариф активирован{% if invoice.paid_at %} {{ invoice.paid_at|slice:":10" }}{% endif %}. Спасибо!</p>
+  </div>
+  <div class="invoice-actions">
+    <a class="btn btn-coral" href="{% url 'tariffs' %}?org={{ org.id }}">К тарифам</a>
+  </div>
+  {% else %}
+  <div class="hw-result soft">
+    <b>Счёт отменён.</b>
+    <p>Можно выбрать тариф заново на странице тарифов.</p>
+  </div>
+  <div class="invoice-actions">
+    <a class="btn btn-coral" href="{% url 'tariffs' %}?org={{ org.id }}">К тарифам</a>
+  </div>
+  {% endif %}
+
+  <a class="invoice-back" href="{% url 'tariffs' %}?org={{ org.id }}">← Назад к тарифам</a>
+</section>
+{% endblock %}

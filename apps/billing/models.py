@@ -62,6 +62,49 @@ class Subscription(models.Model):
         return f"{self.org_id}: {self.plan_code} ({self.status})"
 
 
+class Invoice(models.Model):
+    STATUSES = {
+        "open": "Ожидает оплаты",
+        "paid": "Оплачен",
+        "canceled": "Отменён",
+    }
+
+    org = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="invoices",
+    )
+    number = models.CharField(max_length=24, unique=True, blank=True, default="")
+    plan_code = models.CharField(max_length=20)
+    amount = models.PositiveIntegerField(default=0)
+    currency = models.CharField(max_length=8, default="RUB")
+    period_days = models.PositiveIntegerField(default=30)
+    status = models.CharField(max_length=12, default="open")
+    provider = models.CharField(max_length=20, default="demo")
+    provider_id = models.CharField(max_length=100, blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.CharField(max_length=19, default="")
+    paid_at = models.CharField(max_length=19, blank=True, default="")
+    note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        db_table = "billing_invoices"
+        ordering = ("-id",)
+
+    @property
+    def status_label(self):
+        return self.STATUSES.get(self.status, self.status)
+
+    def __str__(self):
+        return self.number or f"Invoice {self.pk}"
+
+
 class BillingEvent(models.Model):
     org = models.ForeignKey(
         "organizations.Organization",
